@@ -1,30 +1,19 @@
 // Cloud save via a Google account — Firebase Authentication (Google
 // sign-in) plus Firestore storage of the character roster.
 //
-// IMPORTANT — one-time setup by the app owner (~10 minutes, free):
-//   1. Go to https://console.firebase.google.com and create a project.
-//   2. Build → Authentication → Get started → enable the Google
-//      provider.
-//   3. Build → Firestore Database → Create database (production mode,
-//      pick a region).
-//   4. Project settings → Your apps → add a Web app; copy the config
-//      object (apiKey, authDomain, projectId, etc.).
-//   5. Paste that object below in place of `null`.
-//   6. Firestore rules → allow read/write on the user's own document:
-//        rules_version = '2';
-//        service cloud.firestore {
-//          match /databases/{database}/documents {
-//            match /users/{uid} { allow read, write: if request.auth.uid == uid; }
-//          }
-//        }
-// Until FIREBASE_CONFIG is filled in, the app simply hides the cloud
-// buttons and keeps working 100% locally — nothing breaks.
-//
 // All Firebase modules load lazily via dynamic import() so this file
 // works in the zero-build static app AND the offline standalone build
 // (where the network import fails and cloud features turn themselves
 // off gracefully).
-export const FIREBASE_CONFIG = null; // <-- paste your Firebase web app config object here to enable cloud save
+export const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyAlUi_w-jw2oCO7P3IOqkiLXKqUW85fEeI',
+  authDomain: 'mythic-forge-4af50.firebaseapp.com',
+  projectId: 'mythic-forge-4af50',
+  storageBucket: 'mythic-forge-4af50.firebasestorage.app',
+  messagingSenderId: '915243924798',
+  appId: '1:915243924798:web:7e13a4d003045278ec806f',
+  measurementId: 'G-YFZMXXBJQH'
+};
 
 let fbCache = null;
 let loadPromise = null;
