@@ -1,0 +1,22 @@
+# Reference PDFs — copyrighted material (WotC), never published here.
+# The running app does not need them: the fillable sheet template is
+# embedded in js/data/pdfTemplateBase64.js.
+D&D 5e docs/
+
+# 16 MB of CC0 Blender dice source art — used to build the renderer,
+# not needed to run the app.
+dice-models/
+
+# Dev experiments and debug scripts.
+OpenCode LAB 4/
+_check*.py
+
+# Build artifacts (rebuild with make-share-zip.bat).
+MythicForge-share.zip
+
+# OS junk.
+desktop.ini
+Thumbs.db
+
+# Future-proofing.
+node_modules/

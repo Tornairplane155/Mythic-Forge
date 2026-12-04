@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mythic Forge — D&D 5e Character Companion | Beginner Character Creator & Manager</title>
+  <meta name="description" content="A beginner-friendly Dungeons & Dragons 5th Edition Character Creator and Tabletop Play Manager.">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            parchment: {
+              50:  '#fffdf5',
+              100: '#fdf6e2',
+              200: '#f4ebd0',
+              300: '#eadfc0',
+              400: '#e8d5a3',
+            },
+            saddle: {
+              700: '#5c3a21',
+              800: '#4a2f18',
+              900: '#3e2812',
+              950: '#2b1a0c',
+            },
+            crimson: {
+              600: '#b9342a',
+              700: '#9e2b23',
+            },
+            // Legacy stone scale remapped to primarily-parchment:
+            // 950/900/800 = pale card surfaces, 700/600 = borders,
+            // 500/400 = muted brown text, 300/200/100 = dark ink text.
+            stone: {
+              100: '#3e2812',
+              200: '#4a2f18',
+              300: '#5c3a21',
+              400: '#6e5a33',
+              500: '#8b6f3a',
+              600: '#a68a4a',
+              700: '#d4b978',
+              800: '#e8d5a3',
+              900: '#f4ebd0',
+              925: '#f8f1dc',
+              950: '#fffdf5',
+              850: '#efe3c2',
+            }
+          },
+          boxShadow: {
+            parchment: '0 1px 2px rgba(62,40,18,0.08), 0 8px 32px rgba(62,40,18,0.12)',
+            parchmentLg: '0 12px 40px rgba(62,40,18,0.18)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Local Offline Vendor Libraries -->
+  <script src="vendor/pdf-lib.min.js"></script>
+  <script src="vendor/lucide.js"></script>
+
+  <!-- Custom App Styles -->
+  <link rel="stylesheet" href="css/app.css?v=mixed-pool-v3">
+</head>
+<body class="antialiased selection:bg-amber-600 selection:text-white flex flex-col min-h-screen">
+
+  <!-- Friendly notice when the app is opened directly from disk (file://) instead of via start.bat -->
+  <script>
+    (function () {
+      if (location.protocol !== 'file:') return;
+      document.documentElement.style.background = '#2b1a0c';
+      document.title = 'Mythic Forge — use start.bat';
+      document.body.innerHTML = [
+        '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:Georgia,serif;background:#2b1a0c;">',
+        '  <div style="max-width:520px;width:100%;background:#fdf6e2;border:2px solid #5c3a21;border-radius:16px;padding:32px;box-shadow:0 12px 40px rgba(0,0,0,.4);color:#3e2812;">',
+        '    <div style="font-size:40px;line-height:1;text-align:center;">🎲</div>',
+        '    <h1 style="margin:12px 0 4px;font-size:24px;text-align:center;">Almost there!</h1>',
+        '    <p style="margin:0 0 18px;text-align:center;color:#6e5a33;">You opened <code>index.html</code> directly, but Mythic Forge needs its tiny local server running to work.</p>',
+        '    <ol style="margin:0 0 18px 18px;line-height:1.8;">',
+        '      <li>Close this browser tab.</li>',
+        '      <li>Open the unzipped <strong>Mythic&nbsp;Forge</strong> folder and double-click <strong>start.bat</strong>.</li>',
+        '      <li>Your browser will open <strong>http://localhost:3000</strong> automatically (or type that address yourself).</li>',
+        '    </ol>',
+        '    <p style="margin:0;padding-top:14px;border-top:1px dashed #d4b978;font-size:13px;color:#8b6f3a;">If a black window tells you <strong>Node.js was not found</strong>, install it once from <strong>nodejs.org</strong> (pick the LTS version), then run <strong>start.bat</strong> again.</p>',
+        '  </div>',
+        '</div>'
+      ].join('');
+    })();
+  </script>
+
+  <!-- Parchment Header -->
+  <header class="parchment-header sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <a href="#" onclick="if(window.dndApp) { window.dndApp.currentView = 'roster'; window.dndApp.render(); } return false;" class="flex items-center gap-2.5 group min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-crimson-600 to-crimson-700 flex items-center justify-center shadow-md group-hover:scale-105 transition shrink-0" style="color:#fff">
+          <i data-lucide="shield" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <span class="font-medieval font-black text-lg tracking-wider on-dark-gold block leading-tight truncate">
+            MYTHIC FORGE
+          </span>
+          <span class="text-[10px] uppercase font-bold tracking-widest on-dark-muted block leading-none">
+            D&D 5e New Player Companion
+          </span>
+        </div>
+      </a>
+
+      <div class="flex items-center gap-2">
+        <button id="top-rules-btn" onclick="window.openRulesModal ? window.openRulesModal() : (window.dndApp && window.dndApp.ask ? window.dndApp.ask({ title: 'Rules', message: 'Rules cheat sheet not ready yet — please wait a second and try again.', confirmText: 'OK' }) : null)" class="text-xs font-bold px-3 py-1.5 rounded-lg border transition flex items-center gap-1.5 shadow-sm on-dark hover:opacity-80" style="border-color:rgba(251,191,36,0.5);background:rgba(185,52,42,0.35)">
+          <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Rules Cheat Sheet</span><span class="sm:hidden">Rules</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main View Container -->
+  <main id="app-main" class="flex-1">
+    <!-- Rendered dynamically by js/app.js -->
+  </main>
+
+  <!-- Global Containers for Modals and Dice Tray -->
+  <div id="dice-tray-container"></div>
+  <div id="quick-create-modal-container"></div>
+  <div id="rules-modal-container"></div>
+  <div id="spell-detail-modal-container"></div>
+  <div id="level-up-modal-container"></div>
+  <div id="wizard-help-container"></div>
+  <div id="dice-3d-overlay" class="dice-3d-overlay"></div>
+
+  <!-- Footer -->
+  <footer class="parchment-footer py-6 mt-12 text-center text-xs">
+    <div class="max-w-6xl mx-auto px-4 space-y-1">
+      <p class="font-semibold text-saddle-800">Mythic Forge — Designed specifically for new players embarking on their first D&D 5e campaigns.</p>
+      <p class="text-[11px] text-saddle-700/70">Built using the D&D 5th Edition System Reference Document (SRD) and Official Fillable Character Sheet format.</p>
+    </div>
+  </footer>
+
+  <!-- App Main Entry Point (ES Module) -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

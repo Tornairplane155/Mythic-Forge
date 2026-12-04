@@ -1,0 +1,436 @@
+/* Mythic Forge — Primarily Parchment + yellows / reds / browns + 3D dice */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --parchment: #fdf6e2;
+  --parchment-dark: #f4ebd0;
+  --parchment-edge: #e8d5a3;
+  --saddle: #3e2812;
+  --saddle-2: #5c3a21;
+  --gold: #d97706;
+  --gold-bright: #f59e0b;
+  --crimson: #b9342a;
+  --font-medieval: 'Cinzel', Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  color: var(--saddle);
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 900px 500px at 15% -5%, rgba(217,119,6,0.16), transparent 55%),
+    radial-gradient(ellipse 800px 460px at 90% 5%, rgba(185,52,42,0.10), transparent 50%),
+    radial-gradient(ellipse 700px 600px at 50% 110%, rgba(92,58,33,0.14), transparent 55%),
+    var(--parchment);
+  background-attachment: fixed;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(rgba(92,58,33,0.06) 1px, transparent 1px),
+    radial-gradient(rgba(185,52,42,0.045) 1px, transparent 1px);
+  background-size: 22px 22px, 34px 34px;
+  background-position: 0 0, 8px 14px;
+}
+
+#app-main, header, footer { position: relative; z-index: 1; }
+
+.font-medieval { font-family: var(--font-medieval); letter-spacing: 0.025em; }
+
+/* Parchment surfaces -------------------------------------------------- */
+.parchment-header {
+  border-bottom: 2px solid rgba(185,52,42,0.55);
+  background: linear-gradient(180deg, #7a3b26 0%, #5f2b1a 55%, #482012 100%);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 22px rgba(72,32,18,0.38);
+}
+.parchment-footer {
+  border-top: 2px solid rgba(92,58,33,0.20);
+  background: linear-gradient(180deg, rgba(244,235,208,0.92), rgba(253,246,226,0.98));
+}
+
+/* stone-* was remapped in Tailwind config to light parchment surfaces
+   with dark ink text, so existing markup works on a bright scheme. */
+.bg-stone-950, .bg-stone-900, .bg-stone-800, .bg-stone-950\/90, .bg-stone-900\/90,
+.bg-stone-950\/80, .bg-stone-900\/80, .bg-stone-950\/95 { color: var(--saddle); }
+.bg-stone-950\/80, .bg-stone-950\/90, .bg-stone-950\/95 { background-color: rgba(255, 252, 240, 0.97) !important; }
+.text-white, .text-stone-100, .text-stone-200 { color: var(--saddle) !important; }
+.text-stone-300 { color: #4a2f18 !important; }
+.text-stone-400 { color: #4a2f18 !important; }
+.text-stone-500 { color: #5c3a21 !important; }
+.text-stone-600 { color: #6e5a33 !important; }
+.text-stone-700 { color: #3e2812 !important; }
+
+/* Text on the dark parchment header (the stone/amber remaps above
+   make dark text — unreadable on the dark brown header). */
+.on-dark { color: #f4ebd0 !important; }
+.on-dark-gold { color: #fbbf24 !important; }
+.on-dark-muted { color: #e8d5a3 !important; }
+
+/* Deep parchment popups — aged-paper tan panels (not stark white,
+   not dark brown). The scope rules below re-map the light-theme
+   stone/amber utilities inside these panels so existing popup
+   markup (rules, level-up, quick create) gets the warm parchment
+   treatment automatically without rewriting every class. */
+.leather-panel {
+  background: linear-gradient(180deg, #f4ebd0 0%, #eadfc0 100%) !important;
+  color: #3e2812 !important;
+  border: 2px solid rgba(185, 52, 42, 0.65) !important;
+  box-shadow: 0 24px 60px rgba(43, 26, 12, 0.45) !important;
+}
+.leather-header {
+  background: #e8d5a3 !important;
+  border-bottom: 2px solid rgba(185, 52, 42, 0.5) !important;
+}
+.on-parchment { color: #3e2812 !important; }
+.on-parchment-crimson { color: #9e2b23 !important; }
+.on-parchment-muted { color: #5c3a21 !important; }
+.leather-panel .text-stone-100, .leather-panel .text-stone-200,
+.leather-panel .text-white, .leather-panel .text-saddle-900,
+.leather-panel .text-saddle-700, .leather-panel .text-saddle-800 { color: #3e2812 !important; }
+.leather-panel .text-stone-300 { color: #5c3a21 !important; }
+.leather-panel .text-stone-400, .leather-panel .text-stone-500,
+.leather-panel .text-stone-600 { color: #5c3a21 !important; }
+.leather-panel .text-amber-200, .leather-panel .text-amber-300,
+.leather-panel .text-amber-400, .leather-panel .text-amber-500 { color: #9e2b23 !important; font-weight: 700 !important; }
+.leather-panel .bg-stone-900, .leather-panel .bg-stone-950,
+.leather-panel .bg-stone-900\/90, .leather-panel .bg-stone-950\/90,
+.leather-panel .bg-stone-800 { background-color: #fffdf5 !important; box-shadow: none !important; }
+.leather-panel .border-stone-700, .leather-panel .border-stone-800 { border-color: rgba(92, 58, 33, 0.35) !important; }
+.leather-panel input, .leather-panel select, .leather-panel textarea {
+  background: #fffdf5 !important;
+  color: #3e2812 !important;
+  border-color: rgba(92, 58, 33, 0.45) !important;
+}
+.leather-panel input::placeholder, .leather-panel textarea::placeholder { color: rgba(62, 40, 18, 0.45) !important; }
+
+/* Crimson — primary accent (buttons, highlights, Create). */
+.text-crimson-600, .text-crimson-700 { color: #9e2b23 !important; }
+.bg-crimson-600 { background-color: #b9342a !important; color: #fff !important; }
+.bg-crimson-700 { background-color: #9e2b23 !important; color: #fff !important; }
+.border-crimson-600, .border-crimson-700 { border-color: #9e2b23 !important; }
+/* Quick Play (Random Hero) button — gradient background, so the global
+   .text-white override above doesn't apply; force a readable white label. */
+#generate-random-hero-btn { color: #fff !important; }
+
+/* Accents — dark red replaces the old yellow/amber text (readability first on parchment).
+   Dark red now carries "important" emphasis, so these accents render bold. */
+.text-amber-100, .text-amber-200, .text-amber-300, .text-amber-400, .text-amber-500,
+.text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900, .text-amber-950 { color: #9e2b23 !important; font-weight: 700 !important; }
+/* Opacity-modified amber text (e.g. text-amber-400/80) — same dark red + bold */
+.text-amber-200\/90, .text-amber-300\/90, .text-amber-400\/80, .text-amber-500\/30 { color: #9e2b23 !important; font-weight: 700 !important; }
+/* Hover / group-hover amber text — same dark red + bold */
+.hover\:text-amber-300:hover, .hover\:text-amber-400:hover, .hover\:text-amber-500:hover,
+.group-hover\:text-amber-300:hover, .group-hover\:text-amber-400:hover, .group-hover\:text-amber-500:hover { color: #9e2b23 !important; font-weight: 700 !important; }
+
+/* Adventure box — flat parchment, no gradient */
+.adventure-box {
+  background-color: #fff3d6 !important;
+  border: 2px solid rgba(166,124,58,0.55) !important;
+  box-shadow: 0 8px 28px rgba(139,111,58,0.16) !important;
+}
+
+/* Section headers get a thin crimson rule */
+h2.font-medieval, h3.font-medieval { text-shadow: 0 1px 0 rgba(255,255,255,0.5); }
+
+/* Cards get a soft parchment lift + hairline brown border */
+.bg-stone-900, .bg-stone-950, .bg-stone-900\/80, .bg-stone-900\/90, .bg-stone-900\/40 {
+  background-color: rgba(255, 252, 240, 0.88) !important;
+  border-color: rgba(92,58,33,0.28) !important;
+  box-shadow: 0 1px 2px rgba(62,40,18,0.05), 0 10px 28px rgba(62,40,18,0.07);
+}
+.border-stone-800, .border-stone-700, .border-stone-800\/80, .border-stone-800\/60 { border-color: rgba(92,58,33,0.24) !important; }
+
+/* Subtle red accent on primary headings via red-400 (readable dark red) */
+.text-red-400, .text-red-500 { color: #b9342a !important; }
+.text-emerald-300, .text-emerald-400 { color: #166534 !important; }
+
+/* Links / small alt text keep contrast */
+.text-stone-500 a, a.text-stone-500 { color: #5c3a21 !important; }
+
+input, select, textarea {
+  background-color: rgba(255,255,255,0.75) !important;
+  color: var(--saddle) !important;
+  border-color: rgba(92,58,33,0.35) !important;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--gold) !important;
+  box-shadow: 0 0 0 3px rgba(217,119,6,0.18);
+}
+input::placeholder, textarea::placeholder { color: rgba(92,58,33,0.45); }
+select { background-image: linear-gradient(180deg, rgba(255,255,255,0.75), rgba(244,235,208,0.75)); }
+
+/* Scrollbars */
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: #f4ebd0; }
+::-webkit-scrollbar-thumb { background: #b08d4a; border-radius: 6px; border: 2px solid #f4ebd0; }
+::-webkit-scrollbar-thumb:hover { background: #d97706; }
+
+/* Mixed-pool dice tiles (tray) — click a die to add it */
+.dice-pool-item {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  padding: 9px 2px 8px; border-radius: 0.6rem; cursor: pointer;
+  background: linear-gradient(180deg, #fff8e6, #f4ebd0);
+  border: 1.5px solid rgba(92,58,33,0.30); color: var(--saddle);
+  font: inherit; transition: all 0.15s ease; -webkit-tap-highlight-color: transparent;
+}
+.dice-pool-item:hover { border-color: var(--gold); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(217,119,6,0.18); }
+.dice-pool-item:active { transform: scale(0.96); }
+.dice-pool-item.is-selected {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  border-color: #92400e;
+  box-shadow: 0 0 0 3px rgba(245,158,11,0.35);
+}
+.dice-pool-label {
+  font-family: var(--font-medieval); font-weight: 800; font-size: 0.9rem; line-height: 1;
+}
+.dice-pool-item.is-selected .dice-pool-label { color: #fff; }
+.dice-pool-count {
+  min-width: 1.9rem; text-align: center; line-height: 1;
+  padding: 2px 8px; border-radius: 999px;
+  background: rgba(255,255,255,0.85); border: 1px solid rgba(92,58,33,0.28);
+  font-family: var(--font-medieval); font-weight: 900; font-size: 0.85rem; color: var(--saddle);
+}
+.dice-pool-item:not(.is-selected) .dice-pool-count { opacity: 0.55; }
+.dice-pool-item.is-selected .dice-pool-count { background: #fff; color: #3e2812; opacity: 1; border-color: rgba(255,255,255,0.8); }
+.dice-clear-item {
+  border-color: #b9342a !important;
+  background: linear-gradient(180deg, #ffe9e5, #ffd9d2) !important;
+  color: #b9342a !important;
+}
+.dice-clear-item .dice-pool-label { color: #b9342a !important; }
+.dice-clear-item .dice-pool-count { background: #fff; color: #b9342a !important; opacity: 1; }
+.dice-clear-item:hover { border-color: #b9342a !important; box-shadow: 0 4px 12px rgba(185,52,42,0.25) !important; }
+
+/* Modifier number input (type or step with arrows) */
+#dice-modifier-value {
+  background: rgba(255,255,255,0.85) !important;
+  border: 1.5px solid rgba(92,58,33,0.35) !important;
+  border-radius: 0.55rem; padding: 0.35rem 0.25rem;
+}
+#dice-modifier-value:focus { border-color: var(--gold) !important; }
+#dice-modifier-value::-webkit-outer-spin-button,
+#dice-modifier-value::-webkit-inner-spin-button { opacity: 1; }
+
+/* Disabled mode / roll buttons */
+#roll-mode-adv:disabled, #roll-mode-dis:disabled {
+  opacity: 0.4; cursor: not-allowed;
+}
+#dice-big-roll-btn:disabled { cursor: not-allowed; }
+
+/* Dice tray buttons */
+.dice-btn {
+  padding: 0.5rem 0.25rem;
+  font-size: 0.75rem;
+  border-radius: 0.55rem;
+  background: linear-gradient(180deg, #fff8e6, #f4ebd0);
+  border: 1.5px solid rgba(92,58,33,0.35);
+  color: var(--saddle);
+  transition: all 0.15s ease;
+  font-family: var(--font-medieval);
+  font-weight: 700;
+  cursor: pointer;
+}
+.dice-btn:hover { background: linear-gradient(180deg, #fff2cc, #f0dcab); border-color: var(--gold); color: var(--saddle); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(217,119,6,0.18); }
+.dice-btn:active { transform: translateY(0); }
+.dice-btn.is-selected { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; border-color: #92400e; box-shadow: 0 0 0 3px rgba(245,158,11,0.35); }
+
+/* Legacy amber buttons keep white text on gold */
+.bg-amber-600, .bg-amber-500 { color: #fff !important; }
+
+/* Sheet quick-roll buttons keep tap targets */
+button.dice-btn, button { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+
+/* Dice drawer on small screens */
+@media (max-width: 420px) {
+  #dice-drawer { width: calc(100vw - 24px) !important; }
+  #dice-active-banner { left: 12px !important; right: 12px !important; }
+}
+
+/* Animations */
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-slide-down { animation: slideDown 0.25s cubic-bezier(0.16,1,0.3,1) forwards; }
+
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.7) translateY(10px); }
+  60% { transform: scale(1.06) translateY(-2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.animate-pop-in { animation: popIn 0.28s cubic-bezier(0.16,1,0.3,1) forwards; }
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* Critical Badges — parchment-safe */
+.badge-crit-hit {
+  display: inline-block;
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.375rem;
+  background: linear-gradient(135deg, #d97706, #f59e0b);
+  border: 1px solid #92400e;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  animation: pulseCrit 1s infinite alternate;
+}
+.badge-crit-miss {
+  display: inline-block;
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.375rem;
+  background: linear-gradient(135deg, #b9342a, #e05f4f);
+  border: 1px solid #7f211b;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+@keyframes pulseCrit {
+  from { box-shadow: 0 0 4px rgba(245,158,11,0.45); }
+  to { box-shadow: 0 0 16px rgba(245,158,11,0.85); }
+}
+
+/* ==================================================================
+   CHOICE DROPDOWNS — the open option list floats over the page
+   (absolute) instead of pushing the rest of the layout down. */
+.choice-dd, .qc-dd { position: relative; }
+.choice-dd-panel, .qc-dd-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 70;
+  margin-top: 0 !important;
+}
+
+/* ==================================================================
+   3D DICE — true polyhedra (canvas) + spotlight overlay.
+   js/components/dice3DRenderer.js draws d4/d6/d8/d10/d12/d20 from real
+   geometry, so a d20 has 20 sides, a d12 has 12, etc. */
+.dice-3d-overlay {
+  position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+  display: none; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(43,26,12,0.42), rgba(43,26,12,0.72));
+  backdrop-filter: blur(2px);
+}
+.dice-3d-overlay.is-active { display: flex !important; pointer-events: auto !important; }
+
+.dice-stage { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+
+.dice-row { display: flex; gap: 26px; flex-wrap: wrap; justify-content: center; align-items: center; min-height: 150px; }
+
+.dice-canvas-wrap { position: relative; width: 150px; height: 150px; }
+.dice-canvas-wrap canvas {
+  width: 150px; height: 150px; display: block;
+  filter: drop-shadow(0 14px 22px rgba(0,0,0,0.45));
+  animation: diceFloat 1.1s ease-in-out infinite alternate;
+}
+@keyframes diceFloat {
+  from { transform: translateY(0) rotate(0deg); }
+  to { transform: translateY(-8px) rotate(4deg); }
+}
+.dice-sides-label {
+  position: absolute; left: 50%; bottom: -18px; transform: translateX(-50%);
+  font-family: var(--font-medieval); font-weight: 800; font-size: 11px;
+  letter-spacing: 0.12em; color: #fff; background: rgba(62,40,18,0.85);
+  border: 1px solid rgba(255,255,255,0.35); border-radius: 999px; padding: 1px 8px;
+  white-space: nowrap;
+}
+
+.dice-result-plate {
+  min-width: 220px; text-align: center;
+  padding: 12px 22px; border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255,251,238,0.97), rgba(244,235,208,0.97));
+  border: 2px solid rgba(92,58,33,0.45);
+  box-shadow: 0 18px 50px rgba(43,26,12,0.35);
+}
+.dice-result-total { font-family: var(--font-medieval); font-size: 44px; font-weight: 900; color: #b9342a; line-height: 1; text-shadow: 0 1px 0 rgba(255,255,255,0.6); }
+.dice-result-detail { font-size: 12px; color: var(--saddle-2); margin-top: 4px; }
+/* Hidden-until-landed rolls (Quick Level Up HP): "?" pulse while tumbling */
+.dice-result-pending { color: rgba(92,58,33,0.55) !important; animation: dicePendingPulse 0.8s ease-in-out infinite alternate; }
+@keyframes dicePendingPulse {
+  from { opacity: 0.55; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1.04); }
+}
+
+.dice-close-btn {
+  font-family: var(--font-medieval); font-weight: 800; font-size: 12px;
+  letter-spacing: 0.08em; color: #fff; cursor: pointer;
+  background: linear-gradient(180deg, #b9342a, #9e2b23);
+  border: 1.5px solid rgba(255,255,255,0.5); border-radius: 999px; padding: 6px 16px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.35); transition: transform 0.15s ease;
+}
+.dice-close-btn:hover { transform: scale(1.05); }
+.dice-close-btn:active { transform: scale(0.95); }
+.dice-ability-btn {
+  font-family: var(--font-medieval); font-weight: 800; font-size: 12px;
+  letter-spacing: 0.06em; color: #3e2812; cursor: pointer;
+  background: linear-gradient(180deg, #fff8e6, #f4ebd0);
+  border: 1.5px solid rgba(92,58,33,0.5); border-radius: 999px; padding: 6px 14px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.30); transition: transform 0.15s ease;
+}
+.dice-ability-btn:hover { transform: scale(1.05); }
+.dice-ability-btn:active { transform: scale(0.95); }
+.dice-ability-next { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; border-color: #92400e; }
+
+/* Dice history rows get a subtle parchment tint */
+#dice-history-list > div { background: rgba(255,252,240,0.86) !important; }
+
+.dice-shake { animation: diceShake 0.35s ease; }
+@keyframes diceShake {
+  0%,100% { transform: translateX(0); }
+  25% { transform: translateX(-3px) rotate(-1deg); }
+  75% { transform: translateX(3px) rotate(1deg); }
+}
+
+/* Stat preview flash when a quick-roll lands */
+.stat-flash { animation: statFlash 0.55s ease; }
+@keyframes statFlash {
+  0% { background-color: rgba(245,158,11,0.45) !important; transform: scale(1.04); }
+  100% { background-color: transparent; transform: scale(1); }
+}
+
+/* Focus visibility for accessibility */
+:focus-visible { outline: 3px solid rgba(217,119,6,0.65); outline-offset: 2px; }
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .dice-canvas-wrap canvas, .animate-slide-down, .animate-pop-in, .stat-flash { animation-duration: 0.01s !important; }
+}
+
+/* ==================================================================
+   IN-APP MODAL — replaces native Chrome alert()/confirm() popups with
+   a themed parchment modal that matches the rest of the site. */
+#app-inmodal-root { position: fixed; inset: 0; z-index: 130; display: none; align-items: center; justify-content: center; padding: 16px; }
+#app-inmodal-root.is-open { display: flex; }
+.app-modal-backdrop { position: absolute; inset: 0; background: rgba(43,26,12,0.65); backdrop-filter: blur(2px); }
+.app-modal { position: relative; width: 100%; max-width: 26rem; max-height: 85vh; overflow-y: auto; background: linear-gradient(180deg, #f4ebd0, #eadfc0); border: 2px solid rgba(185,52,42,0.65); border-radius: 1.25rem; box-shadow: 0 24px 60px rgba(43,26,12,0.45); padding: 1.25rem 1.5rem; }
+.app-modal-title { font-size: 1.25rem; font-weight: 800; color: #9e2b23; margin: 0 0 0.75rem; }
+.app-modal-body { font-size: 0.875rem; color: #3e2812; line-height: 1.5; }
+.app-modal-footer { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.25rem; }
+.app-modal-btn { padding: 0.5rem 1.25rem; border-radius: 0.75rem; font-weight: 700; font-size: 0.75rem; border: 2px solid transparent; cursor: pointer; transition: all 0.15s ease; }
+.app-modal-btn-primary { background: linear-gradient(135deg, #b9342a, #9e2b23); color: #fff; border-color: rgba(255,255,255,0.5); }
+.app-modal-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(185,52,42,0.35); }
+.app-modal-btn-ghost { background: rgba(255,252,240,0.9); color: #3e2812; border-color: rgba(92,58,33,0.35); }
+.app-modal-btn-ghost:hover { background: #fff; }
+.app-modal-btn-danger { background: linear-gradient(135deg, #7f1d15, #5c120c); color: #fff; border-color: rgba(255,255,255,0.5); }
+
+@media (max-width: 640px) {
+  .dice-canvas-wrap, .dice-canvas-wrap canvas { width: 110px; height: 110px; }
+  .dice-result-total { font-size: 34px; }
+}
