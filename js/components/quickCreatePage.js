@@ -1063,6 +1063,7 @@ export function renderQuickCreatePage(containerId, onCreate, onExit) {
       customClassName: customClass || null,
       subclassId: chosenPatron ? chosenPatron.id : null,
       pactBoon: null,
+      invocations: [],
       level: initialLevel,
       targetStartingLevel: targetLevel > 1 ? targetLevel : undefined,
       backgroundId: backgroundId || null,

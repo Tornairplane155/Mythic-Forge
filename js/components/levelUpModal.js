@@ -1,5 +1,5 @@
 import { CLASSES } from '../data/classes.js';
-import { SUBCLASSES, PACT_BOONS } from '../data/subclasses.js';
+import { SUBCLASSES, PACT_BOONS, ELDRITCH_INVOCATIONS, getInvocationsKnownAt } from '../data/subclasses.js';
 import { calculateDerivedStats, getAbilityModifier, ABILITY_SCORE_HARD_CAP } from '../services/characterModel.js';
 import { saveCharacter } from '../services/storageService.js';
 import { Dice3DRenderer } from './dice3DRenderer.js';
@@ -40,6 +40,17 @@ export function openLevelUpModal(character, onComplete, diceRollerOrOptions, tar
   const needsSubclass = classSubclasses.length > 0 && charClass.subclassLevel <= targetLevel && !character.subclassId;
   const needsPactBoon = character.classId === 'warlock' && targetLevel >= 3 && !character.pactBoon;
 
+  // Eldritch Invocations — the player picks every one, the app never
+  // auto-assigns. Warlocks gain slots at 2/5/7/9/11/15/18; the pick
+  // count also self-heals older characters who somehow missed earlier
+  // picks (known at target minus already owned). The available list is
+  // computed inside render() so pact-gated invocations unlock the
+  // moment a Pact Boon is selected on its page, per the 2014 PHB.
+  const invocationsOwned = character.invocations || [];
+  const invocationsToPick = character.classId === 'warlock' && targetLevel >= 2 && targetLevel > currentLevel
+    ? Math.max(0, getInvocationsKnownAt(targetLevel) - invocationsOwned.length)
+    : 0;
+
   // Extra racial/class HP bonuses
   let bonusHpPerLevel = 0;
   if (character.subraceId === 'hill-dwarf') bonusHpPerLevel += 1;
@@ -51,6 +62,7 @@ export function openLevelUpModal(character, onComplete, diceRollerOrOptions, tar
   let isRolling = false;
   let selectedSubclassId = null;
   let selectedPactBoonId = null;
+  let selectedInvocationIds = []; // Eldritch Invocations picked in their level-up step
   let pickedSpells = []; // Spell ids picked in the "New Spells" step
   let currentPageIdx = 0; // one question per page — no scrolling past choices
   let selectedAsiAbilities = []; // Ability scores picked for the ASI granted at this level-up: [] = none yet, [str] = +2, [str, dex] = +1 each
@@ -122,6 +134,20 @@ export function openLevelUpModal(character, onComplete, diceRollerOrOptions, tar
     const hpRollReady = chosenHpMode === 'avg' || hasRolled;
 
     const gainedFeatures = (charClass.featuresByLevel && charClass.featuresByLevel[targetLevel]) || [];
+    // Available Eldritch Invocations for this level-up — pact-gated ones
+    // unlock as soon as their Pact Boon is selected on the pact page.
+    const effectivePactBoon = selectedPactBoonId || character.pactBoon || null;
+    const availableInvocations = character.classId === 'warlock'
+      ? ELDRITCH_INVOCATIONS.filter(inv => {
+          if (invocationsOwned.includes(inv.id)) return false;
+          if (inv.prereqSpell && !((character.spells && character.spells.cantrips) || []).includes(inv.prereqSpell)) return false;
+          if (inv.prereqPactBoon && effectivePactBoon !== inv.prereqPactBoon) return false;
+          if (inv.prereqLevel && targetLevel < inv.prereqLevel) return false;
+          return true;
+        })
+      : [];
+    const invocationsRequired = Math.min(invocationsToPick, availableInvocations.length);
+    const needsInvocations = invocationsRequired > 0;
     // Ability Score Improvements are part of the class progression (gained at
     // levels like 4, 8, 12, 16 and 19) — surface them as a level-up question so
     // the player still picks their bonus, exactly like the guide walks through.
@@ -160,11 +186,12 @@ export function openLevelUpModal(character, onComplete, diceRollerOrOptions, tar
     const pages = ['hp'];
     if (needsSubclass) pages.push('subclass');
     if (needsPactBoon) pages.push('pact');
+    if (needsInvocations) pages.push('invocations');
     if (gainedFeatures.length) pages.push('features');
     if (newSpellLevels.length) pages.push('spells');
     if (currentPageIdx >= pages.length) currentPageIdx = pages.length - 1;
     const page = pages[currentPageIdx];
-    const pageTitles = { hp: 'Hit Points', subclass: charClass.subclassTitle || 'Archetype', pact: 'Pact Boon', features: 'New Features', spells: 'New Spells' };
+    const pageTitles = { hp: 'Hit Points', subclass: charClass.subclassTitle || 'Archetype', pact: 'Pact Boon', invocations: 'Eldritch Invocations', features: 'New Features', spells: 'New Spells' };
 
     modalContainer.innerHTML = `
       <div id="level-up-backdrop" class="fixed inset-0 z-50 backdrop-blur-md flex items-center justify-center p-4" style="background:rgba(43,26,12,0.65)">
@@ -251,6 +278,32 @@ export function openLevelUpModal(character, onComplete, diceRollerOrOptions, tar
                       </div>
                       <p class="text-xs text-stone-300 mt-2 leading-relaxed">${sub.description}</p>
                       ${sub.beginnerTip ? `<div class="mt-2 text-[11px] text-amber-200/90 bg-amber-900/20 px-2.5 py-1 rounded">${sub.beginnerTip}</div>` : ''}
+                    </label>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- Eldritch Invocations (its own page, if required) -->
+            ${page === 'invocations' && needsInvocations ? `
+              <div class="p-4 rounded-xl bg-stone-950 border border-stone-800 space-y-3">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i>
+                  <h4 class="font-bold text-amber-400">Choose Your Eldritch Invocations</h4>
+                </div>
+                <p class="text-xs text-stone-400">
+                  Your patron grants <strong>${invocationsToPick}</strong> new Eldritch Invocation${invocationsToPick === 1 ? '' : 's'} at Level ${targetLevel} — permanent mystical boons, yours to choose (never auto-assigned). Pick <span class="invocations-left text-amber-400 font-bold">${invocationsRequired} left</span>.
+                </p>
+                <div class="space-y-2.5 pt-1">
+                  ${availableInvocations.map(inv => `
+                    <label class="block p-3.5 rounded-xl border cursor-pointer transition ${selectedInvocationIds.includes(inv.id) ? 'border-amber-500 bg-amber-950/30' : 'border-stone-800 bg-stone-900 hover:border-stone-700'}">
+                      <div class="flex items-center gap-2">
+                        <input type="checkbox" class="invocation-check" data-invocation-id="${inv.id}" ${selectedInvocationIds.includes(inv.id) ? 'checked' : ''}>
+                        <span class="font-bold text-stone-100 text-sm">${inv.name}</span>
+                        ${inv.prereqLabel ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-stone-800 text-stone-300 shrink-0">${inv.prereqLabel}</span>` : ''}
+                      </div>
+                      <p class="text-xs text-stone-300 mt-1.5 leading-relaxed">${inv.description}</p>
+                      ${inv.beginnerTip ? `<p class="text-[11px] text-amber-200/90 mt-1.5"><strong>Why pick it:</strong> ${inv.beginnerTip}</p>` : ''}
                     </label>
                   `).join('')}
                 </div>
@@ -455,6 +508,25 @@ export function openLevelUpModal(character, onComplete, diceRollerOrOptions, tar
       });
     });
 
+    // Eldritch Invocation checkboxes — enforce the pick budget live.
+    document.querySelectorAll('.invocation-check').forEach(box => {
+      box.addEventListener('change', (e) => {
+        const id = e.target.getAttribute('data-invocation-id');
+        if (e.target.checked) {
+          if (selectedInvocationIds.length >= invocationsRequired) {
+            e.target.checked = false;
+            window.dndApp.ask({ title: 'Level Up — Invocations', message: `You can only choose ${invocationsRequired} Eldritch Invocation${invocationsRequired === 1 ? '' : 's'} at Level ${targetLevel}. Uncheck one first.`, confirmText: 'OK' });
+            return;
+          }
+          if (!selectedInvocationIds.includes(id)) selectedInvocationIds.push(id);
+        } else {
+          selectedInvocationIds = selectedInvocationIds.filter(x => x !== id);
+        }
+        const left = document.querySelector('.invocations-left');
+        if (left) left.textContent = `${Math.max(0, invocationsRequired - selectedInvocationIds.length)} left`;
+      });
+    });
+
     document.querySelectorAll('.asi-toggle-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
         const statKey = e.currentTarget.getAttribute('data-stat');
@@ -551,6 +623,10 @@ export function openLevelUpModal(character, onComplete, diceRollerOrOptions, tar
         window.dndApp.ask({ title: 'Level Up — Pact Boon', message: 'Please choose your Pact Boon before confirming the level-up.' });
         return;
       }
+      if (needsInvocations && selectedInvocationIds.length !== invocationsRequired) {
+        window.dndApp.ask({ title: 'Level Up — Eldritch Invocations', message: `Please choose ${invocationsRequired - selectedInvocationIds.length} more Eldritch Invocation${invocationsRequired - selectedInvocationIds.length === 1 ? '' : 's'} before confirming the level-up.`, confirmText: 'OK' });
+        return;
+      }
       if (page === 'features' && needsAsi && selectedAsiAbilities.length === 0) {
         window.dndApp.ask({ title: 'Level Up — Ability Score Improvement', message: 'Please choose one or two ability scores to increase before confirming the level-up.' });
         return;
@@ -594,6 +670,9 @@ export function openLevelUpModal(character, onComplete, diceRollerOrOptions, tar
       }
       if (needsPactBoon && selectedPactBoonId) {
         character.pactBoon = selectedPactBoonId;
+      }
+      if (needsInvocations && selectedInvocationIds.length) {
+        character.invocations = [...(character.invocations || []), ...selectedInvocationIds];
       }
 
       // Recompute derived stats to set new accurate Max HP

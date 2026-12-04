@@ -640,3 +640,153 @@ export const PACT_BOONS = [
     beginnerTip: 'Best for scouting and flavor — your familiar can see through its eyes and deliver touch spells.'
   }
 ];
+
+// Eldritch Invocations — Warlock choices gained at Level 2 (2 picks),
+// growing at levels 5, 7, 9, 11, 15, and 18. The PLAYER always picks
+// these; nothing is ever auto-assigned. Prerequisites mirror the 2014
+// PHB: some invocations require the Eldritch Blast cantrip, a specific
+// Pact Boon, or a minimum warlock level.
+export const ELDRITCH_INVOCATIONS = [
+  {
+    id: 'agonizing-blast',
+    name: 'Agonizing Blast',
+    prereqSpell: 'eldritch-blast',
+    prereqLabel: 'Needs Eldritch Blast',
+    description: 'Choose Eldritch Blast (or another damaging cantrip you know): add your Charisma modifier to the damage it deals on every hit.',
+    beginnerTip: 'The single best invocation for a blasting warlock — your Eldritch Blast damage scales with your Charisma. Practically mandatory if you took Eldritch Blast.'
+  },
+  {
+    id: 'repelling-blast',
+    name: 'Repelling Blast',
+    prereqSpell: 'eldritch-blast',
+    prereqLabel: 'Needs Eldritch Blast',
+    description: 'When Eldritch Blast hits a creature, you can push it up to 10 feet away from you.',
+    beginnerTip: 'Knock enemies off cliffs, out of melee range, or away from your squishy friends. Combos beautifully with Agonizing Blast.'
+  },
+  {
+    id: 'eldritch-spear',
+    name: 'Eldritch Spear',
+    prereqSpell: 'eldritch-blast',
+    prereqLabel: 'Needs Eldritch Blast',
+    description: 'The range of your Eldritch Blast spell increases to 300 feet.',
+    beginnerTip: 'Snipe from absurd distances. Situational, but fun for keeping far, far away from danger.'
+  },
+  {
+    id: 'armor-of-shadows',
+    name: 'Armor of Shadows',
+    description: 'You can cast Mage Armor on yourself at will, without expending a spell slot or material components.',
+    beginnerTip: 'A free 13 + Dex AC while unarmored — excellent for warlocks who wear no armor. Remember Mage Armor only works if you are not wearing armor.'
+  },
+  {
+    id: 'devils-sight',
+    name: "Devil's Sight",
+    description: 'You can see normally in both magical and nonmagical darkness within 120 feet.',
+    beginnerTip: 'Darkvision cannot see through magical darkness — but you can. Pair it with the Darkness spell for a classic warlock combo: you see them, they cannot see you.'
+  },
+  {
+    id: 'eldritch-sight',
+    name: 'Eldritch Sight',
+    description: 'You can cast Detect Magic at will, without expending a spell slot.',
+    beginnerTip: 'Endless magic detection — sweep every dungeon room for hidden magic items and auras at no cost.'
+  },
+  {
+    id: 'fiendish-vigor',
+    name: 'Fiendish Vigor',
+    description: 'You can cast False Life on yourself at will, gaining 1d4 + 4 temporary hit points whenever you need them.',
+    beginnerTip: 'Refresh a small HP buffer before every fight. Simple, always useful, and never wasted.'
+  },
+  {
+    id: 'beast-speech',
+    name: 'Beast Speech',
+    description: 'You can cast Speak with Animals at will, without expending a spell slot.',
+    beginnerTip: 'Question every animal you meet — guards dogs, messenger ravens, stray cats. Surprisingly powerful for gathering information.'
+  },
+  {
+    id: 'beguiling-influence',
+    name: 'Beguiling Influence',
+    description: 'You gain proficiency in the Deception and Persuasion skills.',
+    beginnerTip: 'Turns you into the party face. Ideal if your warlock skipped those skills at creation.'
+  },
+  {
+    id: 'eyes-of-the-rune-keeper',
+    name: 'Eyes of the Rune Keeper',
+    description: 'You can read all writing, regardless of the language — you might understand the words, but secret codes and ciphers still hide their meaning.',
+    beginnerTip: 'Every sign, scroll, and ancient tome is readable. A story-unlocker for exploration-heavy campaigns.'
+  },
+  {
+    id: 'mask-of-many-faces',
+    name: 'Mask of Many Faces',
+    description: 'You can cast Disguise Self at will, without expending a spell slot.',
+    beginnerTip: 'Change your face on a whim, as often as you like — infiltration becomes trivially easy.'
+  },
+  {
+    id: 'misty-visions',
+    name: 'Misty Visions',
+    description: 'You can cast Silent Image at will, without expending a spell slot or material components.',
+    beginnerTip: 'Infinite illusions! Fake walls, phantom bridges, duplicates of yourself — limited only by your creativity (and concentration).'
+  },
+  {
+    id: 'otherworldly-leap',
+    name: 'Otherworldly Leap',
+    description: 'You can cast Jump on yourself at will, without expending a spell slot.',
+    beginnerTip: 'Triple your jump distance all day long. Handy utility for exploration, less useful in combat.'
+  },
+  {
+    id: 'thief-of-five-fates',
+    name: 'Thief of Five Fates',
+    description: 'You can cast Bane once per long rest without expending a spell slot.',
+    beginnerTip: 'A free curse that weakens enemy saves and attacks — nice on top of your Hex.'
+  },
+  {
+    id: 'sculptor-of-flesh',
+    name: 'Sculptor of Flesh',
+    description: 'You can cast Polymorph once per long rest without expending a spell slot.',
+    beginnerTip: 'Turn an enemy into a harmless turtle, or an ally into a mighty ape — once per long rest, no slot spent.'
+  },
+  {
+    id: 'gaze-of-two-minds',
+    name: 'Gaze of Two Minds',
+    description: 'As an action, you can share the senses of a willing creature you touch — hearing, sight, and smell — until the end of your next turn.',
+    beginnerTip: 'Scout through a volunteer while your body stays safe. Niche, but great for sneaky parties.'
+  },
+  {
+    id: 'visions-of-distant-realms',
+    name: 'Visions of Distant Realms',
+    description: 'You can cast Arcane Eye at will, without expending a spell slot.',
+    beginnerTip: 'An invisible floating eye you can send anywhere — the ultimate scouting tool for dungeons and castles.'
+  },
+  {
+    id: 'voice-of-the-chain-master',
+    name: 'Voice of the Chain Master',
+    prereqPactBoon: 'pact-of-the-chain',
+    prereqLabel: 'Needs Pact of the Chain',
+    description: 'You can communicate telepathically with your chain familiar and perceive through its senses anywhere on the same plane — and it can use your action to cast your at-will spells.',
+    beginnerTip: 'Turn your familiar into a full-time remote-controlled scout with your own magic.'
+  },
+  {
+    id: 'book-of-ancient-secrets',
+    name: 'Book of Ancient Secrets',
+    prereqPactBoon: 'pact-of-the-tome',
+    prereqLabel: 'Needs Pact of the Tome',
+    description: 'Inscribe two 1st-level ritual spells from any class into your Book of Shadows and cast each once per long rest. As you gain warlock levels, you can add more rituals of higher levels.',
+    beginnerTip: 'Rituals like Find Familiar or Identify without spending slots — a huge utility boost for the whole party.'
+  },
+  {
+    id: 'witch-sight',
+    name: 'Witch Sight',
+    prereqLevel: 15,
+    prereqLabel: 'Needs Level 15',
+    description: 'You can see the true form of any creature within 30 feet that is transformed, polymorphed, magically disguised, or otherwise concealed — its form appears to you as it truly is.',
+    beginnerTip: 'No disguise, illusion, or shapeshifter can hide from you. The capstone of a spy-hunting warlock.'
+  }
+];
+
+// How many Eldritch Invocations a warlock knows at a given level (2014 PHB).
+export function getInvocationsKnownAt(level) {
+  const table = { 2: 2, 5: 3, 7: 4, 9: 5, 11: 6, 15: 7, 18: 8 };
+  let known = 0;
+  for (const [lvl, count] of Object.entries(table)) {
+    if (level >= Number(lvl)) known = count;
+  }
+  return known;
+}

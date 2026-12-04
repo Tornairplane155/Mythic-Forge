@@ -9,6 +9,8 @@ import { openSpellDetailModal } from './components/spellDetailModal.js';
 import { openLevelUpModal } from './components/levelUpModal.js';
 import { openFeatureIntroModal } from './components/featureIntroModal.js';
 import { renderQuickCreatePage } from './components/quickCreatePage.js';
+import { openUserProfileModal } from './components/userProfileModal.js';
+import { renderUserBadge } from './services/profileService.js';
 import { RACES } from './data/races.js';
 import { CLASSES } from './data/classes.js';
 import { calculateDerivedStats } from './services/characterModel.js';
@@ -30,6 +32,9 @@ class App {
     window.openRulesModal = openRulesModal;
     window.openSpellDetailModal = openSpellDetailModal;
     window.dndApp = this;
+    // Round user badge (top-right): opens the profile / cloud-save modal.
+    document.getElementById('user-profile-btn')?.addEventListener('click', () => { openUserProfileModal(); });
+    renderUserBadge();
     this.render();
   }
 

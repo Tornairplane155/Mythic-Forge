@@ -108,6 +108,30 @@ Tabbed play interface:
 - **My Character Roster**: saved characters with live HP / AC / Speed summaries.
 - **Actions**: Open Sheet, Duplicate / Clone, Delete, Export PDF per character, **Backup All** (JSON), **Import JSON**.
 
+### 9. Player Profile & Google Cloud Save
+
+- **Round profile badge (top-right of the header)** — click it to open the profile modal.
+- **Username + avatar** — pick any username, an avatar icon (shield, swords, flame, dice, crown…), and a badge color. Saved on your device; the badge renders your choice.
+- **Google account cloud save** — once activated (below), sign in with Google to **Back up my characters** and **Restore from cloud** on any device. Restore merges intelligently: new characters are added, and the newer copy of an edited character wins. Everything stays **local-first** — the app works fully offline, and cloud is strictly optional.
+
+#### Cloud Save Setup (app owner, one-time, ~10 minutes, free)
+
+1. Create a free project at **https://console.firebase.google.com**.
+2. **Build → Authentication → Get started** → enable the **Google** provider.
+3. **Build → Firestore Database → Create database** (production mode, pick a region).
+4. **Project settings → Your apps** → add a **Web app** → copy the `firebaseConfig` object.
+5. Paste it into `js/services/cloudService.js` in place of `null` (the `FIREBASE_CONFIG` slot).
+6. In Firestore **Rules**, restrict each user to their own document:
+   ```
+   rules_version = '2';
+   service cloud.firestore {
+     match /databases/{database}/documents {
+       match /users/{uid} { allow read, write: if request.auth.uid == uid; }
+     }
+   }
+   ```
+7. Rebuild the standalone file (`build-standalone.bat`) if you share the single-file version — the cloud buttons then appear for everyone. Until then the modal simply shows a friendly "not activated yet" note and all data stays local.
+
 ---
 
 ## Tech Stack

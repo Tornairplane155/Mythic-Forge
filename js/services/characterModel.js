@@ -291,6 +291,7 @@ export function createDefaultCharacter() {
     subraceId: null,
     classId: 'fighter',
     subclassId: null,
+    invocations: [],
     level: 1,
     backgroundId: 'soldier',
     alignment: 'Neutral Good',

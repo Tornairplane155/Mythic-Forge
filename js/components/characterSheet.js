@@ -1,6 +1,6 @@
 import { RACES } from '../data/races.js';
 import { CLASSES } from '../data/classes.js';
-import { SUBCLASSES } from '../data/subclasses.js';
+import { SUBCLASSES, ELDRITCH_INVOCATIONS } from '../data/subclasses.js';
 import { BACKGROUNDS } from '../data/backgrounds.js';
 import { SPELLS, bySpellName, isSpellPrepared, getKnownSpellIds, spellBadgeClass, renderSpellRoleLegend, getSpellsForClass, isPreparedClass, isKnownOnlyClass } from '../data/spells.js';
 import { openBackgroundDetailModal } from './backgroundDetailModal.js';
@@ -951,6 +951,21 @@ export class CharacterSheet {
             `).join('')}
           </div>
         </div>
+
+        <!-- Eldritch Invocations (Warlock) -->
+        ${char.classId === 'warlock' && (char.invocations || []).length ? `
+          <div>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-3">Eldritch Invocations</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${(char.invocations || []).map(id => ELDRITCH_INVOCATIONS.find(inv => inv.id === id)).filter(Boolean).map(inv => `
+                <div class="p-3.5 rounded-xl bg-stone-900 border border-stone-800">
+                  <h4 class="font-bold text-sm text-amber-300 mb-1">${inv.name}</h4>
+                  <p class="text-xs text-stone-300 leading-relaxed">${inv.description}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
 
         <!-- Background Feature -->
         ${bg?.feature ? `

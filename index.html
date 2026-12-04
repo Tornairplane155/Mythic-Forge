@@ -109,6 +109,9 @@
       </a>
 
       <div class="flex items-center gap-2">
+        <button id="user-profile-btn" class="w-9 h-9 rounded-full border transition flex items-center justify-center shadow-sm shrink-0 hover:scale-105" style="border-color:rgba(251,191,36,0.5);background:rgba(62,40,18,0.55)" title="Your profile — username & cloud save">
+          <i data-lucide="user" class="w-5 h-5" style="color:#f4ebd0"></i>
+        </button>
         <button id="top-rules-btn" onclick="window.openRulesModal ? window.openRulesModal() : (window.dndApp && window.dndApp.ask ? window.dndApp.ask({ title: 'Rules', message: 'Rules cheat sheet not ready yet — please wait a second and try again.', confirmText: 'OK' }) : null)" class="text-xs font-bold px-3 py-1.5 rounded-lg border transition flex items-center gap-1.5 shadow-sm on-dark hover:opacity-80" style="border-color:rgba(251,191,36,0.5);background:rgba(185,52,42,0.35)">
           <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Rules Cheat Sheet</span><span class="sm:hidden">Rules</span>

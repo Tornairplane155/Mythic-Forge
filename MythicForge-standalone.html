@@ -23644,6 +23644,9 @@ button { cursor: pointer; }
       </a>
 
       <div class="flex items-center gap-2">
+        <button id="user-profile-btn" class="w-9 h-9 rounded-full border transition flex items-center justify-center shadow-sm shrink-0 hover:scale-105" style="border-color:rgba(251,191,36,0.5);background:rgba(62,40,18,0.55)" title="Your profile — username & cloud save">
+          <i data-lucide="user" class="w-5 h-5" style="color:#f4ebd0"></i>
+        </button>
         <button id="top-rules-btn" onclick="window.openRulesModal ? window.openRulesModal() : (window.dndApp && window.dndApp.ask ? window.dndApp.ask({ title: 'Rules', message: 'Rules cheat sheet not ready yet — please wait a second and try again.', confirmText: 'OK' }) : null)" class="text-xs font-bold px-3 py-1.5 rounded-lg border transition flex items-center gap-1.5 shadow-sm on-dark hover:opacity-80" style="border-color:rgba(251,191,36,0.5);background:rgba(185,52,42,0.35)">
           <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Rules Cheat Sheet</span><span class="sm:hidden">Rules</span>
@@ -28910,7 +28913,7 @@ const SPELLS = {
     name: 'Friends',
     level: 0,
     school: 'Enchantment',
-    classes: ['bard', 'sorcerer', 'wizard'],
+    classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
     castingTime: '1 action',
     range: 'Self',
     components: 'V, M (a small amount of makeup applied to the face as this spell is cast)',
@@ -28963,7 +28966,7 @@ const SPELLS = {
     name: 'Thorn Whip',
     level: 0,
     school: 'Conjuration',
-    classes: ['druid', 'ranger'],
+    classes: ['druid'],
     castingTime: '1 action',
     range: '30 feet',
     components: 'V, S',
@@ -29101,7 +29104,7 @@ const SPELLS = {
     name: 'Charm Person',
     level: 1,
     school: 'Enchantment',
-    classes: ['bard', 'sorcerer', 'warlock', 'wizard'],
+    classes: ['bard', 'druid', 'sorcerer', 'warlock', 'wizard'],
     castingTime: '1 action',
     range: '30 feet',
     components: 'V, M (a small doll)',
@@ -29118,7 +29121,7 @@ const SPELLS = {
     name: 'Create or Destroy Water',
     level: 1,
     school: 'Transmutation',
-    classes: ['bard', 'cleric', 'druid'],
+    classes: ['cleric', 'druid'],
     castingTime: '1 action',
     range: '30 feet',
     components: 'V, S',
@@ -29135,7 +29138,7 @@ const SPELLS = {
     name: 'Detect Evil and Good',
     level: 1,
     school: 'Abjuration',
-    classes: ['cleric', 'paladin', 'ranger'],
+    classes: ['cleric', 'paladin'],
     castingTime: '1 action',
     range: '60 feet',
     components: 'V, S',
@@ -29152,7 +29155,7 @@ const SPELLS = {
     name: 'Detect Poison and Disease',
     level: 1,
     school: 'Divination',
-    classes: ['cleric', 'druid', 'ranger'],
+    classes: ['cleric', 'druid', 'paladin', 'ranger'],
     castingTime: '1 action',
     range: '30 feet',
     components: 'V, S',
@@ -29237,7 +29240,7 @@ const SPELLS = {
     name: 'Protection from Evil and Good',
     level: 1,
     school: 'Abjuration',
-    classes: ['cleric', 'druid', 'paladin', 'ranger'],
+    classes: ['cleric', 'druid', 'paladin', 'ranger', 'warlock'],
     castingTime: '1 action',
     range: 'Touch',
     components: 'V, S',
@@ -29271,7 +29274,7 @@ const SPELLS = {
     name: 'Sanctuary',
     level: 1,
     school: 'Abjuration',
-    classes: ['cleric', 'druid'],
+    classes: ['cleric'],
     castingTime: '1 action',
     range: '30 feet',
     components: 'V, S',
@@ -34649,6 +34652,7 @@ function createDefaultCharacter() {
     subraceId: null,
     classId: 'fighter',
     subclassId: null,
+    invocations: [],
     level: 1,
     backgroundId: 'soldier',
     alignment: 'Neutral Good',
@@ -37081,7 +37085,157 @@ const PACT_BOONS = [
   }
 ];
 
-__MF["js/data/subclasses.js"] = { SUBCLASSES, PACT_BOONS };
+// Eldritch Invocations — Warlock choices gained at Level 2 (2 picks),
+// growing at levels 5, 7, 9, 11, 15, and 18. The PLAYER always picks
+// these; nothing is ever auto-assigned. Prerequisites mirror the 2014
+// PHB: some invocations require the Eldritch Blast cantrip, a specific
+// Pact Boon, or a minimum warlock level.
+const ELDRITCH_INVOCATIONS = [
+  {
+    id: 'agonizing-blast',
+    name: 'Agonizing Blast',
+    prereqSpell: 'eldritch-blast',
+    prereqLabel: 'Needs Eldritch Blast',
+    description: 'Choose Eldritch Blast (or another damaging cantrip you know): add your Charisma modifier to the damage it deals on every hit.',
+    beginnerTip: 'The single best invocation for a blasting warlock — your Eldritch Blast damage scales with your Charisma. Practically mandatory if you took Eldritch Blast.'
+  },
+  {
+    id: 'repelling-blast',
+    name: 'Repelling Blast',
+    prereqSpell: 'eldritch-blast',
+    prereqLabel: 'Needs Eldritch Blast',
+    description: 'When Eldritch Blast hits a creature, you can push it up to 10 feet away from you.',
+    beginnerTip: 'Knock enemies off cliffs, out of melee range, or away from your squishy friends. Combos beautifully with Agonizing Blast.'
+  },
+  {
+    id: 'eldritch-spear',
+    name: 'Eldritch Spear',
+    prereqSpell: 'eldritch-blast',
+    prereqLabel: 'Needs Eldritch Blast',
+    description: 'The range of your Eldritch Blast spell increases to 300 feet.',
+    beginnerTip: 'Snipe from absurd distances. Situational, but fun for keeping far, far away from danger.'
+  },
+  {
+    id: 'armor-of-shadows',
+    name: 'Armor of Shadows',
+    description: 'You can cast Mage Armor on yourself at will, without expending a spell slot or material components.',
+    beginnerTip: 'A free 13 + Dex AC while unarmored — excellent for warlocks who wear no armor. Remember Mage Armor only works if you are not wearing armor.'
+  },
+  {
+    id: 'devils-sight',
+    name: "Devil's Sight",
+    description: 'You can see normally in both magical and nonmagical darkness within 120 feet.',
+    beginnerTip: 'Darkvision cannot see through magical darkness — but you can. Pair it with the Darkness spell for a classic warlock combo: you see them, they cannot see you.'
+  },
+  {
+    id: 'eldritch-sight',
+    name: 'Eldritch Sight',
+    description: 'You can cast Detect Magic at will, without expending a spell slot.',
+    beginnerTip: 'Endless magic detection — sweep every dungeon room for hidden magic items and auras at no cost.'
+  },
+  {
+    id: 'fiendish-vigor',
+    name: 'Fiendish Vigor',
+    description: 'You can cast False Life on yourself at will, gaining 1d4 + 4 temporary hit points whenever you need them.',
+    beginnerTip: 'Refresh a small HP buffer before every fight. Simple, always useful, and never wasted.'
+  },
+  {
+    id: 'beast-speech',
+    name: 'Beast Speech',
+    description: 'You can cast Speak with Animals at will, without expending a spell slot.',
+    beginnerTip: 'Question every animal you meet — guards dogs, messenger ravens, stray cats. Surprisingly powerful for gathering information.'
+  },
+  {
+    id: 'beguiling-influence',
+    name: 'Beguiling Influence',
+    description: 'You gain proficiency in the Deception and Persuasion skills.',
+    beginnerTip: 'Turns you into the party face. Ideal if your warlock skipped those skills at creation.'
+  },
+  {
+    id: 'eyes-of-the-rune-keeper',
+    name: 'Eyes of the Rune Keeper',
+    description: 'You can read all writing, regardless of the language — you might understand the words, but secret codes and ciphers still hide their meaning.',
+    beginnerTip: 'Every sign, scroll, and ancient tome is readable. A story-unlocker for exploration-heavy campaigns.'
+  },
+  {
+    id: 'mask-of-many-faces',
+    name: 'Mask of Many Faces',
+    description: 'You can cast Disguise Self at will, without expending a spell slot.',
+    beginnerTip: 'Change your face on a whim, as often as you like — infiltration becomes trivially easy.'
+  },
+  {
+    id: 'misty-visions',
+    name: 'Misty Visions',
+    description: 'You can cast Silent Image at will, without expending a spell slot or material components.',
+    beginnerTip: 'Infinite illusions! Fake walls, phantom bridges, duplicates of yourself — limited only by your creativity (and concentration).'
+  },
+  {
+    id: 'otherworldly-leap',
+    name: 'Otherworldly Leap',
+    description: 'You can cast Jump on yourself at will, without expending a spell slot.',
+    beginnerTip: 'Triple your jump distance all day long. Handy utility for exploration, less useful in combat.'
+  },
+  {
+    id: 'thief-of-five-fates',
+    name: 'Thief of Five Fates',
+    description: 'You can cast Bane once per long rest without expending a spell slot.',
+    beginnerTip: 'A free curse that weakens enemy saves and attacks — nice on top of your Hex.'
+  },
+  {
+    id: 'sculptor-of-flesh',
+    name: 'Sculptor of Flesh',
+    description: 'You can cast Polymorph once per long rest without expending a spell slot.',
+    beginnerTip: 'Turn an enemy into a harmless turtle, or an ally into a mighty ape — once per long rest, no slot spent.'
+  },
+  {
+    id: 'gaze-of-two-minds',
+    name: 'Gaze of Two Minds',
+    description: 'As an action, you can share the senses of a willing creature you touch — hearing, sight, and smell — until the end of your next turn.',
+    beginnerTip: 'Scout through a volunteer while your body stays safe. Niche, but great for sneaky parties.'
+  },
+  {
+    id: 'visions-of-distant-realms',
+    name: 'Visions of Distant Realms',
+    description: 'You can cast Arcane Eye at will, without expending a spell slot.',
+    beginnerTip: 'An invisible floating eye you can send anywhere — the ultimate scouting tool for dungeons and castles.'
+  },
+  {
+    id: 'voice-of-the-chain-master',
+    name: 'Voice of the Chain Master',
+    prereqPactBoon: 'pact-of-the-chain',
+    prereqLabel: 'Needs Pact of the Chain',
+    description: 'You can communicate telepathically with your chain familiar and perceive through its senses anywhere on the same plane — and it can use your action to cast your at-will spells.',
+    beginnerTip: 'Turn your familiar into a full-time remote-controlled scout with your own magic.'
+  },
+  {
+    id: 'book-of-ancient-secrets',
+    name: 'Book of Ancient Secrets',
+    prereqPactBoon: 'pact-of-the-tome',
+    prereqLabel: 'Needs Pact of the Tome',
+    description: 'Inscribe two 1st-level ritual spells from any class into your Book of Shadows and cast each once per long rest. As you gain warlock levels, you can add more rituals of higher levels.',
+    beginnerTip: 'Rituals like Find Familiar or Identify without spending slots — a huge utility boost for the whole party.'
+  },
+  {
+    id: 'witch-sight',
+    name: 'Witch Sight',
+    prereqLevel: 15,
+    prereqLabel: 'Needs Level 15',
+    description: 'You can see the true form of any creature within 30 feet that is transformed, polymorphed, magically disguised, or otherwise concealed — its form appears to you as it truly is.',
+    beginnerTip: 'No disguise, illusion, or shapeshifter can hide from you. The capstone of a spy-hunting warlock.'
+  }
+];
+
+// How many Eldritch Invocations a warlock knows at a given level (2014 PHB).
+function getInvocationsKnownAt(level) {
+  const table = { 2: 2, 5: 3, 7: 4, 9: 5, 11: 6, 15: 7, 18: 8 };
+  let known = 0;
+  for (const [lvl, count] of Object.entries(table)) {
+    if (level >= Number(lvl)) known = count;
+  }
+  return known;
+}
+
+__MF["js/data/subclasses.js"] = { SUBCLASSES, PACT_BOONS, ELDRITCH_INVOCATIONS, getInvocationsKnownAt };
 })();
 
 /* ===== js/components/spellDetailModal.js ===== */
@@ -39634,7 +39788,7 @@ __MF["js/components/backgroundDetailModal.js"] = { openBackgroundDetailModal };
 (function () {
 "use strict";
 const { CLASSES } = __MF["js/data/classes.js"];
-const { SUBCLASSES, PACT_BOONS } = __MF["js/data/subclasses.js"];
+const { SUBCLASSES, PACT_BOONS, ELDRITCH_INVOCATIONS, getInvocationsKnownAt } = __MF["js/data/subclasses.js"];
 const { calculateDerivedStats, getAbilityModifier, ABILITY_SCORE_HARD_CAP } = __MF["js/services/characterModel.js"];
 const { saveCharacter } = __MF["js/services/storageService.js"];
 const { Dice3DRenderer } = __MF["js/components/dice3DRenderer.js"];
@@ -39675,6 +39829,17 @@ function openLevelUpModal(character, onComplete, diceRollerOrOptions, targetOver
   const needsSubclass = classSubclasses.length > 0 && charClass.subclassLevel <= targetLevel && !character.subclassId;
   const needsPactBoon = character.classId === 'warlock' && targetLevel >= 3 && !character.pactBoon;
 
+  // Eldritch Invocations — the player picks every one, the app never
+  // auto-assigns. Warlocks gain slots at 2/5/7/9/11/15/18; the pick
+  // count also self-heals older characters who somehow missed earlier
+  // picks (known at target minus already owned). The available list is
+  // computed inside render() so pact-gated invocations unlock the
+  // moment a Pact Boon is selected on its page, per the 2014 PHB.
+  const invocationsOwned = character.invocations || [];
+  const invocationsToPick = character.classId === 'warlock' && targetLevel >= 2 && targetLevel > currentLevel
+    ? Math.max(0, getInvocationsKnownAt(targetLevel) - invocationsOwned.length)
+    : 0;
+
   // Extra racial/class HP bonuses
   let bonusHpPerLevel = 0;
   if (character.subraceId === 'hill-dwarf') bonusHpPerLevel += 1;
@@ -39686,6 +39851,7 @@ function openLevelUpModal(character, onComplete, diceRollerOrOptions, targetOver
   let isRolling = false;
   let selectedSubclassId = null;
   let selectedPactBoonId = null;
+  let selectedInvocationIds = []; // Eldritch Invocations picked in their level-up step
   let pickedSpells = []; // Spell ids picked in the "New Spells" step
   let currentPageIdx = 0; // one question per page — no scrolling past choices
   let selectedAsiAbilities = []; // Ability scores picked for the ASI granted at this level-up: [] = none yet, [str] = +2, [str, dex] = +1 each
@@ -39757,6 +39923,20 @@ function openLevelUpModal(character, onComplete, diceRollerOrOptions, targetOver
     const hpRollReady = chosenHpMode === 'avg' || hasRolled;
 
     const gainedFeatures = (charClass.featuresByLevel && charClass.featuresByLevel[targetLevel]) || [];
+    // Available Eldritch Invocations for this level-up — pact-gated ones
+    // unlock as soon as their Pact Boon is selected on the pact page.
+    const effectivePactBoon = selectedPactBoonId || character.pactBoon || null;
+    const availableInvocations = character.classId === 'warlock'
+      ? ELDRITCH_INVOCATIONS.filter(inv => {
+          if (invocationsOwned.includes(inv.id)) return false;
+          if (inv.prereqSpell && !((character.spells && character.spells.cantrips) || []).includes(inv.prereqSpell)) return false;
+          if (inv.prereqPactBoon && effectivePactBoon !== inv.prereqPactBoon) return false;
+          if (inv.prereqLevel && targetLevel < inv.prereqLevel) return false;
+          return true;
+        })
+      : [];
+    const invocationsRequired = Math.min(invocationsToPick, availableInvocations.length);
+    const needsInvocations = invocationsRequired > 0;
     // Ability Score Improvements are part of the class progression (gained at
     // levels like 4, 8, 12, 16 and 19) — surface them as a level-up question so
     // the player still picks their bonus, exactly like the guide walks through.
@@ -39795,11 +39975,12 @@ function openLevelUpModal(character, onComplete, diceRollerOrOptions, targetOver
     const pages = ['hp'];
     if (needsSubclass) pages.push('subclass');
     if (needsPactBoon) pages.push('pact');
+    if (needsInvocations) pages.push('invocations');
     if (gainedFeatures.length) pages.push('features');
     if (newSpellLevels.length) pages.push('spells');
     if (currentPageIdx >= pages.length) currentPageIdx = pages.length - 1;
     const page = pages[currentPageIdx];
-    const pageTitles = { hp: 'Hit Points', subclass: charClass.subclassTitle || 'Archetype', pact: 'Pact Boon', features: 'New Features', spells: 'New Spells' };
+    const pageTitles = { hp: 'Hit Points', subclass: charClass.subclassTitle || 'Archetype', pact: 'Pact Boon', invocations: 'Eldritch Invocations', features: 'New Features', spells: 'New Spells' };
 
     modalContainer.innerHTML = `
       <div id="level-up-backdrop" class="fixed inset-0 z-50 backdrop-blur-md flex items-center justify-center p-4" style="background:rgba(43,26,12,0.65)">
@@ -39886,6 +40067,32 @@ function openLevelUpModal(character, onComplete, diceRollerOrOptions, targetOver
                       </div>
                       <p class="text-xs text-stone-300 mt-2 leading-relaxed">${sub.description}</p>
                       ${sub.beginnerTip ? `<div class="mt-2 text-[11px] text-amber-200/90 bg-amber-900/20 px-2.5 py-1 rounded">${sub.beginnerTip}</div>` : ''}
+                    </label>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- Eldritch Invocations (its own page, if required) -->
+            ${page === 'invocations' && needsInvocations ? `
+              <div class="p-4 rounded-xl bg-stone-950 border border-stone-800 space-y-3">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i>
+                  <h4 class="font-bold text-amber-400">Choose Your Eldritch Invocations</h4>
+                </div>
+                <p class="text-xs text-stone-400">
+                  Your patron grants <strong>${invocationsToPick}</strong> new Eldritch Invocation${invocationsToPick === 1 ? '' : 's'} at Level ${targetLevel} — permanent mystical boons, yours to choose (never auto-assigned). Pick <span class="invocations-left text-amber-400 font-bold">${invocationsRequired} left</span>.
+                </p>
+                <div class="space-y-2.5 pt-1">
+                  ${availableInvocations.map(inv => `
+                    <label class="block p-3.5 rounded-xl border cursor-pointer transition ${selectedInvocationIds.includes(inv.id) ? 'border-amber-500 bg-amber-950/30' : 'border-stone-800 bg-stone-900 hover:border-stone-700'}">
+                      <div class="flex items-center gap-2">
+                        <input type="checkbox" class="invocation-check" data-invocation-id="${inv.id}" ${selectedInvocationIds.includes(inv.id) ? 'checked' : ''}>
+                        <span class="font-bold text-stone-100 text-sm">${inv.name}</span>
+                        ${inv.prereqLabel ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-stone-800 text-stone-300 shrink-0">${inv.prereqLabel}</span>` : ''}
+                      </div>
+                      <p class="text-xs text-stone-300 mt-1.5 leading-relaxed">${inv.description}</p>
+                      ${inv.beginnerTip ? `<p class="text-[11px] text-amber-200/90 mt-1.5"><strong>Why pick it:</strong> ${inv.beginnerTip}</p>` : ''}
                     </label>
                   `).join('')}
                 </div>
@@ -40090,6 +40297,25 @@ function openLevelUpModal(character, onComplete, diceRollerOrOptions, targetOver
       });
     });
 
+    // Eldritch Invocation checkboxes — enforce the pick budget live.
+    document.querySelectorAll('.invocation-check').forEach(box => {
+      box.addEventListener('change', (e) => {
+        const id = e.target.getAttribute('data-invocation-id');
+        if (e.target.checked) {
+          if (selectedInvocationIds.length >= invocationsRequired) {
+            e.target.checked = false;
+            window.dndApp.ask({ title: 'Level Up — Invocations', message: `You can only choose ${invocationsRequired} Eldritch Invocation${invocationsRequired === 1 ? '' : 's'} at Level ${targetLevel}. Uncheck one first.`, confirmText: 'OK' });
+            return;
+          }
+          if (!selectedInvocationIds.includes(id)) selectedInvocationIds.push(id);
+        } else {
+          selectedInvocationIds = selectedInvocationIds.filter(x => x !== id);
+        }
+        const left = document.querySelector('.invocations-left');
+        if (left) left.textContent = `${Math.max(0, invocationsRequired - selectedInvocationIds.length)} left`;
+      });
+    });
+
     document.querySelectorAll('.asi-toggle-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
         const statKey = e.currentTarget.getAttribute('data-stat');
@@ -40186,6 +40412,10 @@ function openLevelUpModal(character, onComplete, diceRollerOrOptions, targetOver
         window.dndApp.ask({ title: 'Level Up — Pact Boon', message: 'Please choose your Pact Boon before confirming the level-up.' });
         return;
       }
+      if (needsInvocations && selectedInvocationIds.length !== invocationsRequired) {
+        window.dndApp.ask({ title: 'Level Up — Eldritch Invocations', message: `Please choose ${invocationsRequired - selectedInvocationIds.length} more Eldritch Invocation${invocationsRequired - selectedInvocationIds.length === 1 ? '' : 's'} before confirming the level-up.`, confirmText: 'OK' });
+        return;
+      }
       if (page === 'features' && needsAsi && selectedAsiAbilities.length === 0) {
         window.dndApp.ask({ title: 'Level Up — Ability Score Improvement', message: 'Please choose one or two ability scores to increase before confirming the level-up.' });
         return;
@@ -40229,6 +40459,9 @@ function openLevelUpModal(character, onComplete, diceRollerOrOptions, targetOver
       }
       if (needsPactBoon && selectedPactBoonId) {
         character.pactBoon = selectedPactBoonId;
+      }
+      if (needsInvocations && selectedInvocationIds.length) {
+        character.invocations = [...(character.invocations || []), ...selectedInvocationIds];
       }
 
       // Recompute derived stats to set new accurate Max HP
@@ -40621,7 +40854,7 @@ __MF["js/components/rulesModal.js"] = { renderRulesModal, openRulesModal };
 "use strict";
 const { RACES } = __MF["js/data/races.js"];
 const { CLASSES } = __MF["js/data/classes.js"];
-const { SUBCLASSES } = __MF["js/data/subclasses.js"];
+const { SUBCLASSES, ELDRITCH_INVOCATIONS } = __MF["js/data/subclasses.js"];
 const { BACKGROUNDS } = __MF["js/data/backgrounds.js"];
 const { SPELLS, bySpellName, isSpellPrepared, getKnownSpellIds, spellBadgeClass, renderSpellRoleLegend, getSpellsForClass, isPreparedClass, isKnownOnlyClass } = __MF["js/data/spells.js"];
 const { openBackgroundDetailModal } = __MF["js/components/backgroundDetailModal.js"];
@@ -41572,6 +41805,21 @@ class CharacterSheet {
             `).join('')}
           </div>
         </div>
+
+        <!-- Eldritch Invocations (Warlock) -->
+        ${char.classId === 'warlock' && (char.invocations || []).length ? `
+          <div>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-3">Eldritch Invocations</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${(char.invocations || []).map(id => ELDRITCH_INVOCATIONS.find(inv => inv.id === id)).filter(Boolean).map(inv => `
+                <div class="p-3.5 rounded-xl bg-stone-900 border border-stone-800">
+                  <h4 class="font-bold text-sm text-amber-300 mb-1">${inv.name}</h4>
+                  <p class="text-xs text-stone-300 leading-relaxed">${inv.description}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
 
         <!-- Background Feature -->
         ${bg?.feature ? `
@@ -43275,6 +43523,7 @@ function renderQuickCreatePage(containerId, onCreate, onExit) {
       customClassName: customClass || null,
       subclassId: chosenPatron ? chosenPatron.id : null,
       pactBoon: null,
+      invocations: [],
       level: initialLevel,
       targetStartingLevel: targetLevel > 1 ? targetLevel : undefined,
       backgroundId: backgroundId || null,
@@ -43340,6 +43589,481 @@ function renderQuickCreatePage(containerId, onCreate, onExit) {
 __MF["js/components/quickCreatePage.js"] = { renderQuickCreatePage };
 })();
 
+/* ===== js/services/profileService.js ===== */
+(function () {
+"use strict";
+// Local player profile — a username and a small avatar, saved on this
+// device. Fully offline; the cloud service (cloudService.js) layers
+// Google account sync on top when it is configured.
+const PROFILE_KEY = 'dnd5e_profile';
+
+// Avatar icons available for the profile badge (lucide icon ids that
+// ship with the vendored lucide.js).
+const AVATAR_ICONS = [
+  { id: 'shield', label: 'Shield' },
+  { id: 'swords', label: 'Swords' },
+  { id: 'flame', label: 'Flame' },
+  { id: 'sparkles', label: 'Sparkles' },
+  { id: 'dice-5', label: 'Dice' },
+  { id: 'crown', label: 'Crown' },
+  { id: 'feather', label: 'Feather' },
+  { id: 'user', label: 'Classic' }
+];
+
+// Badge background colors (hex, stored on the profile).
+const AVATAR_COLORS = [
+  { id: 'crimson', hex: '#b9342a', label: 'Crimson' },
+  { id: 'amber', hex: '#d97706', label: 'Amber' },
+  { id: 'emerald', hex: '#059669', label: 'Emerald' },
+  { id: 'sky', hex: '#0284c7', label: 'Sky' },
+  { id: 'violet', hex: '#7c3aed', label: 'Violet' },
+  { id: 'rose', hex: '#be185d', label: 'Rose' }
+];
+
+function getProfile() {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (err) {
+    console.error('Failed to load profile:', err);
+    return null;
+  }
+}
+
+function saveProfile(profile) {
+  try {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    renderUserBadge();
+    return true;
+  } catch (err) {
+    console.error('Failed to save profile:', err);
+    return false;
+  }
+}
+
+function clearProfile() {
+  try { localStorage.removeItem(PROFILE_KEY); } catch (err) { /* ignore */ }
+  renderUserBadge();
+}
+
+// Paints the round user badge in the site header from the saved
+// profile (or a neutral "sign in" state when none exists yet).
+function renderUserBadge() {
+  const btn = document.getElementById('user-profile-btn');
+  if (!btn) return;
+  const p = getProfile();
+  if (!p || !p.username) {
+    btn.style.background = 'rgba(62,40,18,0.55)';
+    btn.style.borderColor = 'rgba(251,191,36,0.5)';
+    btn.title = 'Your profile — username & cloud save';
+    btn.innerHTML = '<i data-lucide="user" class="w-5 h-5" style="color:#f4ebd0"></i>';
+  } else {
+    btn.style.background = p.color || '#b9342a';
+    btn.style.borderColor = 'rgba(251,191,36,0.65)';
+    btn.title = `${p.username} — profile & cloud save`;
+    btn.innerHTML = p.icon
+      ? `<i data-lucide="${p.icon}" class="w-4 h-4" style="color:#fff"></i>`
+      : `<span class="text-sm font-black" style="color:#fff">${(p.username).trim().charAt(0).toUpperCase()}</span>`;
+  }
+  if (window.lucide) window.lucide.createIcons();
+}
+
+__MF["js/services/profileService.js"] = { AVATAR_ICONS, AVATAR_COLORS, getProfile, saveProfile, clearProfile, renderUserBadge };
+})();
+
+/* ===== js/services/cloudService.js ===== */
+(function () {
+"use strict";
+// Cloud save via a Google account — Firebase Authentication (Google
+// sign-in) plus Firestore storage of the character roster.
+//
+// IMPORTANT — one-time setup by the app owner (~10 minutes, free):
+//   1. Go to https://console.firebase.google.com and create a project.
+//   2. Build → Authentication → Get started → enable the Google
+//      provider.
+//   3. Build → Firestore Database → Create database (production mode,
+//      pick a region).
+//   4. Project settings → Your apps → add a Web app; copy the config
+//      object (apiKey, authDomain, projectId, etc.).
+//   5. Paste that object below in place of `null`.
+//   6. Firestore rules → allow read/write on the user's own document:
+//        rules_version = '2';
+//        service cloud.firestore {
+//          match /databases/{database}/documents {
+//            match /users/{uid} { allow read, write: if request.auth.uid == uid; }
+//          }
+//        }
+// Until FIREBASE_CONFIG is filled in, the app simply hides the cloud
+// buttons and keeps working 100% locally — nothing breaks.
+//
+// All Firebase modules load lazily via dynamic import() so this file
+// works in the zero-build static app AND the offline standalone build
+// (where the network import fails and cloud features turn themselves
+// off gracefully).
+const FIREBASE_CONFIG = null; // <-- paste your Firebase web app config object here to enable cloud save
+
+let fbCache = null;
+let loadPromise = null;
+
+function isCloudConfigured() {
+  return !!(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
+}
+
+async function ensureFirebase() {
+  if (fbCache) return fbCache;
+  if (!isCloudConfigured()) return null;
+  if (loadPromise) return loadPromise;
+  loadPromise = (async () => {
+    const V = '10.12.2';
+    const appMod = await import('https://www.gstatic.com/firebasejs/' + V + '/firebase-app.js');
+    const authMod = await import('https://www.gstatic.com/firebasejs/' + V + '/firebase-auth.js');
+    const fsMod = await import('https://www.gstatic.com/firebasejs/' + V + '/firebase-firestore.js');
+    const app = appMod.initializeApp(FIREBASE_CONFIG);
+    fbCache = { appMod, authMod, fsMod, app };
+    return fbCache;
+  })();
+  try {
+    return await loadPromise;
+  } catch (err) {
+    console.error('Cloud save unavailable (offline or blocked):', err);
+    loadPromise = null;
+    return null;
+  }
+}
+
+async function signInWithGoogle() {
+  const f = await ensureFirebase();
+  if (!f) throw new Error('Cloud save is not set up on this copy of the app yet.');
+  const auth = f.authMod.getAuth(f.app);
+  const provider = new f.authMod.GoogleAuthProvider();
+  const cred = await f.authMod.signInWithPopup(auth, provider);
+  return { uid: cred.user.uid, email: cred.user.email, displayName: cred.user.displayName };
+}
+
+async function signOutCloud() {
+  const f = await ensureFirebase();
+  if (!f) return;
+  await f.authMod.signOut(f.authMod.getAuth(f.app));
+}
+
+async function getCloudUser() {
+  const f = await ensureFirebase();
+  if (!f) return null;
+  const auth = f.authMod.getAuth(f.app);
+  return new Promise((resolve) => {
+    f.authMod.onAuthStateChanged(auth, (u) => {
+      resolve(u ? { uid: u.uid, email: u.email, displayName: u.displayName } : null);
+    });
+  });
+}
+
+// Upload the roster (and profile username) to the signed-in user's
+// own Firestore document.
+async function saveRosterToCloud(roster, username) {
+  const f = await ensureFirebase();
+  if (!f) throw new Error('Cloud save is not set up on this copy of the app yet.');
+  const u = await getCloudUser();
+  if (!u) throw new Error('Please sign in with Google first.');
+  const db = f.fsMod.getFirestore(f.app);
+  await f.fsMod.setDoc(f.fsMod.doc(db, 'users', u.uid), {
+    username: username || '',
+    email: u.email,
+    roster: JSON.stringify(roster || []),
+    updatedAt: new Date().toISOString()
+  });
+  return { count: (roster || []).length };
+}
+
+// Download the signed-in user's cloud backup.
+async function loadRosterFromCloud() {
+  const f = await ensureFirebase();
+  if (!f) throw new Error('Cloud save is not set up on this copy of the app yet.');
+  const u = await getCloudUser();
+  if (!u) throw new Error('Please sign in with Google first.');
+  const db = f.fsMod.getFirestore(f.app);
+  const snap = await f.fsMod.getDoc(f.fsMod.doc(db, 'users', u.uid));
+  if (!snap.exists()) return null;
+  const data = snap.data();
+  let roster = [];
+  try { roster = JSON.parse(data.roster || '[]'); } catch (err) { roster = []; }
+  return { roster, username: data.username || '', updatedAt: data.updatedAt || null };
+}
+
+__MF["js/services/cloudService.js"] = { FIREBASE_CONFIG, isCloudConfigured, signInWithGoogle, signOutCloud, getCloudUser, saveRosterToCloud, loadRosterFromCloud };
+})();
+
+/* ===== js/components/userProfileModal.js ===== */
+(function () {
+"use strict";
+// User profile modal — create a username, pick an avatar icon and
+// color (the round badge in the site header), and manage cloud save:
+// sign in with Google, back your roster up, and restore it on any
+// device. Local-first: everything works offline; cloud is a bonus.
+const { getProfile, saveProfile, clearProfile, renderUserBadge, AVATAR_ICONS, AVATAR_COLORS } = __MF["js/services/profileService.js"];
+const { isCloudConfigured, getCloudUser, signInWithGoogle, signOutCloud, saveRosterToCloud, loadRosterFromCloud } = __MF["js/services/cloudService.js"];
+const { getSavedCharacters, saveCharacter } = __MF["js/services/storageService.js"];
+
+let cloudUser = null;
+
+function cloudSectionHtml() {
+  if (!isCloudConfigured()) {
+    return `
+      <div class="p-3 rounded-xl bg-stone-950 border border-stone-800 space-y-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="cloud-off" class="w-4 h-4 text-stone-400"></i>
+          <h4 class="font-bold text-sm text-stone-200">Google Account Cloud Save</h4>
+        </div>
+        <p class="text-[11px] text-stone-400 leading-relaxed">
+          Cloud save isn't activated on this copy of the app yet — it needs a one-time, free Firebase setup by the app owner (see the README's <strong class="text-stone-200">Cloud Save Setup</strong> section).
+        </p>
+        <p class="text-[11px] text-amber-300/90 leading-relaxed">
+          <strong>No worries:</strong> your characters always save safely on this device, and you can move them anywhere with <strong>Export JSON / Backup All</strong>.
+        </p>
+      </div>
+    `;
+  }
+  if (cloudUser) {
+    return `
+      <div class="p-3 rounded-xl bg-stone-950 border border-stone-800 space-y-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="cloud" class="w-4 h-4 text-amber-400"></i>
+          <h4 class="font-bold text-sm text-stone-200">Google Account Cloud Save</h4>
+        </div>
+        <p class="text-[11px] text-stone-400">Signed in as <strong class="text-stone-200">${cloudUser.email}</strong></p>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" id="cloud-backup-btn" class="px-3 py-2 rounded-lg bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 text-xs font-bold transition flex items-center gap-1.5">
+            <i data-lucide="upload-cloud" class="w-4 h-4"></i> Back up my characters
+          </button>
+          <button type="button" id="cloud-restore-btn" class="px-3 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold border border-stone-700 transition flex items-center gap-1.5">
+            <i data-lucide="download-cloud" class="w-4 h-4"></i> Restore from cloud
+          </button>
+          <button type="button" id="cloud-signout-btn" class="px-3 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-400 text-xs font-medium border border-stone-700 transition">
+            Sign out
+          </button>
+        </div>
+      </div>
+    `;
+  }
+  return `
+    <div class="p-3 rounded-xl bg-stone-950 border border-stone-800 space-y-2">
+      <div class="flex items-center gap-2">
+        <i data-lucide="cloud" class="w-4 h-4 text-amber-400"></i>
+        <h4 class="font-bold text-sm text-stone-200">Google Account Cloud Save</h4>
+      </div>
+      <p class="text-[11px] text-stone-400 leading-relaxed">Sign in with your Google account to back up your character roster and load it on any device.</p>
+      <button type="button" id="cloud-signin-btn" class="mt-1 px-4 py-2.5 rounded-xl bg-white hover:bg-stone-100 text-stone-900 text-sm font-bold transition flex items-center gap-2 shadow">
+        <svg class="w-4 h-4" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        Sign in with Google
+      </button>
+    </div>
+  `;
+}
+
+function openUserProfileModal() {
+  const existing = getProfile() || {};
+  let iconPick = existing.icon || AVATAR_ICONS[0].id;
+  let colorPick = existing.color || AVATAR_COLORS[0].hex;
+  let nameDraft = existing.username || '';
+
+  let host = document.getElementById('user-profile-modal-root');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'user-profile-modal-root';
+    document.body.appendChild(host);
+  }
+  host.innerHTML = '';
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'fixed inset-0 z-[75] backdrop-blur-md flex items-center justify-center p-4';
+  backdrop.style.background = 'rgba(43,26,12,0.65)';
+
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    window.removeEventListener('keydown', onKey);
+    backdrop.remove();
+  };
+  const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+  window.addEventListener('keydown', onKey);
+
+  const render = () => {
+    backdrop.innerHTML = `
+      <div class="leather-panel rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden animate-slide-down" role="dialog" aria-modal="true">
+        <div class="leather-header px-6 py-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-full flex items-center justify-center shadow shrink-0" style="background:${colorPick}">
+              ${iconPick ? `<i data-lucide="${iconPick}" class="w-5 h-5" style="color:#fff"></i>` : `<span class="font-black text-white">${nameDraft.trim().charAt(0).toUpperCase() || '?'}</span>`}
+            </div>
+            <div>
+              <h3 class="text-xl font-bold font-medieval on-parchment-crimson">Your Profile</h3>
+              <p class="text-xs on-parchment-muted">A username, an avatar, and optional Google cloud save</p>
+            </div>
+          </div>
+          <button type="button" id="profile-close-btn" class="p-1.5 rounded-lg on-parchment transition hover:bg-black/10" title="Close">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-6 overflow-y-auto flex-1 space-y-4">
+          <div>
+            <label for="profile-name-input" class="text-xs font-bold text-stone-400 block mb-1">Username</label>
+            <input id="profile-name-input" type="text" maxlength="24" autocomplete="off" placeholder="e.g. Tornairplane"
+              class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-sm font-semibold text-stone-200 focus:border-amber-500 outline-none"
+              value="${nameDraft.replace(/"/g, '&quot;')}">
+            <p class="text-[11px] text-stone-500 mt-1">Shown next to your characters — saved on this device.</p>
+          </div>
+          <div>
+            <span class="text-xs font-bold text-stone-400 block mb-1.5">Avatar icon</span>
+            <div class="grid grid-cols-4 gap-2">
+              ${AVATAR_ICONS.map(ic => `
+                <button type="button" class="icon-pick p-2.5 rounded-xl border transition flex items-center justify-center gap-1.5 ${iconPick === ic.id ? 'border-amber-500 bg-amber-950/40' : 'border-stone-800 bg-stone-900 hover:border-stone-700'}" data-icon="${ic.id}" title="${ic.label}">
+                  <i data-lucide="${ic.id}" class="w-4 h-4 ${iconPick === ic.id ? 'text-amber-300' : 'text-stone-300'}"></i>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div>
+            <span class="text-xs font-bold text-stone-400 block mb-1.5">Badge color</span>
+            <div class="flex flex-wrap gap-2">
+              ${AVATAR_COLORS.map(c => `
+                <button type="button" class="color-pick w-8 h-8 rounded-full border-2 transition ${colorPick === c.hex ? 'border-amber-400 scale-110' : 'border-stone-700 hover:border-stone-500'}" data-color="${c.hex}" title="${c.label}" style="background:${c.hex}"></button>
+              `).join('')}
+            </div>
+          </div>
+          ${cloudSectionHtml()}
+        </div>
+        <div class="px-6 py-4 bg-stone-950 border-t border-stone-800 flex items-center justify-between gap-3">
+          <button type="button" id="profile-remove-btn" class="px-3 py-2 rounded-lg text-stone-500 hover:text-red-400 text-xs font-medium transition">
+            Remove profile
+          </button>
+          <button type="button" id="profile-save-btn" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 text-sm font-bold shadow-lg transition flex items-center gap-1.5">
+            <i data-lucide="save" class="w-4 h-4"></i> Save Profile
+          </button>
+        </div>
+      </div>
+    `;
+    if (window.lucide) window.lucide.createIcons();
+
+    backdrop.querySelector('#profile-close-btn')?.addEventListener('click', close);
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+    // Keep the typed name across the icon/color re-renders.
+    backdrop.querySelector('#profile-name-input')?.addEventListener('input', (e) => {
+      nameDraft = e.target.value;
+    });
+
+    backdrop.querySelectorAll('.icon-pick').forEach(btn => {
+      btn.addEventListener('click', () => {
+        iconPick = btn.getAttribute('data-icon');
+        render();
+      });
+    });
+    backdrop.querySelectorAll('.color-pick').forEach(btn => {
+      btn.addEventListener('click', () => {
+        colorPick = btn.getAttribute('data-color');
+        render();
+      });
+    });
+
+    backdrop.querySelector('#profile-save-btn')?.addEventListener('click', () => {
+      const username = (document.getElementById('profile-name-input')?.value || '').trim();
+      if (!username) {
+        window.dndApp.ask({ title: 'Profile', message: 'Please type a username first — it can be anything you like!', confirmText: 'OK' });
+        return;
+      }
+      saveProfile({ username, icon: iconPick, color: colorPick, createdAt: existing.createdAt || new Date().toISOString() });
+      close();
+    });
+
+    backdrop.querySelector('#profile-remove-btn')?.addEventListener('click', () => {
+      window.dndApp.ask({
+        title: 'Remove Profile',
+        message: 'Remove your username and avatar from this device? Your characters are not touched.',
+        confirmText: 'Remove',
+        cancelText: 'Keep it'
+      }).then((yes) => {
+        if (!yes) return;
+        clearProfile();
+        close();
+      });
+    });
+
+    bindCloudHandlers(render);
+  };
+
+  const bindCloudHandlers = (rerender) => {
+    const ask = (title, message) => (window.dndApp && window.dndApp.ask ? window.dndApp.ask({ title, message, confirmText: 'OK' }) : Promise.resolve());
+
+    backdrop.querySelector('#cloud-signin-btn')?.addEventListener('click', async () => {
+      try {
+        cloudUser = await signInWithGoogle();
+        rerender();
+      } catch (err) {
+        ask('Sign-in Failed', 'Google sign-in failed: ' + (err && err.message ? err.message : 'unknown error'));
+      }
+    });
+
+    backdrop.querySelector('#cloud-signout-btn')?.addEventListener('click', async () => {
+      try { await signOutCloud(); } catch (err) { /* ignore */ }
+      cloudUser = null;
+      rerender();
+    });
+
+    backdrop.querySelector('#cloud-backup-btn')?.addEventListener('click', async () => {
+      try {
+        const roster = getSavedCharacters();
+        const p = getProfile();
+        const result = await saveRosterToCloud(roster, p ? p.username : '');
+        ask('Backup Complete', `Saved ${result.count} character${result.count === 1 ? '' : 's'} to your Google account. Sign in on any device and hit "Restore from cloud" to load them!`);
+      } catch (err) {
+        ask('Backup Failed', err && err.message ? err.message : 'Cloud backup failed.');
+      }
+    });
+
+    backdrop.querySelector('#cloud-restore-btn')?.addEventListener('click', async () => {
+      try {
+        const cloud = await loadRosterFromCloud();
+        if (!cloud || !cloud.roster.length) {
+          ask('Nothing to Restore', 'No cloud backup found for this Google account yet. Hit "Back up my characters" first!');
+          return;
+        }
+        // Merge: cloud characters join the local roster; newer edits win.
+        const local = getSavedCharacters();
+        const byId = new Map(local.map(c => [c.id, c]));
+        let added = 0;
+        let updated = 0;
+        cloud.roster.forEach(c => {
+          if (!c || !c.id) return;
+          const existingLocal = byId.get(c.id);
+          if (!existingLocal) { byId.set(c.id, c); added++; }
+          else if ((c.updatedAt || '') > (existingLocal.updatedAt || '')) { byId.set(c.id, c); updated++; }
+        });
+        byId.forEach(c => saveCharacter(c));
+        if (window.dndApp && window.dndApp.render) window.dndApp.render();
+        ask('Restore Complete', `Merged your cloud backup: ${added} new character${added === 1 ? '' : 's'} added, ${updated} updated.`);
+      } catch (err) {
+        ask('Restore Failed', err && err.message ? err.message : 'Cloud restore failed.');
+      }
+    });
+  };
+
+  host.appendChild(backdrop);
+  render();
+
+  // Reflect the signed-in state (if configured) before first paint.
+  if (isCloudConfigured()) {
+    getCloudUser().then((u) => {
+      if (closed) return;
+      if (u && !cloudUser) {
+        cloudUser = u;
+        render();
+      }
+    }).catch(() => { /* offline or blocked — local mode is fine */ });
+  }
+}
+
+__MF["js/components/userProfileModal.js"] = { openUserProfileModal };
+})();
+
 /* ===== js/app.js ===== */
 (function () {
 "use strict";
@@ -43354,6 +44078,8 @@ const { openSpellDetailModal } = __MF["js/components/spellDetailModal.js"];
 const { openLevelUpModal } = __MF["js/components/levelUpModal.js"];
 const { openFeatureIntroModal } = __MF["js/components/featureIntroModal.js"];
 const { renderQuickCreatePage } = __MF["js/components/quickCreatePage.js"];
+const { openUserProfileModal } = __MF["js/components/userProfileModal.js"];
+const { renderUserBadge } = __MF["js/services/profileService.js"];
 const { RACES } = __MF["js/data/races.js"];
 const { CLASSES } = __MF["js/data/classes.js"];
 const { calculateDerivedStats } = __MF["js/services/characterModel.js"];
@@ -43375,6 +44101,9 @@ class App {
     window.openRulesModal = openRulesModal;
     window.openSpellDetailModal = openSpellDetailModal;
     window.dndApp = this;
+    // Round user badge (top-right): opens the profile / cloud-save modal.
+    document.getElementById('user-profile-btn')?.addEventListener('click', () => { openUserProfileModal(); });
+    renderUserBadge();
     this.render();
   }
 
