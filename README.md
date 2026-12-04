@@ -46,7 +46,7 @@ The primary character creation path, following official rulebook order:
 
 - **Race & Class** — Pick from all 9 core PHB races (Human, Elf, Dwarf, Halfling, Dragonborn, Gnome, Half-Elf, Half-Orc, Tiefling) with subraces, speeds, darkvision, and traits; all 12 base classes with hit dice, complexity ratings, and plain-English explanations. Starting **Level** selectable anywhere from **1–20**, with custom race/class names supported (e.g. "Warforged", "Blood Hunter").
 
-- **Subrace & Patron Choices** — Races with subraces get a live **Subrace picker** (each option shows its ability bonuses, traits, and a beginner "why pick" tip), and Warlocks choose their **Otherworldly Patron** (The Fiend, The Archfey, The Great Old One) right at Level 1 — every option explained in plain English, never silently auto-assigned.
+- **Subrace & Patron Choices** — Races with subraces get a live **Subrace picker** (each option shows its ability bonuses, traits, and a beginner "why pick" tip), including all **ten Dragonborn draconic ancestries** (Black, Blue, Brass, Bronze, Copper, Gold, Green, Red, Silver, White — each with its exact breath weapon, save, and damage resistance). Warlocks choose their **Otherworldly Patron** (The Fiend, The Archfey, The Great Old One) right at Level 1 — every option explained in plain English, never silently auto-assigned.
 
 - **Spell Selection** — After creation, casters pick from **every cantrip and spell they can cast**, sorted cantrips first, then ascending spell levels. Starter recommendations arrive pre-checked with live "picks left" counters, and the 📖 book icon explains any spell before you commit.
 

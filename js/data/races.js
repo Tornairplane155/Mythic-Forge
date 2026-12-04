@@ -213,7 +213,7 @@ export const RACES = {
     traits: [
       {
         name: 'Draconic Ancestry',
-        description: 'You have dragon ancestry (Black, Blue, Brass, Bronze, Copper, Gold, Green, Red, Silver, or White). This determines your breath weapon damage type, area, saving throw, and damage resistance.'
+        description: 'You have dragon ancestry (Black, Blue, Brass, Bronze, Copper, Gold, Green, Red, Silver, or White). Choose it during creation — it determines your breath weapon damage type, area, saving throw, and damage resistance.'
       },
       {
         name: 'Breath Weapon',
@@ -222,6 +222,113 @@ export const RACES = {
       {
         name: 'Damage Resistance',
         description: 'You have resistance to the damage type associated with your draconic ancestry.'
+      }
+    ],
+    // The ten PHB draconic ancestries. Ancestry grants no ability score
+    // differences — it sets your breath weapon (damage type, area, and
+    // save) and your damage resistance. Modeled as subraces so the
+    // Quick Create picker, the sheet header, and the Features tab all
+    // pick them up automatically.
+    subraces: [
+      {
+        id: 'black-dragonborn',
+        name: 'Black Dragonborn',
+        description: 'Scales like a swamp-black dragon; acid breath and a patient, cunning temperament.',
+        traits: [
+          { name: 'Breath Weapon (Acid)', description: 'Exhale a 5-by-30-foot line of acid. Each creature in the line makes a Dexterity save (DC 8 + your Con modifier + proficiency) taking 2d6 acid damage, half on a success. The damage rises to 3d6 at level 6, 4d6 at level 11, and 5d6 at level 16. Recharges on a short or long rest.' },
+          { name: 'Acid Resistance', description: 'You have resistance to acid damage.' }
+        ],
+        beginnerTip: 'Acid is one of the least-resisted damage types in the game, so your breath stays useful against almost everything. The line shape is perfect for corridors and hallways.'
+      },
+      {
+        id: 'blue-dragonborn',
+        name: 'Blue Dragonborn',
+        description: 'Blue-scaled with crackling lightning breath; proud and territorial, like desert-dwelling blue dragons.',
+        traits: [
+          { name: 'Breath Weapon (Lightning)', description: 'Exhale a 5-by-30-foot line of lightning. Each creature in the line makes a Dexterity save (DC 8 + your Con modifier + proficiency) taking 2d6 lightning damage, half on a success. The damage rises to 3d6 at level 6, 4d6 at level 11, and 5d6 at level 16. Recharges on a short or long rest.' },
+          { name: 'Lightning Resistance', description: 'You have resistance to lightning damage.' }
+        ],
+        beginnerTip: 'Lightning is rarely resisted at low levels, and the long line shape punishes enemies who march in a row.'
+      },
+      {
+        id: 'brass-dragonborn',
+        name: 'Brass Dragonborn',
+        description: 'Brilliant brass scales and fire breath; famously talkative, inquisitive, and eager to make friends.',
+        traits: [
+          { name: 'Breath Weapon (Fire)', description: 'Exhale a 5-by-30-foot line of fire. Each creature in the line makes a Dexterity save (DC 8 + your Con modifier + proficiency) taking 2d6 fire damage, half on a success. The damage rises to 3d6 at level 6, 4d6 at level 11, and 5d6 at level 16. Recharges on a short or long rest.' },
+          { name: 'Fire Resistance', description: 'You have resistance to fire damage.' }
+        ],
+        beginnerTip: 'The most social of dragonkind — great for talkative heroes. Fire is iconic, though more monsters resist it at higher levels.'
+      },
+      {
+        id: 'bronze-dragonborn',
+        name: 'Bronze Dragonborn',
+        description: 'Bronze-scaled storm breathers; champions of coastal folk who love battle stories and hate cruelty.',
+        traits: [
+          { name: 'Breath Weapon (Lightning)', description: 'Exhale a 5-by-30-foot line of lightning. Each creature in the line makes a Dexterity save (DC 8 + your Con modifier + proficiency) taking 2d6 lightning damage, half on a success. The damage rises to 3d6 at level 6, 4d6 at level 11, and 5d6 at level 16. Recharges on a short or long rest.' },
+          { name: 'Lightning Resistance', description: 'You have resistance to lightning damage.' }
+        ],
+        beginnerTip: 'Lightning line breath plus the friendliest metallic temperament — perfect for a heroic, story-loving adventurer.'
+      },
+      {
+        id: 'copper-dragonborn',
+        name: 'Copper Dragonborn',
+        description: 'Copper scales with acid breath; incorrigible pranksters with a good heart underneath the jokes.',
+        traits: [
+          { name: 'Breath Weapon (Acid)', description: 'Exhale a 5-by-30-foot line of acid. Each creature in the line makes a Dexterity save (DC 8 + your Con modifier + proficiency) taking 2d6 acid damage, half on a success. The damage rises to 3d6 at level 6, 4d6 at level 11, and 5d6 at level 16. Recharges on a short or long rest.' },
+          { name: 'Acid Resistance', description: 'You have resistance to acid damage.' }
+        ],
+        beginnerTip: 'Acid breath that almost nothing resists, plus a prankster personality — a joy to roleplay in social games.'
+      },
+      {
+        id: 'gold-dragonborn',
+        name: 'Gold Dragonborn',
+        description: 'Gleaming gold scales and dragonfire; the wisest and most noble ancestry, dedicated to justice.',
+        traits: [
+          { name: 'Breath Weapon (Fire)', description: 'Exhale a 15-foot cone of fire. Each creature in the cone makes a Dexterity save (DC 8 + your Con modifier + proficiency) taking 2d6 fire damage, half on a success. The damage rises to 3d6 at level 6, 4d6 at level 11, and 5d6 at level 16. Recharges on a short or long rest.' },
+          { name: 'Fire Resistance', description: 'You have resistance to fire damage.' }
+        ],
+        beginnerTip: 'The noblest ancestry — a wide cone of fire, perfect when enemies swarm around you. The classic Paladin dragonborn.'
+      },
+      {
+        id: 'green-dragonborn',
+        name: 'Green Dragonborn',
+        description: 'Emerald scales and poisonous breath; clever and subtle, like forest-dwelling green dragons.',
+        traits: [
+          { name: 'Breath Weapon (Poison)', description: 'Exhale a 15-foot cone of poison gas. Each creature in the cone makes a Constitution save (DC 8 + your Con modifier + proficiency) taking 2d6 poison damage, half on a success. The damage rises to 3d6 at level 6, 4d6 at level 11, and 5d6 at level 16. Recharges on a short or long rest.' },
+          { name: 'Poison Resistance', description: 'You have resistance to poison damage.' }
+        ],
+        beginnerTip: 'The Constitution save trips up nimble rogues and wizards. One warning: undead, constructs, and many monsters are immune to poison.'
+      },
+      {
+        id: 'red-dragonborn',
+        name: 'Red Dragonborn',
+        description: 'Scarlet scales and roaring fire; bold, passionate, and burning with ambition — the archetypal dragon.',
+        traits: [
+          { name: 'Breath Weapon (Fire)', description: 'Exhale a 15-foot cone of fire. Each creature in the cone makes a Dexterity save (DC 8 + your Con modifier + proficiency) taking 2d6 fire damage, half on a success. The damage rises to 3d6 at level 6, 4d6 at level 11, and 5d6 at level 16. Recharges on a short or long rest.' },
+          { name: 'Fire Resistance', description: 'You have resistance to fire damage.' }
+        ],
+        beginnerTip: 'The classic dragon — a roaring cone of fire. Iconic and devastating; fire-resistant monsters do appear more at high levels.'
+      },
+      {
+        id: 'silver-dragonborn',
+        name: 'Silver Dragonborn',
+        description: 'Silver-scaled frost breathers; graceful, honorable, and kind, beloved like their metallic kin.',
+        traits: [
+          { name: 'Breath Weapon (Cold)', description: 'Exhale a 15-foot cone of frost. Each creature in the cone makes a Constitution save (DC 8 + your Con modifier + proficiency) taking 2d6 cold damage, half on a success. The damage rises to 3d6 at level 6, 4d6 at level 11, and 5d6 at level 16. Recharges on a short or long rest.' },
+          { name: 'Cold Resistance', description: 'You have resistance to cold damage.' }
+        ],
+        beginnerTip: 'A cold cone with a Constitution save — cold is resisted less often than fire, so your breath stays relevant longer.'
+      },
+      {
+        id: 'white-dragonborn',
+        name: 'White Dragonborn',
+        description: 'Ice-white scales and freezing breath; hardy arctic survivors with a predatory instinct.',
+        traits: [
+          { name: 'Breath Weapon (Cold)', description: 'Exhale a 15-foot cone of frost. Each creature in the cone makes a Constitution save (DC 8 + your Con modifier + proficiency) taking 2d6 cold damage, half on a success. The damage rises to 3d6 at level 6, 4d6 at level 11, and 5d6 at level 16. Recharges on a short or long rest.' },
+          { name: 'Cold Resistance', description: 'You have resistance to cold damage.' }
+        ],
+        beginnerTip: 'Arctic hunter fantasy — the cold cone catches nimble enemies off guard. Great for a frosty wilderness survivor story.'
       }
     ],
     beginnerTip: 'Incredible for Paladins, Fighters, and Barbarians. The breath weapon gives you a built-in area-of-effect attack at Level 1!'
