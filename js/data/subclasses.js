@@ -674,6 +674,8 @@ export const ELDRITCH_INVOCATIONS = [
   {
     id: 'armor-of-shadows',
     name: 'Armor of Shadows',
+    grantsSpell: 'mage-armor',
+    grantsSpellNote: 'Cast at will — never uses a spell slot',
     description: 'You can cast Mage Armor on yourself at will, without expending a spell slot or material components.',
     beginnerTip: 'A free 13 + Dex AC while unarmored — excellent for warlocks who wear no armor. Remember Mage Armor only works if you are not wearing armor.'
   },
@@ -686,18 +688,24 @@ export const ELDRITCH_INVOCATIONS = [
   {
     id: 'eldritch-sight',
     name: 'Eldritch Sight',
+    grantsSpell: 'detect-magic',
+    grantsSpellNote: 'Cast at will — never uses a spell slot',
     description: 'You can cast Detect Magic at will, without expending a spell slot.',
     beginnerTip: 'Endless magic detection — sweep every dungeon room for hidden magic items and auras at no cost.'
   },
   {
     id: 'fiendish-vigor',
     name: 'Fiendish Vigor',
+    grantsSpell: 'false-life',
+    grantsSpellNote: 'Cast at will — never uses a spell slot',
     description: 'You can cast False Life on yourself at will, gaining 1d4 + 4 temporary hit points whenever you need them.',
     beginnerTip: 'Refresh a small HP buffer before every fight. Simple, always useful, and never wasted.'
   },
   {
     id: 'beast-speech',
     name: 'Beast Speech',
+    grantsSpell: 'speak-with-animals',
+    grantsSpellNote: 'Cast at will — never uses a spell slot',
     description: 'You can cast Speak with Animals at will, without expending a spell slot.',
     beginnerTip: 'Question every animal you meet — guards dogs, messenger ravens, stray cats. Surprisingly powerful for gathering information.'
   },
@@ -716,30 +724,40 @@ export const ELDRITCH_INVOCATIONS = [
   {
     id: 'mask-of-many-faces',
     name: 'Mask of Many Faces',
+    grantsSpell: 'disguise-self',
+    grantsSpellNote: 'Cast at will — never uses a spell slot',
     description: 'You can cast Disguise Self at will, without expending a spell slot.',
     beginnerTip: 'Change your face on a whim, as often as you like — infiltration becomes trivially easy.'
   },
   {
     id: 'misty-visions',
     name: 'Misty Visions',
+    grantsSpell: 'silent-image',
+    grantsSpellNote: 'Cast at will — never uses a spell slot',
     description: 'You can cast Silent Image at will, without expending a spell slot or material components.',
     beginnerTip: 'Infinite illusions! Fake walls, phantom bridges, duplicates of yourself — limited only by your creativity (and concentration).'
   },
   {
     id: 'otherworldly-leap',
     name: 'Otherworldly Leap',
+    grantsSpell: 'jump',
+    grantsSpellNote: 'Cast at will — never uses a spell slot',
     description: 'You can cast Jump on yourself at will, without expending a spell slot.',
     beginnerTip: 'Triple your jump distance all day long. Handy utility for exploration, less useful in combat.'
   },
   {
     id: 'thief-of-five-fates',
     name: 'Thief of Five Fates',
+    grantsSpell: 'bane',
+    grantsSpellNote: 'Once per long rest — does NOT use a spell slot',
     description: 'You can cast Bane once per long rest without expending a spell slot.',
     beginnerTip: 'A free curse that weakens enemy saves and attacks — nice on top of your Hex.'
   },
   {
     id: 'sculptor-of-flesh',
     name: 'Sculptor of Flesh',
+    grantsSpell: 'polymorph',
+    grantsSpellNote: 'Once per long rest — does NOT use a spell slot',
     description: 'You can cast Polymorph once per long rest without expending a spell slot.',
     beginnerTip: 'Turn an enemy into a harmless turtle, or an ally into a mighty ape — once per long rest, no slot spent.'
   },
@@ -752,6 +770,8 @@ export const ELDRITCH_INVOCATIONS = [
   {
     id: 'visions-of-distant-realms',
     name: 'Visions of Distant Realms',
+    grantsSpell: 'arcane-eye',
+    grantsSpellNote: 'Cast at will — never uses a spell slot',
     description: 'You can cast Arcane Eye at will, without expending a spell slot.',
     beginnerTip: 'An invisible floating eye you can send anywhere — the ultimate scouting tool for dungeons and castles.'
   },

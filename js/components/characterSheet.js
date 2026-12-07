@@ -1,7 +1,6 @@
 import { RACES } from '../data/races.js';
 import { CLASSES } from '../data/classes.js';
-import { SUBCLASSES, ELDRITCH_INVOCATIONS } from '../data/subclasses.js';
-import { BACKGROUNDS } from '../data/backgrounds.js';
+import { SUBCLASSES, ELDRITCH_INVOCATIONS } from '../data/subclasses.js';import { BACKGROUNDS } from '../data/backgrounds.js';
 import { SPELLS, bySpellName, spellBadgeClass, renderSpellRoleLegend, getSpellsForClass, isPreparedClass, isKnownOnlyClass } from '../data/spells.js';
 import { openBackgroundDetailModal } from './backgroundDetailModal.js';
 import { calculateDerivedStats, formatModifier } from '../services/characterModel.js';
@@ -1211,6 +1210,47 @@ export class CharacterSheet {
             </div>
           </div>
         ` : ''}
+
+        <!-- Eldritch Invocation Spells (granted by invocations — no spell slot needed) -->
+        ${(() => {
+          const invocationSpells = (char.invocations || [])
+            .map(invId => ELDRITCH_INVOCATIONS.find(inv => inv.id === invId))
+            .filter(inv => inv && inv.grantsSpell)
+            .map(inv => {
+              const spell = SPELLS[inv.grantsSpell];
+              return spell ? { inv, spell } : null;
+            })
+            .filter(Boolean);
+          if (invocationSpells.length === 0) return '';
+          return `
+            <div>
+              <div class="flex items-center gap-2 mb-3">
+                <h4 class="text-xs uppercase tracking-wider text-purple-400 font-bold">Invocation Spells</h4>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/40 text-purple-300 whitespace-nowrap">Does NOT use a spell slot</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${invocationSpells.map(({ inv, spell }) => `
+                  <div class="p-4 rounded-xl bg-purple-500/5 border border-purple-500/30 flex flex-col justify-between cursor-pointer hover:border-purple-400/60 transition spell-card" data-spell-id="${spell.id}" style="border-left: 3px solid rgba(168,85,247,0.5)">
+                    <div>
+                      <div class="flex items-center justify-between mb-1">
+                        <span class="font-bold text-sm text-stone-100">${spell.name}</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/15 border border-purple-500/40 text-purple-300 shrink-0 whitespace-nowrap">Invocation</span>
+                      </div>
+                      <div class="text-[11px] text-purple-300/90 mb-2">${inv.grantsSpellNote}</div>
+                      <div class="text-[11px] text-stone-400 mb-2">Time: ${spell.castingTime} • Range: ${spell.range}</div>
+                      <p class="text-xs text-stone-300 leading-relaxed">${spell.description}</p>
+                    </div>
+                    ${spell.damage ? `
+                      <button class="roll-spell-dmg-btn mt-3 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition flex items-center justify-center gap-1" data-name="${spell.name} Damage" data-damage="${spell.damage}">
+                        <i data-lucide="zap" class="w-3.5 h-3.5"></i> Cast (${spell.damage})
+                      </button>
+                    ` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        })()}
 
         <!-- Leveled Spells (1st through 9th Level) -->
         ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(lvl => {
