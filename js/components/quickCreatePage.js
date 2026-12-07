@@ -10,7 +10,7 @@ import { RACES } from '../data/races.js';
 import { CLASSES } from '../data/classes.js';
 import { BACKGROUNDS } from '../data/backgrounds.js';
 import { SUBCLASSES } from '../data/subclasses.js';
-import { getSpellBookForClass, bySpellName, isKnownOnlyClass, isPreparedClass } from '../data/spells.js';
+import { SPELLS, getSpellBookForClass, bySpellName, isKnownOnlyClass, isPreparedClass } from '../data/spells.js';
 import { WEAPONS, findArmorKeyByName } from '../data/equipment.js';
 import { calculateDerivedStats, SKILL_LIST } from '../services/characterModel.js';
 import { generateWittyHeroName } from '../services/heroNameGenerator.js';
@@ -268,35 +268,42 @@ function subraceQuickInfo(sub) {
   `;
 }
 
-// Brief explanation for a Warlock patron — flavor, Level 1 feature,
-// patron spells, and the beginner tip.
+// Brief explanation for a subclass (patron, domain, origin, circle) —
+// flavor, Level 1 feature, granted spells, and the beginner tip.
 function patronQuickInfo(p) {
   if (!p) return '';
+  const grantedSpells = p.domainSpells || p.oathSpells || p.patronSpells || null;
+  const grantedLabel = p.domainSpells ? 'Domain spells (always prepared)' : p.oathSpells ? 'Oath spells (always prepared)' : p.patronSpells ? 'Patron spells added to your Warlock list' : '';
   return `
     <div class="mt-2 space-y-1.5 border-t border-stone-700 pt-2">
       <p class="text-[11px] text-saddle-900"><strong style="color:#9e2b23">${p.name}</strong> — ${p.tagline || ''}</p>
       <p class="text-[11px] text-saddle-900">${p.description}</p>
       ${(p.featuresLevel1 || []).map(f => `<p class="text-[11px] text-saddle-900"><strong style="color:#9e2b23">${f.name}:</strong> ${f.description}</p>`).join('')}
-      ${p.patronSpells ? `<p class="text-[11px] text-stone-400">Patron spells gained: ${p.patronSpells.join(', ')}</p>` : ''}
+      ${grantedSpells ? `<p class="text-[11px] text-stone-400">${grantedLabel}: ${grantedSpells.join(', ')}</p>` : ''}
       ${p.beginnerTip ? `<p class="text-[11px] p-2 rounded-lg" style="background:rgba(29,78,216,0.10);color:#1e3a5f"><strong>Why pick ${p.name}:</strong> ${p.beginnerTip}</p>` : ''}
     </div>
   `;
 }
 
-// Subrace + Warlock patron pickers — rendered on demand into slots on
-// the Race & Class panel. Subraces appear when the chosen race has
-// them; the patron appears when the class is a Warlock (a Level 1
-// choice in the PHB). The first option is pre-selected so clicking
-// straight through still produces a valid character, and each pick
-// shows a plain-English explanation while you choose.
+// Subrace + Subclass pickers — rendered on demand into slots on the
+// Race & Class panel. Subraces appear when the chosen race has them;
+// the subclass (Warlock patron, Cleric domain, Sorcerer origin, Druid
+// circle…) appears once your starting level reaches the class's
+// subclassLevel, since that's when the PHB says you choose it. The
+// first option is pre-selected so clicking straight through still
+// produces a valid character, and each pick shows a plain-English
+// explanation while you choose.
 function renderSubraceAndPatron() {
   const subraceSlot = document.getElementById('qc-subrace-slot');
   const patronSlot = document.getElementById('qc-patron-slot');
   if (!subraceSlot || !patronSlot) return;
-  const { raceId, classId } = currentSelections();
+  const { raceId, classId, level } = currentSelections();
   const race = RACES[raceId];
   const subraces = race?.subraces || [];
-  const patrons = classId === 'warlock' ? (SUBCLASSES.warlock || []) : [];
+  const charClass = CLASSES[classId];
+  const subclassLevel = charClass?.subclassLevel || 99;
+  const subclasses = (SUBCLASSES[classId] && level >= subclassLevel) ? (SUBCLASSES[classId] || []) : [];
+  const subclassTitle = charClass?.subclassTitle || 'Subclass';
 
   if (subraces.length) {
     const current = document.getElementById('newCharSubrace')?.value || subraces[0].id;
@@ -322,20 +329,20 @@ function renderSubraceAndPatron() {
     subraceSlot.innerHTML = '';
   }
 
-  if (patrons.length) {
-    const current = document.getElementById('newCharPatron')?.value || patrons[0].id;
-    const patron = patrons.find(p => p.id === current) || patrons[0];
+  if (subclasses.length) {
+    const current = document.getElementById('newCharPatron')?.value || subclasses[0].id;
+    const subPick = subclasses.find(p => p.id === current) || subclasses[0];
     patronSlot.innerHTML = `
       <div class="flex-[1.4] min-w-0 w-full">
         ${choiceDropdownHtml({
           dropdownId: 'patron-dd',
-          label: '2b. Otherworldly Patron',
+          label: `2b. ${subclassTitle}`,
           selectId: 'newCharPatron',
-          selectedText: patron.name,
-          selectedValue: patron.id,
-          options: patrons.map(p => ({ value: p.id, label: p.name, badge: 'Level 1' }))
+          selectedText: subPick.name,
+          selectedValue: subPick.id,
+          options: subclasses.map(p => ({ value: p.id, label: p.name, badge: `Level ${subclassLevel}` }))
         })}
-        ${patronQuickInfo(patron)}
+        ${patronQuickInfo(subPick)}
       </div>
     `;
     document.getElementById('newCharPatron')?.addEventListener('change', renderSubraceAndPatron);
@@ -523,14 +530,25 @@ function hasCastingAtLevel(classId, level) {
 // Every spell and cantrip the character could use at their current
 // level: the full class spell book up to the highest level their
 // slots reach, grouped for display — cantrips first, then ascending
-// spell levels, each group alphabetized by name.
-function getSpellCandidates(classId, level) {
+// spell levels, each group alphabetized by name. A Warlock's patron
+// expanded spells count as Warlock spells (PHB), so they're included.
+function getSpellCandidates(char) {
+  const classId = char.classId;
+  const level = char.level;
   const maxLevel = getMaxCastableSpellLevel(classId, level);
   const book = getSpellBookForClass(classId, maxLevel);
-  const levels = [...new Set(book.map(s => s.level))].sort((a, b) => a - b);
+  const patron = classId === 'warlock' && char.subclassId && SUBCLASSES.warlock
+    ? SUBCLASSES.warlock.find(s => s.id === char.subclassId)
+    : null;
+  const patronSpellObjs = ((patron && patron.patronSpells) || [])
+    .map(name => Object.values(SPELLS).find(s => s.name.toLowerCase() === name.toLowerCase()))
+    .filter(s => s && s.level <= maxLevel);
+  const merged = [...book];
+  patronSpellObjs.forEach(s => { if (!merged.some(m => m.id === s.id)) merged.push(s); });
+  const levels = [...new Set(merged.map(s => s.level))].sort((a, b) => a - b);
   return levels.map(lvl => ({
     level: lvl,
-    spells: book.filter(s => s.level === lvl).sort(bySpellName)
+    spells: merged.filter(s => s.level === lvl).sort(bySpellName)
   }));
 }
 
@@ -565,7 +583,7 @@ function getQuickCreateSpellMaxes(char) {
 function spellPickHtml(char) {
   const charClass = CLASSES[char.classId];
   const level = Math.max(1, parseInt(char.level, 10) || 1);
-  const groups = getSpellCandidates(char.classId, level);
+  const groups = getSpellCandidates(char);
   const { maxCantrips, maxSpells } = getQuickCreateSpellMaxes(char);
 
   // One spell row: checkbox + name + school, an inline explanation the
@@ -1057,7 +1075,8 @@ export function renderQuickCreatePage(containerId, onCreate, onExit) {
     const charClass = CLASSES[classId];
     const need = charClass?.skillChoices?.count || 0;
     if (need > 0) {
-      const picked = [...document.querySelectorAll('.qc-skill-checkbox')].filter(b => b.checked).length;
+      // Background-granted skills don't count toward the class picks.
+      const picked = [...document.querySelectorAll('.qc-skill-checkbox')].filter(b => b.checked && b.dataset.fromBg !== 'true').length;
       if (picked !== need) {
         await window.dndApp.ask({ title: 'Quick Create', message: `Pick exactly ${need} class skill${need === 1 ? '' : 's'} — you have ${picked} selected.`, confirmText: 'OK' });
         document.getElementById('qc-skills')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1129,8 +1148,8 @@ export function renderQuickCreatePage(containerId, onCreate, onExit) {
     // creation still produces a valid hero.
     const subraceOptions = (RACES[raceId]?.subraces) || [];
     const chosenSubrace = subraceOptions.find(s => s.id === sel.subraceId) || subraceOptions[0] || null;
-    const patronOptions = classId === 'warlock' ? (SUBCLASSES.warlock || []) : [];
-    const chosenPatron = patronOptions.find(p => p.id === sel.patronId) || patronOptions[0] || null;
+    const subclassOptionsForLevel = (SUBCLASSES[classId] && level >= (CLASSES[classId]?.subclassLevel || 99)) ? (SUBCLASSES[classId] || []) : [];
+    const chosenPatron = subclassOptionsForLevel.find(p => p.id === sel.patronId) || subclassOptionsForLevel[0] || null;
     const proficientSkills = [...new Set([
       ...((bg && bg.skillProficiencies) || []),
       ...[...document.querySelectorAll('.qc-skill-checkbox')].filter(b => b.checked).map(b => b.value)

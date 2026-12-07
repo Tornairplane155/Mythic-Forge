@@ -1094,6 +1094,25 @@ export class CharacterSheet {
     }
     const slotsNow = (charClass.spellcasting && charClass.spellcasting.spellSlots && charClass.spellcasting.spellSlots[char.level]) || {};
     const maxSpellLevel = Math.max(0, ...Object.keys(slotsNow).map(Number).filter(n => n > 0 && (slotsNow[n] || 0) > 0));
+
+    // Subclass-granted spells (Cleric domain, Paladin oath, Warlock patron)
+    // are ALWAYS prepared per the PHB and never count against the prepare
+    // limit. They join the leveled spell list with their own badge, gated
+    // to the spell levels you can actually cast right now.
+    const subForSpells = char.subclassId && SUBCLASSES[char.classId]
+      ? SUBCLASSES[char.classId].find(s => s.id === char.subclassId)
+      : null;
+    const subclassSpellList = subForSpells
+      ? (subForSpells.domainSpells || subForSpells.oathSpells || subForSpells.patronSpells || [])
+      : [];
+    const subclassBadge = subForSpells
+      ? (subForSpells.domainSpells ? 'Domain' : subForSpells.oathSpells ? 'Oath' : 'Patron')
+      : '';
+    const subclassSpellIds = subclassSpellList
+      .map(name => Object.values(SPELLS).find(s => s.name.toLowerCase() === name.toLowerCase()))
+      .filter(Boolean)
+      .filter(s => s.level <= Math.max(1, maxSpellLevel))
+      .map(s => s.id);
     const bookByLevel = (isPreparedCaster && maxSpellLevel > 0)
       ? (isWizard
           // A wizard's "book" is what they've LEARNED (their levelN
@@ -1108,12 +1127,15 @@ export class CharacterSheet {
         ).filter(g => g.spells.length > 0)
       : [];
 
-    const renderCard = (s) => `
+    const renderCard = (s, extraBadge = '') => `
       <div class="p-4 rounded-xl bg-stone-900 border border-stone-800 flex flex-col justify-between cursor-pointer hover:border-amber-500/60 transition spell-card" data-spell-id="${s.id}">
         <div>
           <div class="flex items-center justify-between mb-1">
             <span class="font-bold text-sm text-stone-100">${s.name}</span>
-            <span class="text-[11px] px-2 py-0.5 rounded ${spellBadgeClass(s)}">${s.roleBadge || s.school}</span>
+            <div class="flex items-center gap-1">
+              ${extraBadge ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300 shrink-0 whitespace-nowrap">${extraBadge}</span>` : ''}
+              <span class="text-[11px] px-2 py-0.5 rounded ${spellBadgeClass(s)}">${s.roleBadge || s.school}</span>
+            </div>
           </div>
           <div class="text-[11px] text-stone-400 mb-2">Time: ${s.castingTime} • Range: ${s.range}</div>
           <p class="text-xs text-stone-300 leading-relaxed mb-3">${s.description}</p>
@@ -1169,7 +1191,7 @@ export class CharacterSheet {
                 ? `Your spellbook holds every spell you've learned — you can only have <strong>${prepareLimit}</strong> prepared at once (Wizard level + Int modifier). Tap Prepare to ready a spell; tap it again to swap it out after a long rest.`
                 : `Prepared casters re-choose their spells after a long rest — tap Prepare to add, or tap it when full to switch a spell out. Click a row to read the full spell.`}</p>
             </div>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${prepareLimit && preparedCount > prepareLimit ? 'bg-red-500/15 border border-red-600/40 text-red-800' : 'bg-amber-500/20 border border-amber-600/40 text-amber-800'}">Prepared: ${preparedCount}${prepareLimit ? ' / ' + prepareLimit : ''}</span>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${prepareLimit && preparedCount > prepareLimit ? 'bg-red-500/15 border border-red-600/40 text-red-800' : 'bg-amber-500/20 border border-amber-600/40 text-amber-800'}">Prepared: ${preparedCount}${prepareLimit ? ' / ' + prepareLimit : ''}${subclassSpellIds.length ? ` <span class="text-[10px] font-normal">+${subclassSpellIds.length} ${subclassBadge}</span>` : ''}</span>
           </summary>
           <div class="px-4 pb-4 space-y-4">
             ${bookByLevel.map(g => `
@@ -1177,14 +1199,19 @@ export class CharacterSheet {
                 <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold mb-1.5">${g.lvl === 1 ? '1st' : g.lvl === 2 ? '2nd' : g.lvl === 3 ? '3rd' : g.lvl + 'th'}-Level Spells</div>
                 <div class="space-y-1.5">
                   ${g.spells.map(s => {
-                    const isOn = isWizard
+                    // Subclass-granted spells (domain/oath/patron) are
+                    // ALWAYS prepared and can't be toggled or swapped.
+                    const isGranted = subclassSpellIds.includes(s.id);
+                    const isOn = isGranted || (isWizard
                       ? !!(char.spells.prepared && char.spells.prepared[s.id])
-                      : ((char.spells && char.spells['level' + g.lvl]) || []).includes(s.id);
+                      : ((char.spells && char.spells['level' + g.lvl]) || []).includes(s.id));
                     return `
-                      <div class="p-2.5 rounded-lg border flex items-center gap-2 cursor-pointer transition spell-card ${isOn ? 'border-emerald-600/50 bg-emerald-500/10' : 'border-stone-800 bg-stone-950 hover:border-stone-700'}" data-spell-id="${s.id}" title="Click to read the full spell explanation">
+                      <div class="p-2.5 rounded-lg border flex items-center gap-2 cursor-pointer transition spell-card ${isGranted ? 'border-amber-600/50 bg-amber-500/10' : isOn ? 'border-emerald-600/50 bg-emerald-500/10' : 'border-stone-800 bg-stone-950 hover:border-stone-700'}" data-spell-id="${s.id}" title="Click to read the full spell explanation">
                         <span class="font-bold text-xs text-stone-100 truncate">${s.name}</span>
                         <span class="text-[10px] px-1.5 py-0.5 rounded ${spellBadgeClass(s)} shrink-0 hidden sm:inline-block">${s.roleBadge || s.school}</span>
-                        <button type="button" class="sheet-prepare-toggle-btn ml-auto px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${isOn ? 'bg-emerald-600 text-white hover:bg-emerald-500' : 'bg-stone-800 text-stone-300 border border-stone-600/60 hover:bg-stone-700'}" data-spell-id="${s.id}">${isOn ? '✓ Prepared' : 'Prepare'}</button>
+                        ${isGranted
+                          ? `<span class="ml-auto px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-500/20 border border-amber-600/50 text-amber-800 shrink-0 whitespace-nowrap">✓ ${subclassBadge} (always prepared)</span>`
+                          : `<button type="button" class="sheet-prepare-toggle-btn ml-auto px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${isOn ? 'bg-emerald-600 text-white hover:bg-emerald-500' : 'bg-stone-800 text-stone-300 border border-stone-600/60 hover:bg-stone-700'}" data-spell-id="${s.id}">${isOn ? '✓ Prepared' : 'Prepare'}</button>`}
                       </div>
                     `;
                   }).join('')}
@@ -1255,17 +1282,25 @@ export class CharacterSheet {
 
         <!-- Leveled Spells (1st through 9th Level) -->
         ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(lvl => {
-          const ids = isWizard
+          const ownIds = isWizard
             ? this.getPreparedLeveledIds().filter(id => (SPELLS[id] ? SPELLS[id].level : 0) === lvl)
             : (char.spells && char.spells['level' + lvl]) || [];
-          const cards = ids.map(id => SPELLS[id]).filter(Boolean).sort(bySpellName);
+          const grantedIds = subclassSpellIds.filter(id => SPELLS[id] && SPELLS[id].level === lvl);
+          const allIds = [...new Set([...ownIds, ...grantedIds])];
+          const cards = allIds.map(id => ({ spell: SPELLS[id], granted: grantedIds.includes(id) && !ownIds.includes(id) }))
+            .filter(x => x.spell)
+            .sort((a, b) => bySpellName(a.spell, b.spell));
           if (cards.length === 0) return '';
           const ordinal = lvl === 1 ? '1st' : lvl === 2 ? '2nd' : lvl === 3 ? '3rd' : `${lvl}th`;
+          const hasGranted = cards.some(c => c.granted);
           return `
             <div>
-              <h4 class="text-xs uppercase tracking-wider text-amber-400 font-bold mb-3">${ordinal}-Level Spells</h4>
+              <div class="flex items-center gap-2 mb-3">
+                <h4 class="text-xs uppercase tracking-wider text-amber-400 font-bold">${ordinal}-Level Spells</h4>
+                ${hasGranted ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-800 whitespace-nowrap">${subclassBadge} spells are always prepared</span>` : ''}
+              </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                ${cards.map(renderCard).join('')}
+                ${cards.map(c => renderCard(c.spell, c.granted ? subclassBadge : '')).join('')}
               </div>
             </div>
           `;
