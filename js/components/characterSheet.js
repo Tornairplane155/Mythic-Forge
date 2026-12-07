@@ -2,7 +2,7 @@ import { RACES } from '../data/races.js';
 import { CLASSES } from '../data/classes.js';
 import { SUBCLASSES, ELDRITCH_INVOCATIONS } from '../data/subclasses.js';
 import { BACKGROUNDS } from '../data/backgrounds.js';
-import { SPELLS, bySpellName, isSpellPrepared, getKnownSpellIds, spellBadgeClass, renderSpellRoleLegend, getSpellsForClass, isPreparedClass, isKnownOnlyClass } from '../data/spells.js';
+import { SPELLS, bySpellName, spellBadgeClass, renderSpellRoleLegend, getSpellsForClass, isPreparedClass, isKnownOnlyClass } from '../data/spells.js';
 import { openBackgroundDetailModal } from './backgroundDetailModal.js';
 import { calculateDerivedStats, formatModifier } from '../services/characterModel.js';
 import { ARMOR, WEAPONS } from '../data/equipment.js';
