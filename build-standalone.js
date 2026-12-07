@@ -134,19 +134,18 @@ let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 // The file:// helper guard is irrelevant here — the standalone RUNS from file://.
 html = html.replace(/[ \t]*<!-- Friendly notice[\s\S]*?<\/script>[ \t]*\r?\n?/, '');
 
-// Inline the stylesheet.
+// Inline the stylesheet. Version-agnostic anchors: index.html's asset
+// URLs carry a ?v= cache stamp that changes over time.
 const css = fs.readFileSync(path.join(ROOT, 'css', 'app.css'), 'utf8');
 assertNoInlineClose(css);
-html = html.replace('<link rel="stylesheet" href="css/app.css?v=mixed-pool-v3">',
+html = html.replace(/<link rel="stylesheet" href="css\/app\.css(\?[^"]*)?"\s*>/,
   () => `<style>\n${css}\n</style>`);
 
 // Inline the offline vendor libraries.
-for (const [tag, file] of [
-  ['<script src="vendor/pdf-lib.min.js"></script>', 'vendor/pdf-lib.min.js'],
-  ['<script src="vendor/lucide.js"></script>', 'vendor/lucide.js'],
-]) {
+for (const file of ['vendor/pdf-lib.min.js', 'vendor/lucide.js']) {
   const js = fs.readFileSync(path.join(ROOT, file), 'utf8');
-  html = html.replace(tag, () => `<script>\n${escapeForScript(js)}\n</script>`);
+  const tagRe = new RegExp('<script src="' + file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\?[^"]*)?"><\\/script>');
+  html = html.replace(tagRe, () => `<script>\n${escapeForScript(js)}\n</script>`);
 }
 
 // Inline the Tailwind runtime when a local copy exists (makes the file fully offline).
@@ -160,7 +159,7 @@ if (fs.existsSync(tailwindPath)) {
 }
 
 // Swap the ES-module entry point for the bundled app.
-html = html.replace('<script type="module" src="js/app.js"></script>',
+html = html.replace(/<script type="module" src="js\/app\.js(\?[^"]*)?"><\/script>/,
   () => `<script>\n${escapeForScript(bundle)}\n</script>`);
 
 // ---------- 5. verify + write ----------

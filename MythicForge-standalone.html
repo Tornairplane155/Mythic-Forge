@@ -23183,6 +23183,9 @@ Check your Browserslist config to be sure that your targets are set up correctly
 </script>
 
   <!-- Custom App Styles -->
+  <!-- NOTE: bump the ?v= stamp on css/js assets after pushing changes so
+       visitors' browsers load the new code immediately instead of their
+       cached copies (GitHub Pages caches files for up to 10 minutes). -->
   <style>
 /* Mythic Forge — Primarily Parchment + yellows / reds / browns + 3D dice */
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap');
@@ -27866,6 +27869,109 @@ const BACKGROUNDS = {
 };
 
 __MF["js/data/backgrounds.js"] = { BACKGROUNDS };
+})();
+
+/* ===== js/data/equipment.js ===== */
+(function () {
+"use strict";
+// D&D 5e Weapons, Armor, and Equipment Data
+const ARMOR = {
+  // Light Armor: 11-12 + DEX modifier (no cap)
+  'Padded': { name: 'Padded', type: 'light', baseAC: 11, dexMod: true, maxDex: null, stealthDisadv: true, cost: '5 gp', weight: 8 },
+  'Leather Armor': { name: 'Leather Armor', type: 'light', baseAC: 11, dexMod: true, maxDex: null, stealthDisadv: false, cost: '10 gp', weight: 10 },
+  'Studded Leather': { name: 'Studded Leather', type: 'light', baseAC: 12, dexMod: true, maxDex: null, stealthDisadv: false, cost: '45 gp', weight: 13 },
+
+  // Medium Armor: 12-15 + DEX modifier (max +2)
+  'Hide': { name: 'Hide', type: 'medium', baseAC: 12, dexMod: true, maxDex: 2, stealthDisadv: false, cost: '10 gp', weight: 12 },
+  'Chain Shirt': { name: 'Chain Shirt', type: 'medium', baseAC: 13, dexMod: true, maxDex: 2, stealthDisadv: false, cost: '50 gp', weight: 20 },
+  'Scale Mail': { name: 'Scale Mail', type: 'medium', baseAC: 14, dexMod: true, maxDex: 2, stealthDisadv: true, cost: '50 gp', weight: 45 },
+  'Breastplate': { name: 'Breastplate', type: 'medium', baseAC: 14, dexMod: true, maxDex: 2, stealthDisadv: false, cost: '400 gp', weight: 20 },
+  'Half Plate': { name: 'Half Plate', type: 'medium', baseAC: 15, dexMod: true, maxDex: 2, stealthDisadv: true, cost: '750 gp', weight: 40 },
+
+  // Heavy Armor: Flat AC (no DEX modifier)
+  'Ring Mail': { name: 'Ring Mail', type: 'heavy', baseAC: 14, dexMod: false, maxDex: 0, stealthDisadv: true, cost: '30 gp', weight: 40 },
+  'Chain Mail': { name: 'Chain Mail', type: 'heavy', baseAC: 16, dexMod: false, maxDex: 0, stealthDisadv: true, minStr: 13, cost: '75 gp', weight: 55 },
+  'Splint': { name: 'Splint', type: 'heavy', baseAC: 17, dexMod: false, maxDex: 0, stealthDisadv: true, minStr: 15, cost: '200 gp', weight: 60 },
+  'Plate': { name: 'Plate', type: 'heavy', baseAC: 18, dexMod: false, maxDex: 0, stealthDisadv: true, minStr: 15, cost: '1,500 gp', weight: 65 },
+
+  // Shields
+  'Shield': { name: 'Shield', type: 'shield', acBonus: 2, cost: '10 gp', weight: 6 },
+  'Wooden Shield': { name: 'Wooden Shield', type: 'shield', acBonus: 2, cost: '10 gp', weight: 6 }
+};
+
+const WEAPONS = {
+  // Simple Melee
+  'Club': { name: 'Club', category: 'simple', type: 'melee', damage: '1d4', damageType: 'bludgeoning', properties: ['Light'], weight: 2 },
+  'Dagger': { name: 'Dagger', category: 'simple', type: 'melee', damage: '1d4', damageType: 'piercing', properties: ['Finesse', 'Light', 'Thrown (range 20/60)'], weight: 1 },
+  'Greatclub': { name: 'Greatclub', category: 'simple', type: 'melee', damage: '1d8', damageType: 'bludgeoning', properties: ['Two-handed'], weight: 10 },
+  'Handaxe': { name: 'Handaxe', category: 'simple', type: 'melee', damage: '1d6', damageType: 'slashing', properties: ['Light', 'Thrown (range 20/60)'], weight: 2 },
+  'Javelin': { name: 'Javelin', category: 'simple', type: 'melee', damage: '1d6', damageType: 'piercing', properties: ['Thrown (range 30/120)'], weight: 2 },
+  'Light Hammer': { name: 'Light Hammer', category: 'simple', type: 'melee', damage: '1d4', damageType: 'bludgeoning', properties: ['Light', 'Thrown (range 20/60)'], weight: 2 },
+  'Mace': { name: 'Mace', category: 'simple', type: 'melee', damage: '1d6', damageType: 'bludgeoning', properties: [], weight: 4 },
+  'Quarterstaff': { name: 'Quarterstaff', category: 'simple', type: 'melee', damage: '1d6', damageType: 'bludgeoning', properties: ['Versatile (1d8)'], weight: 4 },
+  'Sickle': { name: 'Sickle', category: 'simple', type: 'melee', damage: '1d4', damageType: 'slashing', properties: ['Light'], weight: 2 },
+  'Spear': { name: 'Spear', category: 'simple', type: 'melee', damage: '1d6', damageType: 'piercing', properties: ['Thrown (range 20/60)', 'Versatile (1d8)'], weight: 3 },
+  'Unarmed Strike': { name: 'Unarmed Strike', category: 'simple', type: 'melee', damage: '1', damageType: 'bludgeoning', properties: [], weight: 0 },
+
+  // Simple Ranged
+  'Light Crossbow': { name: 'Light Crossbow', category: 'simple', type: 'ranged', damage: '1d8', damageType: 'piercing', properties: ['Ammunition (range 80/320)', 'Loading', 'Two-handed'], weight: 5 },
+  'Dart': { name: 'Dart', category: 'simple', type: 'ranged', damage: '1d4', damageType: 'piercing', properties: ['Finesse', 'Thrown (range 20/60)'], weight: 0.25 },
+  'Shortbow': { name: 'Shortbow', category: 'simple', type: 'ranged', damage: '1d6', damageType: 'piercing', properties: ['Ammunition (range 80/320)', 'Two-handed'], weight: 2 },
+  'Sling': { name: 'Sling', category: 'simple', type: 'ranged', damage: '1d4', damageType: 'bludgeoning', properties: ['Ammunition (range 30/120)'], weight: 0 },
+
+  // Martial Melee
+  'Battleaxe': { name: 'Battleaxe', category: 'martial', type: 'melee', damage: '1d8', damageType: 'slashing', properties: ['Versatile (1d10)'], weight: 4 },
+  'Flail': { name: 'Flail', category: 'martial', type: 'melee', damage: '1d8', damageType: 'bludgeoning', properties: [], weight: 2 },
+  'Glaive': { name: 'Glaive', category: 'martial', type: 'melee', damage: '1d10', damageType: 'slashing', properties: ['Heavy', 'Reach', 'Two-handed'], weight: 6 },
+  'Greataxe': { name: 'Greataxe', category: 'martial', type: 'melee', damage: '1d12', damageType: 'slashing', properties: ['Heavy', 'Two-handed'], weight: 7 },
+  'Greatsword': { name: 'Greatsword', category: 'martial', type: 'melee', damage: '2d6', damageType: 'slashing', properties: ['Heavy', 'Two-handed'], weight: 6 },
+  'Halberd': { name: 'Halberd', category: 'martial', type: 'melee', damage: '1d10', damageType: 'slashing', properties: ['Heavy', 'Reach', 'Two-handed'], weight: 6 },
+  'Lance': { name: 'Lance', category: 'martial', type: 'melee', damage: '1d12', damageType: 'piercing', properties: ['Reach', 'Special'], weight: 6 },
+  'Longsword': { name: 'Longsword', category: 'martial', type: 'melee', damage: '1d8', damageType: 'slashing', properties: ['Versatile (1d10)'], weight: 3 },
+  'Maul': { name: 'Maul', category: 'martial', type: 'melee', damage: '2d6', damageType: 'bludgeoning', properties: ['Heavy', 'Two-handed'], weight: 10 },
+  'Morningstar': { name: 'Morningstar', category: 'martial', type: 'melee', damage: '1d8', damageType: 'piercing', properties: [], weight: 4 },
+  'Pike': { name: 'Pike', category: 'martial', type: 'melee', damage: '1d10', damageType: 'piercing', properties: ['Heavy', 'Reach', 'Two-handed'], weight: 18 },
+  'Rapier': { name: 'Rapier', category: 'martial', type: 'melee', damage: '1d8', damageType: 'piercing', properties: ['Finesse'], weight: 2 },
+  'Scimitar': { name: 'Scimitar', category: 'martial', type: 'melee', damage: '1d6', damageType: 'slashing', properties: ['Finesse', 'Light'], weight: 3 },
+  'Shortsword': { name: 'Shortsword', category: 'martial', type: 'melee', damage: '1d6', damageType: 'piercing', properties: ['Finesse', 'Light'], weight: 2 },
+  'Trident': { name: 'Trident', category: 'martial', type: 'melee', damage: '1d6', damageType: 'piercing', properties: ['Thrown (range 20/60)', 'Versatile (1d8)'], weight: 4 },
+  'War Pick': { name: 'War Pick', category: 'martial', type: 'melee', damage: '1d8', damageType: 'piercing', properties: [], weight: 2 },
+  'Warhammer': { name: 'Warhammer', category: 'martial', type: 'melee', damage: '1d8', damageType: 'bludgeoning', properties: ['Versatile (1d10)'], weight: 2 },
+  'Whip': { name: 'Whip', category: 'martial', type: 'melee', damage: '1d4', damageType: 'slashing', properties: ['Finesse', 'Reach'], weight: 3 },
+
+  // Martial Ranged
+  'Hand Crossbow': { name: 'Hand Crossbow', category: 'martial', type: 'ranged', damage: '1d6', damageType: 'piercing', properties: ['Ammunition (range 30/120)', 'Light', 'Loading'], weight: 3 },
+  'Heavy Crossbow': { name: 'Heavy Crossbow', category: 'martial', type: 'ranged', damage: '1d10', damageType: 'piercing', properties: ['Ammunition (range 100/400)', 'Heavy', 'Loading', 'Two-handed'], weight: 18 },
+  'Longbow': { name: 'Longbow', category: 'martial', type: 'ranged', damage: '1d8', damageType: 'piercing', properties: ['Ammunition (range 150/600)', 'Heavy', 'Two-handed'], weight: 2 },
+  'Blowgun': { name: 'Blowgun', category: 'martial', type: 'ranged', damage: '1', damageType: 'piercing', properties: ['Ammunition (range 25/100)', 'Loading'], weight: 1 },
+  'Net': { name: 'Net', category: 'martial', type: 'ranged', damage: null, damageType: 'none', properties: ['Special', 'Thrown (range 5/15)'], weight: 3 }
+};
+
+// Maps a free-text equipment string ("Chain Mail", "Leather armor &
+// Longbow (20 arrows)", "Scale mail (AC 14+DEX max 2)") to the matching
+// ARMOR key, or null. Longest names are tested first so "Studded
+// Leather Armor…" never matches plain "Leather Armor". Shields are
+// excluded — they belong on hasShield, not equippedArmor.
+function findArmorKeyByName(text) {
+  if (!text) return null;
+  const lower = String(text).toLowerCase();
+  const keys = Object.keys(ARMOR)
+    .filter(k => ARMOR[k].type !== 'shield')
+    .sort((a, b) => b.length - a.length);
+  return keys.find(k => lower.includes(k.toLowerCase())) || null;
+}
+
+const PACKS = {
+  "Burglar's Pack": ['Backpack', '1000 ball bearings', '10 ft string', 'A bell', '5 candles', 'A crowbar', 'A hammer', '10 pitons', 'A hooded lantern and 2 flasks of oil', '5 days rations', 'Tinderbox', 'Waterskin', '50 ft hempen rope'],
+  "Diplomat's Pack": ['Chest', '2 map/scroll cases', 'Set of fine clothes', 'Bottle of ink', 'Ink pen', 'A lamp and 2 flasks of oil', '5 sheets of paper', 'Vial of perfume', 'Sealing wax', 'Soap'],
+  "Dungeoneer's Pack": ['Backpack', 'A crowbar', 'A hammer', '10 pitons', '10 torches', 'Tinderbox', '10 days of rations', 'Waterskin', '50 ft hempen rope'],
+  "Entertainer's Pack": ['Backpack', 'A bedroll', '2 costumes', '5 candles', '5 days of rations', 'Waterskin', 'Disguise kit'],
+  "Explorer's Pack": ['Backpack', 'A bedroll', 'A mess kit', 'Tinderbox', '10 torches', '10 days of rations', 'Waterskin', '50 ft hempen rope'],
+  "Priest's Pack": ['Backpack', 'A blanket', '10 candles', 'Tinderbox', 'An alms box', '2 blocks of incense', 'A censer', 'Vestments', '2 days of rations', 'Waterskin'],
+  "Scholar's Pack": ['Backpack', 'A book of lore', 'A bottle of ink', 'An ink pen', '10 sheets of parchment', 'A little bag of sand', 'A small knife']
+};
+
+__MF["js/data/equipment.js"] = { ARMOR, WEAPONS, findArmorKeyByName, PACKS };
 })();
 
 /* ===== js/data/spells.js ===== */
@@ -34275,95 +34381,6 @@ const STARTER_SPELL_RECOMMENDATIONS = {
 __MF["js/data/spells.js"] = { SPELLS, SPELL_CLASS_ORDER, bySpellName, byClassLevelName, SORTED_SPELLS, getSpellsForClass, getSpellsByLevelSorted, KNOWN_ONLY_CLASS_IDS, PREPARED_CLASS_IDS, isKnownOnlyClass, isPreparedClass, getSpellBookForClass, getKnownSpellIds, getPreparedSpellIds, isSpellPrepared, setSpellPrepared, SPELL_ROLE_BADGE_CLASSES, spellBadgeClass, renderSpellRoleLegend, STARTER_SPELL_RECOMMENDATIONS };
 })();
 
-/* ===== js/data/equipment.js ===== */
-(function () {
-"use strict";
-// D&D 5e Weapons, Armor, and Equipment Data
-const ARMOR = {
-  // Light Armor: 11-12 + DEX modifier (no cap)
-  'Padded': { name: 'Padded', type: 'light', baseAC: 11, dexMod: true, maxDex: null, stealthDisadv: true, cost: '5 gp', weight: 8 },
-  'Leather Armor': { name: 'Leather Armor', type: 'light', baseAC: 11, dexMod: true, maxDex: null, stealthDisadv: false, cost: '10 gp', weight: 10 },
-  'Studded Leather': { name: 'Studded Leather', type: 'light', baseAC: 12, dexMod: true, maxDex: null, stealthDisadv: false, cost: '45 gp', weight: 13 },
-
-  // Medium Armor: 12-15 + DEX modifier (max +2)
-  'Hide': { name: 'Hide', type: 'medium', baseAC: 12, dexMod: true, maxDex: 2, stealthDisadv: false, cost: '10 gp', weight: 12 },
-  'Chain Shirt': { name: 'Chain Shirt', type: 'medium', baseAC: 13, dexMod: true, maxDex: 2, stealthDisadv: false, cost: '50 gp', weight: 20 },
-  'Scale Mail': { name: 'Scale Mail', type: 'medium', baseAC: 14, dexMod: true, maxDex: 2, stealthDisadv: true, cost: '50 gp', weight: 45 },
-  'Breastplate': { name: 'Breastplate', type: 'medium', baseAC: 14, dexMod: true, maxDex: 2, stealthDisadv: false, cost: '400 gp', weight: 20 },
-  'Half Plate': { name: 'Half Plate', type: 'medium', baseAC: 15, dexMod: true, maxDex: 2, stealthDisadv: true, cost: '750 gp', weight: 40 },
-
-  // Heavy Armor: Flat AC (no DEX modifier)
-  'Ring Mail': { name: 'Ring Mail', type: 'heavy', baseAC: 14, dexMod: false, maxDex: 0, stealthDisadv: true, cost: '30 gp', weight: 40 },
-  'Chain Mail': { name: 'Chain Mail', type: 'heavy', baseAC: 16, dexMod: false, maxDex: 0, stealthDisadv: true, minStr: 13, cost: '75 gp', weight: 55 },
-  'Splint': { name: 'Splint', type: 'heavy', baseAC: 17, dexMod: false, maxDex: 0, stealthDisadv: true, minStr: 15, cost: '200 gp', weight: 60 },
-  'Plate': { name: 'Plate', type: 'heavy', baseAC: 18, dexMod: false, maxDex: 0, stealthDisadv: true, minStr: 15, cost: '1,500 gp', weight: 65 },
-
-  // Shields
-  'Shield': { name: 'Shield', type: 'shield', acBonus: 2, cost: '10 gp', weight: 6 },
-  'Wooden Shield': { name: 'Wooden Shield', type: 'shield', acBonus: 2, cost: '10 gp', weight: 6 }
-};
-
-const WEAPONS = {
-  // Simple Melee
-  'Club': { name: 'Club', category: 'simple', type: 'melee', damage: '1d4', damageType: 'bludgeoning', properties: ['Light'], weight: 2 },
-  'Dagger': { name: 'Dagger', category: 'simple', type: 'melee', damage: '1d4', damageType: 'piercing', properties: ['Finesse', 'Light', 'Thrown (range 20/60)'], weight: 1 },
-  'Greatclub': { name: 'Greatclub', category: 'simple', type: 'melee', damage: '1d8', damageType: 'bludgeoning', properties: ['Two-handed'], weight: 10 },
-  'Handaxe': { name: 'Handaxe', category: 'simple', type: 'melee', damage: '1d6', damageType: 'slashing', properties: ['Light', 'Thrown (range 20/60)'], weight: 2 },
-  'Javelin': { name: 'Javelin', category: 'simple', type: 'melee', damage: '1d6', damageType: 'piercing', properties: ['Thrown (range 30/120)'], weight: 2 },
-  'Light Hammer': { name: 'Light Hammer', category: 'simple', type: 'melee', damage: '1d4', damageType: 'bludgeoning', properties: ['Light', 'Thrown (range 20/60)'], weight: 2 },
-  'Mace': { name: 'Mace', category: 'simple', type: 'melee', damage: '1d6', damageType: 'bludgeoning', properties: [], weight: 4 },
-  'Quarterstaff': { name: 'Quarterstaff', category: 'simple', type: 'melee', damage: '1d6', damageType: 'bludgeoning', properties: ['Versatile (1d8)'], weight: 4 },
-  'Sickle': { name: 'Sickle', category: 'simple', type: 'melee', damage: '1d4', damageType: 'slashing', properties: ['Light'], weight: 2 },
-  'Spear': { name: 'Spear', category: 'simple', type: 'melee', damage: '1d6', damageType: 'piercing', properties: ['Thrown (range 20/60)', 'Versatile (1d8)'], weight: 3 },
-  'Unarmed Strike': { name: 'Unarmed Strike', category: 'simple', type: 'melee', damage: '1', damageType: 'bludgeoning', properties: [], weight: 0 },
-
-  // Simple Ranged
-  'Light Crossbow': { name: 'Light Crossbow', category: 'simple', type: 'ranged', damage: '1d8', damageType: 'piercing', properties: ['Ammunition (range 80/320)', 'Loading', 'Two-handed'], weight: 5 },
-  'Dart': { name: 'Dart', category: 'simple', type: 'ranged', damage: '1d4', damageType: 'piercing', properties: ['Finesse', 'Thrown (range 20/60)'], weight: 0.25 },
-  'Shortbow': { name: 'Shortbow', category: 'simple', type: 'ranged', damage: '1d6', damageType: 'piercing', properties: ['Ammunition (range 80/320)', 'Two-handed'], weight: 2 },
-  'Sling': { name: 'Sling', category: 'simple', type: 'ranged', damage: '1d4', damageType: 'bludgeoning', properties: ['Ammunition (range 30/120)'], weight: 0 },
-
-  // Martial Melee
-  'Battleaxe': { name: 'Battleaxe', category: 'martial', type: 'melee', damage: '1d8', damageType: 'slashing', properties: ['Versatile (1d10)'], weight: 4 },
-  'Flail': { name: 'Flail', category: 'martial', type: 'melee', damage: '1d8', damageType: 'bludgeoning', properties: [], weight: 2 },
-  'Glaive': { name: 'Glaive', category: 'martial', type: 'melee', damage: '1d10', damageType: 'slashing', properties: ['Heavy', 'Reach', 'Two-handed'], weight: 6 },
-  'Greataxe': { name: 'Greataxe', category: 'martial', type: 'melee', damage: '1d12', damageType: 'slashing', properties: ['Heavy', 'Two-handed'], weight: 7 },
-  'Greatsword': { name: 'Greatsword', category: 'martial', type: 'melee', damage: '2d6', damageType: 'slashing', properties: ['Heavy', 'Two-handed'], weight: 6 },
-  'Halberd': { name: 'Halberd', category: 'martial', type: 'melee', damage: '1d10', damageType: 'slashing', properties: ['Heavy', 'Reach', 'Two-handed'], weight: 6 },
-  'Lance': { name: 'Lance', category: 'martial', type: 'melee', damage: '1d12', damageType: 'piercing', properties: ['Reach', 'Special'], weight: 6 },
-  'Longsword': { name: 'Longsword', category: 'martial', type: 'melee', damage: '1d8', damageType: 'slashing', properties: ['Versatile (1d10)'], weight: 3 },
-  'Maul': { name: 'Maul', category: 'martial', type: 'melee', damage: '2d6', damageType: 'bludgeoning', properties: ['Heavy', 'Two-handed'], weight: 10 },
-  'Morningstar': { name: 'Morningstar', category: 'martial', type: 'melee', damage: '1d8', damageType: 'piercing', properties: [], weight: 4 },
-  'Pike': { name: 'Pike', category: 'martial', type: 'melee', damage: '1d10', damageType: 'piercing', properties: ['Heavy', 'Reach', 'Two-handed'], weight: 18 },
-  'Rapier': { name: 'Rapier', category: 'martial', type: 'melee', damage: '1d8', damageType: 'piercing', properties: ['Finesse'], weight: 2 },
-  'Scimitar': { name: 'Scimitar', category: 'martial', type: 'melee', damage: '1d6', damageType: 'slashing', properties: ['Finesse', 'Light'], weight: 3 },
-  'Shortsword': { name: 'Shortsword', category: 'martial', type: 'melee', damage: '1d6', damageType: 'piercing', properties: ['Finesse', 'Light'], weight: 2 },
-  'Trident': { name: 'Trident', category: 'martial', type: 'melee', damage: '1d6', damageType: 'piercing', properties: ['Thrown (range 20/60)', 'Versatile (1d8)'], weight: 4 },
-  'War Pick': { name: 'War Pick', category: 'martial', type: 'melee', damage: '1d8', damageType: 'piercing', properties: [], weight: 2 },
-  'Warhammer': { name: 'Warhammer', category: 'martial', type: 'melee', damage: '1d8', damageType: 'bludgeoning', properties: ['Versatile (1d10)'], weight: 2 },
-  'Whip': { name: 'Whip', category: 'martial', type: 'melee', damage: '1d4', damageType: 'slashing', properties: ['Finesse', 'Reach'], weight: 3 },
-
-  // Martial Ranged
-  'Hand Crossbow': { name: 'Hand Crossbow', category: 'martial', type: 'ranged', damage: '1d6', damageType: 'piercing', properties: ['Ammunition (range 30/120)', 'Light', 'Loading'], weight: 3 },
-  'Heavy Crossbow': { name: 'Heavy Crossbow', category: 'martial', type: 'ranged', damage: '1d10', damageType: 'piercing', properties: ['Ammunition (range 100/400)', 'Heavy', 'Loading', 'Two-handed'], weight: 18 },
-  'Longbow': { name: 'Longbow', category: 'martial', type: 'ranged', damage: '1d8', damageType: 'piercing', properties: ['Ammunition (range 150/600)', 'Heavy', 'Two-handed'], weight: 2 },
-  'Blowgun': { name: 'Blowgun', category: 'martial', type: 'ranged', damage: '1', damageType: 'piercing', properties: ['Ammunition (range 25/100)', 'Loading'], weight: 1 },
-  'Net': { name: 'Net', category: 'martial', type: 'ranged', damage: null, damageType: 'none', properties: ['Special', 'Thrown (range 5/15)'], weight: 3 }
-};
-
-const PACKS = {
-  "Burglar's Pack": ['Backpack', '1000 ball bearings', '10 ft string', 'A bell', '5 candles', 'A crowbar', 'A hammer', '10 pitons', 'A hooded lantern and 2 flasks of oil', '5 days rations', 'Tinderbox', 'Waterskin', '50 ft hempen rope'],
-  "Diplomat's Pack": ['Chest', '2 map/scroll cases', 'Set of fine clothes', 'Bottle of ink', 'Ink pen', 'A lamp and 2 flasks of oil', '5 sheets of paper', 'Vial of perfume', 'Sealing wax', 'Soap'],
-  "Dungeoneer's Pack": ['Backpack', 'A crowbar', 'A hammer', '10 pitons', '10 torches', 'Tinderbox', '10 days of rations', 'Waterskin', '50 ft hempen rope'],
-  "Entertainer's Pack": ['Backpack', 'A bedroll', '2 costumes', '5 candles', '5 days of rations', 'Waterskin', 'Disguise kit'],
-  "Explorer's Pack": ['Backpack', 'A bedroll', 'A mess kit', 'Tinderbox', '10 torches', '10 days of rations', 'Waterskin', '50 ft hempen rope'],
-  "Priest's Pack": ['Backpack', 'A blanket', '10 candles', 'Tinderbox', 'An alms box', '2 blocks of incense', 'A censer', 'Vestments', '2 days of rations', 'Waterskin'],
-  "Scholar's Pack": ['Backpack', 'A book of lore', 'A bottle of ink', 'An ink pen', '10 sheets of parchment', 'A little bag of sand', 'A small knife']
-};
-
-__MF["js/data/equipment.js"] = { ARMOR, WEAPONS, PACKS };
-})();
-
 /* ===== js/services/characterModel.js ===== */
 (function () {
 "use strict";
@@ -34512,7 +34529,15 @@ function calculateDerivedStats(character) {
   // Armor Class Calculation
   let baseAC = 10;
   let dexBonus = abilityMods.dex;
-  const equippedArmor = character.equippedArmor ? ARMOR[character.equippedArmor] : null;
+  let equippedArmor = character.equippedArmor ? ARMOR[character.equippedArmor] : null;
+  // A shield accidentally stored as "equipped armor" (old data) is a
+  // shield, not body armor — fold its bonus in instead of producing a
+  // NaN AC from the missing baseAC.
+  let strayShieldBonus = 0;
+  if (equippedArmor && equippedArmor.type === 'shield') {
+    strayShieldBonus = equippedArmor.acBonus || 2;
+    equippedArmor = null;
+  }
 
   if (equippedArmor) {
     baseAC = equippedArmor.baseAC;
@@ -34550,7 +34575,7 @@ function calculateDerivedStats(character) {
     defenseBonus = 1;
   }
 
-  const armorClass = baseAC + dexBonus + shieldBonus + defenseBonus;
+  const armorClass = baseAC + dexBonus + shieldBonus + strayShieldBonus + defenseBonus;
 
   // Max Hit Points
   const hitDie = charClass ? charClass.hitDie : 8;
@@ -34758,6 +34783,7 @@ __MF["js/services/heroNameGenerator.js"] = { generateWittyHeroName };
 const { RACES } = __MF["js/data/races.js"];
 const { CLASSES } = __MF["js/data/classes.js"];
 const { BACKGROUNDS } = __MF["js/data/backgrounds.js"];
+const { findArmorKeyByName } = __MF["js/data/equipment.js"];
 const { STARTER_SPELL_RECOMMENDATIONS } = __MF["js/data/spells.js"];
 const { calculateDerivedStats } = __MF["js/services/characterModel.js"];
 const { generateWittyHeroName } = __MF["js/services/heroNameGenerator.js"];
@@ -34828,9 +34854,11 @@ function generateRandomCharacter(preferredClassId = null) {
     const chosenOption = getRandomItem(pkg.options);
     for (const item of chosenOption.items) {
       inventory.push(item);
-      if (item.includes('Mail') || item.includes('Leather') || item.includes('Scale') || item.includes('Plate')) {
-        equippedArmor = item;
-      }
+      // Match armor by name against the real ARMOR table (handles
+      // "Leather Armor", "Chain Mail", Hide, Breastplate, and any
+      // descriptive variants).
+      const armorKey = findArmorKeyByName(item);
+      if (armorKey) equippedArmor = armorKey;
       if (item.includes('Shield')) {
         hasShield = true;
       }
@@ -40156,13 +40184,17 @@ function openLevelUpModal(character, onComplete, diceRollerOrOptions, targetOver
                       <div class="space-y-1.5">
                         ${candidates.map(s => `
                           <label class="block p-2.5 rounded-xl border cursor-pointer transition ${pickedSpells.includes(s.id) ? 'border-amber-500 bg-amber-950/30' : 'border-stone-800 bg-stone-900 hover:border-stone-700'}">
-                            <div class="flex items-center gap-2">
-                              <input type="checkbox" class="levelup-spell-check" data-spell-id="${s.id}" ${pickedSpells.includes(s.id) ? 'checked' : ''} class="text-amber-500 focus:ring-amber-400">
-                              <span class="font-bold text-stone-100 text-sm">${s.name}</span>
-                              <span class="text-xs text-amber-400 font-medium">${s.school} · ${s.damage || 'Utility'}</span>
-                              <button type="button" class="levelup-spell-book-btn p-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-stone-100 transition" data-spell-id="${s.id}" title="Read the book explanation">
-                                <i data-lucide="book-open" class="w-4 h-4"></i>
-                              </button>
+                            <div class="flex items-start gap-2">
+                              <input type="checkbox" class="levelup-spell-check mt-0.5 text-amber-500 focus:ring-amber-400" data-spell-id="${s.id}" ${pickedSpells.includes(s.id) ? 'checked' : ''}>
+                              <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-2">
+                                  <span class="font-bold text-stone-100 text-sm truncate">${s.name}</span>
+                                  <button type="button" class="levelup-spell-book-btn p-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-stone-100 transition shrink-0" data-spell-id="${s.id}" title="Read the book explanation">
+                                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                                  </button>
+                                </div>
+                                <div class="text-xs text-amber-400 font-medium mt-0.5 truncate">${s.school} · ${s.damage || 'Utility'}</div>
+                              </div>
                             </div>
                             <p class="text-xs text-stone-300 mt-1.5 leading-relaxed">${s.beginnerAdvice || s.description}</p>
                           </label>
@@ -42933,8 +42965,8 @@ const { RACES } = __MF["js/data/races.js"];
 const { CLASSES } = __MF["js/data/classes.js"];
 const { BACKGROUNDS } = __MF["js/data/backgrounds.js"];
 const { SUBCLASSES } = __MF["js/data/subclasses.js"];
-const { STARTER_SPELL_RECOMMENDATIONS, getSpellBookForClass, bySpellName, isKnownOnlyClass, isPreparedClass } = __MF["js/data/spells.js"];
-const { WEAPONS } = __MF["js/data/equipment.js"];
+const { getSpellBookForClass, bySpellName, isKnownOnlyClass, isPreparedClass } = __MF["js/data/spells.js"];
+const { WEAPONS, findArmorKeyByName } = __MF["js/data/equipment.js"];
 const { calculateDerivedStats, SKILL_LIST } = __MF["js/services/characterModel.js"];
 const { generateWittyHeroName } = __MF["js/services/heroNameGenerator.js"];
 const { openSpellDetailModal } = __MF["js/components/spellDetailModal.js"];
@@ -42952,21 +42984,38 @@ function roll4d6DropLowest() {
 // Ability-score roll (4d6 drop lowest) — plays the shared 3D dice
 // animation through the DiceRoller, then writes the result into the
 // stat input. onClose lets callers chain (e.g. "Roll All" → next stat).
-function rollAbilityScore(statKey, onClose) {
+// onCloseAll is invoked when ✕ Close ends the batch early: the current
+// stat's rolled value still counts, and the caller instantly finishes
+// the remaining stats without animating them.
+function rollAbilityScore(statKey, onClose, onCloseAll) {
   const dice = [1, 2, 3, 4].map(() => Math.floor(Math.random() * 6) + 1);
   const sorted = [...dice].sort((a, b) => a - b);
   const total = sorted[1] + sorted[2] + sorted[3];
   const statLabels = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
   const roller = (typeof window !== 'undefined' && window.dndApp && window.dndApp.diceRoller) || null;
-  const finish = () => {
+  const writeInput = () => {
     const el = document.getElementById('newChar-' + statKey);
     if (el) el.value = String(total);
+  };
+  const finish = () => {
+    writeInput();
     if (typeof onClose === 'function') onClose();
+  };
+  const closeAll = () => {
+    // The current roll already happened — its result still counts.
+    writeInput();
+    if (typeof onCloseAll === 'function') onCloseAll();
   };
   if (roller && typeof roller.animateAbilityRoll === 'function') {
     // Auto-advance shortly after the roll settles so the chain moves to
-    // the next ability score without manual dismissal.
-    roller.animateAbilityRoll(dice, total, statLabels[statKey] || statKey, finish, { autoAdvanceMs: 500 });
+    // the next ability score without manual dismissal. onCloseAll turns
+    // ✕ Close into "end the whole sequence": the current animation
+    // dismisses and the remaining stats resolve instantly.
+    roller.animateAbilityRoll(dice, total, statLabels[statKey] || statKey, finish, {
+      autoAdvanceMs: 500,
+      isBatchRoll: typeof onCloseAll === 'function',
+      onCloseAll: typeof onCloseAll === 'function' ? closeAll : null
+    });
   } else {
     finish();
   }
@@ -42994,9 +43043,11 @@ function applyStarterKit(character, kit, classId) {
       if (!option) continue;
       for (const item of option.items || []) {
         character.inventory.push(item);
-        if (item.includes('Mail') || item.includes('Leather') || item.includes('Scale') || item.includes('Plate')) {
-          character.equippedArmor = item;
-        }
+        // Match armor by name against the real ARMOR table (handles
+        // "Leather Armor", "Chain Mail", Hide, Breastplate, and any
+        // descriptive variants).
+        const armorKey = findArmorKeyByName(item);
+        if (armorKey) character.equippedArmor = armorKey;
         if (item.includes('Shield')) character.hasShield = true;
         // Match against the real weapon list (avoids missing
         // "Longsword" and counting "Crossbow Bolts" as a weapon).
@@ -43467,15 +43518,19 @@ function spellPickHtml(char) {
   // to the player.
   const spellRow = (s) => `
     <label class="block p-2.5 rounded-lg bg-stone-900 border border-stone-800 cursor-pointer transition hover:border-stone-700">
-      <div class="flex items-center gap-2">
-        <input type="checkbox" class="qc-spell-check" data-spell-id="${s.id}" data-spell-level="${s.level}">
-        <span class="text-sm text-stone-100 font-semibold">${s.name}</span>
-        <span class="text-[10px] uppercase tracking-wider text-stone-500 shrink-0">${s.school} · ${s.damage || 'Utility'}</span>
-        <button type="button" class="qc-spell-book-btn ml-auto p-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-stone-100 transition shrink-0" data-spell-id="${s.id}" title="Read the full spell explanation">
-          <i data-lucide="book-open" class="w-4 h-4"></i>
-        </button>
+      <div class="flex items-start gap-2">
+        <input type="checkbox" class="qc-spell-check mt-0.5" data-spell-id="${s.id}" data-spell-level="${s.level}">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <span class="text-sm text-stone-100 font-semibold truncate">${s.name}</span>
+            <button type="button" class="qc-spell-book-btn p-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-stone-100 transition shrink-0" data-spell-id="${s.id}" title="Read the full spell explanation">
+              <i data-lucide="book-open" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="text-[10px] uppercase tracking-wider text-stone-500 mt-0.5 truncate">${s.school} · ${s.damage || 'Utility'}</div>
+        </div>
       </div>
-      <p class="text-[11px] text-stone-400 mt-1 leading-relaxed pl-6">${s.beginnerAdvice || s.description}</p>
+      <p class="text-[11px] text-stone-400 mt-1 leading-relaxed">${s.beginnerAdvice || s.description}</p>
     </label>
   `;
 
@@ -43513,38 +43568,102 @@ function spellPickHtml(char) {
 
 function openSpellPickModal(char) {
   spellPickCharacter = char;
-  const content = document.getElementById('qc-spell-content');
-  if (content) content.innerHTML = spellPickHtml(char);
-  const subtitle = document.getElementById('qc-spell-pick-subtitle');
-  if (subtitle) subtitle.textContent = `Level ${Math.max(1, parseInt(char.level, 10) || 1)} — pick your spells before your adventure begins`;
-  const backdrop = document.getElementById('spell-pick-popup-backdrop');
-  // Move to <body> so it escapes #app-main's stacking context (z-index: 1)
-  // and layers above the sticky site header (z-30).
-  if (backdrop && backdrop.parentElement !== document.body) {
-    document.body.appendChild(backdrop);
-  }
-  document.getElementById('spell-pick-popup-backdrop')?.classList.remove('hidden');
+  // The popup is built fresh for THIS character and destroyed on close.
+  // No element is ever reused, so a previous character's picks, counters,
+  // or content can never bleed into the next one.
+  document.querySelectorAll('#spell-pick-popup-backdrop').forEach(el => el.remove());
+
+  const level = Math.max(1, parseInt(char.level, 10) || 1);
+  const backdrop = document.createElement('div');
+  backdrop.id = 'spell-pick-popup-backdrop';
+  backdrop.className = 'fixed inset-0 z-[60] backdrop-blur-sm flex items-center justify-center p-4';
+  backdrop.style.background = 'rgba(43,26,12,0.65)';
+  backdrop.innerHTML = `
+    <div class="leather-panel rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="leather-header px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="text-xl font-bold font-medieval on-parchment-crimson">✨ Choose Your Spells</h3>
+          <p class="text-[11px] font-bold uppercase tracking-widest on-parchment-muted" id="qc-spell-pick-subtitle">Level ${level} — pick your spells before your adventure begins</p>
+        </div>
+        <button type="button" id="spell-pick-close-btn" class="p-1.5 rounded-lg on-parchment transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="qc-spell-content" class="p-6 overflow-y-auto"></div>
+      <div class="leather-header px-6 py-4 flex items-center justify-between gap-2">
+        <button type="button" id="spell-pick-back-btn" class="px-4 py-2 rounded-xl bg-white on-parchment text-sm font-bold transition" style="border:1.5px solid rgba(92,58,33,0.45)">← Back</button>
+        <button type="button" id="spell-pick-confirm-btn" class="px-5 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white text-sm font-black transition">⚔️ Create Adventurer</button>
+      </div>
+    </div>
+  `;
+  // Directly on <body> so it escapes #app-main's stacking context and
+  // layers above the sticky site header.
+  document.body.appendChild(backdrop);
+  backdrop.querySelector('#qc-spell-content').innerHTML = spellPickHtml(char);
   if (window.lucide) window.lucide.createIcons();
+
+  // Wiring lives here so every fresh popup gets exactly one set of
+  // handlers — nothing stacked, nothing stale.
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeSpellPickModal(); });
+  backdrop.querySelector('#spell-pick-close-btn')?.addEventListener('click', closeSpellPickModal);
+  backdrop.querySelector('#spell-pick-back-btn')?.addEventListener('click', closeSpellPickModal);
+  backdrop.querySelector('#spell-pick-confirm-btn')?.addEventListener('click', confirmSpellPick);
+  backdrop.querySelector('#qc-spell-content')?.addEventListener('change', (e) => {
+    const t = e.target;
+    if (!t.classList || !t.classList.contains('qc-spell-check')) return;
+    const lvl = parseInt(t.dataset.spellLevel, 10) || 0;
+    const maxes = getQuickCreateSpellMaxes(char);
+    // Cantrips have their own budget; every leveled spell shares one.
+    const sameBucket = (b) => lvl === 0
+      ? (parseInt(b.dataset.spellLevel, 10) || 0) === 0
+      : (parseInt(b.dataset.spellLevel, 10) || 0) > 0;
+    const bucketBoxes = [...backdrop.querySelectorAll('.qc-spell-check')].filter(sameBucket);
+    const max = lvl === 0 ? maxes.maxCantrips : maxes.maxSpells;
+    if (bucketBoxes.filter(b => b.checked).length > max) t.checked = false;
+    // Live "picks left" counters, updated on every check/uncheck.
+    const cChecked = [...backdrop.querySelectorAll('.qc-spell-check')].filter(b => b.checked && (parseInt(b.dataset.spellLevel, 10) || 0) === 0).length;
+    const sChecked = [...backdrop.querySelectorAll('.qc-spell-check')].filter(b => b.checked && (parseInt(b.dataset.spellLevel, 10) || 0) > 0).length;
+    const cLeft = backdrop.querySelector('#qc-cantrips-left');
+    const sLeft = backdrop.querySelector('#qc-spells-left');
+    if (cLeft) cLeft.textContent = `${Math.max(0, maxes.maxCantrips - cChecked)} left`;
+    if (sLeft) sLeft.textContent = `${Math.max(0, maxes.maxSpells - sChecked)} left`;
+  });
+  backdrop.querySelector('#qc-spell-content')?.addEventListener('click', (e) => {
+    const bookBtn = e.target.closest('.qc-spell-book-btn');
+    if (!bookBtn) return;
+    openSpellDetailModal(bookBtn.getAttribute('data-spell-id'));
+  });
 }
 
 function closeSpellPickModal() {
-  document.getElementById('spell-pick-popup-backdrop')?.classList.add('hidden');
+  // Destroy, don't hide — the next character always builds a pristine
+  // popup of its own.
+  document.querySelectorAll('#spell-pick-popup-backdrop').forEach(el => el.remove());
   spellPickCharacter = null;
 }
 
 function confirmSpellPick() {
   const char = spellPickCharacter;
   if (char) {
+    // Casters pick EVERYTHING before moving on: both buckets must be
+    // filled to their budgets — no half-finished spell lists.
+    const maxes = getQuickCreateSpellMaxes(char);
+    const cantripBoxesExist = !!document.querySelector('.qc-spell-check[data-spell-level="0"]');
+    const leveledBoxesExist = !!document.querySelector('.qc-spell-check:not([data-spell-level="0"])');
+    const pickedCantrips = [...document.querySelectorAll('.qc-spell-check[data-spell-level="0"]')].filter(b => b.checked).length;
+    const pickedLeveled = [...document.querySelectorAll('.qc-spell-check')].filter(b => b.checked && (parseInt(b.dataset.spellLevel, 10) || 0) > 0).length;
+    const cantripsMissing = cantripBoxesExist ? Math.max(0, maxes.maxCantrips - pickedCantrips) : 0;
+    const spellsMissing = leveledBoxesExist ? Math.max(0, maxes.maxSpells - pickedLeveled) : 0;
+    if (cantripsMissing > 0 || spellsMissing > 0) {
+      const parts = [];
+      if (cantripsMissing > 0) parts.push(`${cantripsMissing} cantrip${cantripsMissing === 1 ? '' : 's'}`);
+      if (spellsMissing > 0) parts.push(`${spellsMissing} spell${spellsMissing === 1 ? '' : 's'}`);
+      window.dndApp.ask({ title: 'Choose Your Spells', message: `Fill every slot before your adventure begins! Still to pick: <strong>${parts.join(' and ')}</strong> — the live counters at the top show what's left.`, confirmText: 'OK' });
+      return;
+    }
     // Collect every level's checked boxes into the matching bucket.
     const picked = (lvl) => [...document.querySelectorAll(`.qc-spell-check[data-spell-level="${lvl}"]`)]
       .filter(b => b.checked).map(b => b.dataset.spellId);
-    // Nothing picked yet? The player started from a clean page — make
-    // sure a caster never gets created spell-less by accident.
-    const totalPicked = [...document.querySelectorAll('.qc-spell-check')].filter(b => b.checked).length;
-    if (totalPicked === 0) {
-      window.dndApp.ask({ title: 'Choose Your Spells', message: 'Nothing is selected yet! Check at least one cantrip or spell before creating your hero.', confirmText: 'OK' });
-      return;
-    }
     char.spells.cantrips = picked(0);
     for (let lvl = 1; lvl <= 9; lvl++) char.spells['level' + lvl] = picked(lvl);
     // Prepared casters start with their picks READY. Wizards keep the
@@ -43729,26 +43848,6 @@ function renderQuickCreatePage(containerId, onCreate, onExit) {
               </div>
             </div>
           </div>
-
-          <!-- Spell Selection popup — after character creation, before the character sheet -->
-          <div id="spell-pick-popup-backdrop" class="fixed inset-0 z-[60] backdrop-blur-sm flex items-center justify-center p-4 hidden" style="background:rgba(43,26,12,0.65)">
-            <div class="leather-panel rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-              <div class="leather-header px-6 py-4 flex items-center justify-between">
-                <div>
-                  <h3 class="text-xl font-bold font-medieval on-parchment-crimson">✨ Choose Your Spells</h3>
-                  <p class="text-[11px] font-bold uppercase tracking-widest on-parchment-muted" id="qc-spell-pick-subtitle">Level 1 — pick your spells before your adventure begins</p>
-                </div>
-                <button type="button" id="spell-pick-close-btn" class="p-1.5 rounded-lg on-parchment transition">
-                  <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-              </div>
-              <div id="qc-spell-content" class="p-6 overflow-y-auto"></div>
-              <div class="leather-header px-6 py-4 flex items-center justify-between gap-2">
-                <button type="button" id="spell-pick-back-btn" class="px-4 py-2 rounded-xl bg-white on-parchment text-sm font-bold transition" style="border:1.5px solid rgba(92,58,33,0.45)">← Back</button>
-                <button type="button" id="spell-pick-confirm-btn" class="px-5 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white text-sm font-black transition">⚔️ Create Adventurer</button>
-              </div>
-            </div>
-          </div>
         </form>
       </div>
     </div>
@@ -43851,13 +43950,31 @@ function renderQuickCreatePage(containerId, onCreate, onExit) {
     // Play each ability-score animation (4d6 drop lowest) through the
     // shared dice roller, in order, then drop each result into its stat
     // input. Chains: each roll's animation must finish before the next.
+    // ✕ Close ends the whole sequence: the current roll still counts and
+    // every remaining stat resolves instantly with no animation.
     const rollOrder = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
     let rollIdx = 0;
+    let closedAll = false;
+    const instantRoll = (key) => {
+      const dice = [1, 2, 3, 4].map(() => Math.floor(Math.random() * 6) + 1);
+      const sorted = [...dice].sort((a, b) => a - b);
+      const el = $('newChar-' + key);
+      if (el) el.value = String(sorted[1] + sorted[2] + sorted[3]);
+    };
     const runNextRoll = () => {
       const key = rollOrder[rollIdx];
       if (!key) return;
       rollIdx += 1;
-      rollAbilityScore(key, () => runNextRoll());
+      if (closedAll) {
+        instantRoll(key);
+        runNextRoll();
+        return;
+      }
+      rollAbilityScore(key, () => runNextRoll(), () => {
+        // ✕ Close: finish every remaining stat instantly (no animation).
+        closedAll = true;
+        runNextRoll();
+      });
     };
     runNextRoll();
   });
@@ -43916,39 +44033,8 @@ function renderQuickCreatePage(containerId, onCreate, onExit) {
   $('features-popup-close-btn')?.addEventListener('click', closeFeaturesPopup);
   $('features-popup-back-btn')?.addEventListener('click', closeFeaturesPopup);
   $('features-popup-backdrop')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeFeaturesPopup(); });
-  document.getElementById('spell-pick-popup-backdrop')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeSpellPickModal(); });
-  document.getElementById('spell-pick-close-btn')?.addEventListener('click', closeSpellPickModal);
-  document.getElementById('spell-pick-back-btn')?.addEventListener('click', closeSpellPickModal);
-  document.getElementById('spell-pick-confirm-btn')?.addEventListener('click', confirmSpellPick);
-  document.getElementById('qc-spell-content')?.addEventListener('change', (e) => {
-    const t = e.target;
-    if (!t.classList || !t.classList.contains('qc-spell-check')) return;
-    const level = parseInt(t.dataset.spellLevel, 10) || 0;
-    const char = spellPickCharacter;
-    const maxes = char ? getQuickCreateSpellMaxes(char) : { maxCantrips: 0, maxSpells: 0 };
-    // Cantrips have their own budget; every leveled spell shares one.
-    const sameBucket = (b) => level === 0
-      ? (parseInt(b.dataset.spellLevel, 10) || 0) === 0
-      : (parseInt(b.dataset.spellLevel, 10) || 0) > 0;
-    const bucketBoxes = [...document.querySelectorAll('.qc-spell-check')].filter(sameBucket);
-    const max = level === 0 ? maxes.maxCantrips : maxes.maxSpells;
-    if (bucketBoxes.filter(b => b.checked).length > max) t.checked = false;
-    // Live "picks left" counters, updated on every check/uncheck.
-    const cChecked = [...document.querySelectorAll('.qc-spell-check')].filter(b => b.checked && (parseInt(b.dataset.spellLevel, 10) || 0) === 0).length;
-    const sChecked = [...document.querySelectorAll('.qc-spell-check')].filter(b => b.checked && (parseInt(b.dataset.spellLevel, 10) || 0) > 0).length;
-    const cLeft = document.getElementById('qc-cantrips-left');
-    const sLeft = document.getElementById('qc-spells-left');
-    if (cLeft) cLeft.textContent = `${Math.max(0, maxes.maxCantrips - cChecked)} left`;
-    if (sLeft) sLeft.textContent = `${Math.max(0, maxes.maxSpells - sChecked)} left`;
-  });
-  // Delegated so it survives #qc-spell-content innerHTML re-renders
-  // whenever the spell picker popup is reopened.
-  document.getElementById('qc-spell-content')?.addEventListener('click', (e) => {
-    const bookBtn = e.target.closest('.qc-spell-book-btn');
-    if (!bookBtn) return;
-    const spellId = bookBtn.getAttribute('data-spell-id');
-    openSpellDetailModal(spellId);
-  });
+  // (The spell-picker popup builds and wires itself in
+  // openSpellPickModal — one disposable instance per character.)
 
   // Background full-description buttons — delegated on the info box
   // container so it survives renderRaceClassInfo re-rendering the
@@ -44029,10 +44115,19 @@ function renderQuickCreatePage(containerId, onCreate, onExit) {
       deathSaves: { successes: 0, failures: 0 },
       isDead: false,
       availableHitDice: initialLevel,
+      // A brand-new hero starts with a completely blank spell slate —
+      // the spell picker is the ONLY source of their starting spells.
       spells: {
-        cantrips: classId && STARTER_SPELL_RECOMMENDATIONS[classId] ? [...STARTER_SPELL_RECOMMENDATIONS[classId].cantrips] : [],
-        level1: classId && STARTER_SPELL_RECOMMENDATIONS[classId] ? [...STARTER_SPELL_RECOMMENDATIONS[classId].level1] : [],
+        cantrips: [],
+        level1: [],
         level2: [],
+        level3: [],
+        level4: [],
+        level5: [],
+        level6: [],
+        level7: [],
+        level8: [],
+        level9: [],
         prepared: {},
         expendedSlots: { 1: 0, 2: 0 }
       },
@@ -44827,7 +44922,7 @@ class App {
             </div>
 
             <!-- Import / Export Actions -->
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap justify-end">
               <label class="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-stone-300 text-xs font-semibold cursor-pointer transition flex items-center gap-1.5">
                 <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import JSON
                 <input type="file" id="import-json-input" accept=".json" class="hidden">
