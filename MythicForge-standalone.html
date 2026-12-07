@@ -23230,6 +23230,11 @@ body::before {
 
 .font-medieval { font-family: var(--font-medieval); letter-spacing: 0.025em; }
 
+/* Pills, chips, and badges never break across lines — a "☠ DEAD" or
+   "Prepared: 4 / 4" label always moves as one unbreakable unit to
+   the next line instead of splitting mid-token. */
+.rounded-full, span.rounded, [class*="badge"] { white-space: nowrap; }
+
 /* Parchment surfaces -------------------------------------------------- */
 .parchment-header {
   border-bottom: 2px solid rgba(185,52,42,0.55);
@@ -41271,7 +41276,7 @@ class CharacterSheet {
             </button>
             <div>
               <div class="flex items-center gap-2">
-                <h1 class="text-2xl sm:text-3xl font-black font-medieval text-amber-300">${char.name}${char.isDead ? ' <span class="text-sm px-2 py-0.5 rounded bg-red-950/50 border border-red-700 text-red-800 align-middle">☠ DEAD</span>' : ''}</h1>
+                <h1 class="text-2xl sm:text-3xl font-black font-medieval text-amber-300">${char.name}${char.isDead ? ' <span class="text-sm px-2 py-0.5 rounded bg-red-950/50 border border-red-700 text-red-800 align-middle whitespace-nowrap">☠ DEAD</span>' : ''}</h1>
                 <button id="sheet-rename-btn" class="p-1.5 rounded-lg text-stone-400 hover:text-amber-300 hover:bg-stone-800 transition shrink-0" title="Rename character">
                   <i data-lucide="pencil" class="w-4 h-4"></i>
                 </button>
@@ -44862,7 +44867,7 @@ class App {
                             <i data-lucide="${c.isDead ? 'skull' : (c.avatarIcon || 'shield')}" class="w-6 h-6"></i>
                           </div>
                           <div>
-                            <h3 class="font-bold text-lg text-stone-100 font-medieval transition ${c.isDead ? '' : 'group-hover:text-amber-300'}">${c.name}${c.isDead ? ' <span class="text-xs px-2 py-0.5 rounded bg-red-950/60 border border-red-700 text-red-300 align-middle">☠ DEAD</span>' : ''}</h3>
+                            <h3 class="font-bold text-lg text-stone-100 font-medieval transition ${c.isDead ? '' : 'group-hover:text-amber-300'}">${c.name}${c.isDead ? ' <span class="text-xs px-2 py-0.5 rounded bg-red-950/60 border border-red-700 text-red-300 align-middle whitespace-nowrap">☠ DEAD</span>' : ''}</h3>
                             <span class="text-xs ${c.isDead ? 'text-red-400' : 'text-stone-400'}">Level ${c.level} ${subrace ? subrace.name : race.name} ${charClass.name}${c.isDead ? ' • deceased' : ''}</span>
                           </div>
                         </div>

@@ -410,7 +410,7 @@ export class CharacterSheet {
             </button>
             <div>
               <div class="flex items-center gap-2">
-                <h1 class="text-2xl sm:text-3xl font-black font-medieval text-amber-300">${char.name}${char.isDead ? ' <span class="text-sm px-2 py-0.5 rounded bg-red-950/50 border border-red-700 text-red-800 align-middle">☠ DEAD</span>' : ''}</h1>
+                <h1 class="text-2xl sm:text-3xl font-black font-medieval text-amber-300">${char.name}${char.isDead ? ' <span class="text-sm px-2 py-0.5 rounded bg-red-950/50 border border-red-700 text-red-800 align-middle whitespace-nowrap">☠ DEAD</span>' : ''}</h1>
                 <button id="sheet-rename-btn" class="p-1.5 rounded-lg text-stone-400 hover:text-amber-300 hover:bg-stone-800 transition shrink-0" title="Rename character">
                   <i data-lucide="pencil" class="w-4 h-4"></i>
                 </button>

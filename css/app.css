@@ -44,6 +44,11 @@ body::before {
 
 .font-medieval { font-family: var(--font-medieval); letter-spacing: 0.025em; }
 
+/* Pills, chips, and badges never break across lines — a "☠ DEAD" or
+   "Prepared: 4 / 4" label always moves as one unbreakable unit to
+   the next line instead of splitting mid-token. */
+.rounded-full, span.rounded, [class*="badge"] { white-space: nowrap; }
+
 /* Parchment surfaces -------------------------------------------------- */
 .parchment-header {
   border-bottom: 2px solid rgba(185,52,42,0.55);
