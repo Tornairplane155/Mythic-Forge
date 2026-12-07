@@ -143,7 +143,15 @@ export function calculateDerivedStats(character) {
   // Armor Class Calculation
   let baseAC = 10;
   let dexBonus = abilityMods.dex;
-  const equippedArmor = character.equippedArmor ? ARMOR[character.equippedArmor] : null;
+  let equippedArmor = character.equippedArmor ? ARMOR[character.equippedArmor] : null;
+  // A shield accidentally stored as "equipped armor" (old data) is a
+  // shield, not body armor — fold its bonus in instead of producing a
+  // NaN AC from the missing baseAC.
+  let strayShieldBonus = 0;
+  if (equippedArmor && equippedArmor.type === 'shield') {
+    strayShieldBonus = equippedArmor.acBonus || 2;
+    equippedArmor = null;
+  }
 
   if (equippedArmor) {
     baseAC = equippedArmor.baseAC;
@@ -181,7 +189,7 @@ export function calculateDerivedStats(character) {
     defenseBonus = 1;
   }
 
-  const armorClass = baseAC + dexBonus + shieldBonus + defenseBonus;
+  const armorClass = baseAC + dexBonus + shieldBonus + strayShieldBonus + defenseBonus;
 
   // Max Hit Points
   const hitDie = charClass ? charClass.hitDie : 8;

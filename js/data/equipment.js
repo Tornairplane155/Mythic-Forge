@@ -71,6 +71,20 @@ export const WEAPONS = {
   'Net': { name: 'Net', category: 'martial', type: 'ranged', damage: null, damageType: 'none', properties: ['Special', 'Thrown (range 5/15)'], weight: 3 }
 };
 
+// Maps a free-text equipment string ("Chain Mail", "Leather armor &
+// Longbow (20 arrows)", "Scale mail (AC 14+DEX max 2)") to the matching
+// ARMOR key, or null. Longest names are tested first so "Studded
+// Leather Armor…" never matches plain "Leather Armor". Shields are
+// excluded — they belong on hasShield, not equippedArmor.
+export function findArmorKeyByName(text) {
+  if (!text) return null;
+  const lower = String(text).toLowerCase();
+  const keys = Object.keys(ARMOR)
+    .filter(k => ARMOR[k].type !== 'shield')
+    .sort((a, b) => b.length - a.length);
+  return keys.find(k => lower.includes(k.toLowerCase())) || null;
+}
+
 export const PACKS = {
   "Burglar's Pack": ['Backpack', '1000 ball bearings', '10 ft string', 'A bell', '5 candles', 'A crowbar', 'A hammer', '10 pitons', 'A hooded lantern and 2 flasks of oil', '5 days rations', 'Tinderbox', 'Waterskin', '50 ft hempen rope'],
   "Diplomat's Pack": ['Chest', '2 map/scroll cases', 'Set of fine clothes', 'Bottle of ink', 'Ink pen', 'A lamp and 2 flasks of oil', '5 sheets of paper', 'Vial of perfume', 'Sealing wax', 'Soap'],

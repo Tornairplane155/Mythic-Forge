@@ -132,6 +132,10 @@ Tabbed play interface:
    ```
 7. Rebuild the standalone file (`build-standalone.bat`) if you share the single-file version — the cloud buttons then appear for everyone. Until then the modal simply shows a friendly "not activated yet" note and all data stays local.
 
+### 10. A Note on Browser Caching (Seeing "Old" Code After a Push)
+
+GitHub Pages caches files for up to **10 minutes** after each deploy. If the site looks outdated right after a push (missing spells, old buttons), do a hard refresh — **Ctrl+F5** (or Cmd+Shift+R on Mac) — and the fresh code appears. Asset URLs in `index.html` carry a `?v=` stamp; bump it when you change `css/`/`vendor/` files so visitors always load the newest version on their next visit.
+
 ---
 
 ## Tech Stack

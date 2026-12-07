@@ -11,7 +11,7 @@ import { CLASSES } from '../data/classes.js';
 import { BACKGROUNDS } from '../data/backgrounds.js';
 import { SUBCLASSES } from '../data/subclasses.js';
 import { STARTER_SPELL_RECOMMENDATIONS, getSpellBookForClass, bySpellName, isKnownOnlyClass, isPreparedClass } from '../data/spells.js';
-import { WEAPONS } from '../data/equipment.js';
+import { WEAPONS, findArmorKeyByName } from '../data/equipment.js';
 import { calculateDerivedStats, SKILL_LIST } from '../services/characterModel.js';
 import { generateWittyHeroName } from '../services/heroNameGenerator.js';
 import { openSpellDetailModal } from './spellDetailModal.js';
@@ -29,21 +29,38 @@ function roll4d6DropLowest() {
 // Ability-score roll (4d6 drop lowest) — plays the shared 3D dice
 // animation through the DiceRoller, then writes the result into the
 // stat input. onClose lets callers chain (e.g. "Roll All" → next stat).
-function rollAbilityScore(statKey, onClose) {
+// onCloseAll is invoked when ✕ Close ends the batch early: the current
+// stat's rolled value still counts, and the caller instantly finishes
+// the remaining stats without animating them.
+function rollAbilityScore(statKey, onClose, onCloseAll) {
   const dice = [1, 2, 3, 4].map(() => Math.floor(Math.random() * 6) + 1);
   const sorted = [...dice].sort((a, b) => a - b);
   const total = sorted[1] + sorted[2] + sorted[3];
   const statLabels = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
   const roller = (typeof window !== 'undefined' && window.dndApp && window.dndApp.diceRoller) || null;
-  const finish = () => {
+  const writeInput = () => {
     const el = document.getElementById('newChar-' + statKey);
     if (el) el.value = String(total);
+  };
+  const finish = () => {
+    writeInput();
     if (typeof onClose === 'function') onClose();
+  };
+  const closeAll = () => {
+    // The current roll already happened — its result still counts.
+    writeInput();
+    if (typeof onCloseAll === 'function') onCloseAll();
   };
   if (roller && typeof roller.animateAbilityRoll === 'function') {
     // Auto-advance shortly after the roll settles so the chain moves to
-    // the next ability score without manual dismissal.
-    roller.animateAbilityRoll(dice, total, statLabels[statKey] || statKey, finish, { autoAdvanceMs: 500 });
+    // the next ability score without manual dismissal. onCloseAll turns
+    // ✕ Close into "end the whole sequence": the current animation
+    // dismisses and the remaining stats resolve instantly.
+    roller.animateAbilityRoll(dice, total, statLabels[statKey] || statKey, finish, {
+      autoAdvanceMs: 500,
+      isBatchRoll: typeof onCloseAll === 'function',
+      onCloseAll: typeof onCloseAll === 'function' ? closeAll : null
+    });
   } else {
     finish();
   }
@@ -71,9 +88,11 @@ function applyStarterKit(character, kit, classId) {
       if (!option) continue;
       for (const item of option.items || []) {
         character.inventory.push(item);
-        if (item.includes('Mail') || item.includes('Leather') || item.includes('Scale') || item.includes('Plate')) {
-          character.equippedArmor = item;
-        }
+        // Match armor by name against the real ARMOR table (handles
+        // "Leather Armor", "Chain Mail", Hide, Breastplate, and any
+        // descriptive variants).
+        const armorKey = findArmorKeyByName(item);
+        if (armorKey) character.equippedArmor = armorKey;
         if (item.includes('Shield')) character.hasShield = true;
         // Match against the real weapon list (avoids missing
         // "Longsword" and counting "Crossbow Bolts" as a weapon).
@@ -928,13 +947,31 @@ export function renderQuickCreatePage(containerId, onCreate, onExit) {
     // Play each ability-score animation (4d6 drop lowest) through the
     // shared dice roller, in order, then drop each result into its stat
     // input. Chains: each roll's animation must finish before the next.
+    // ✕ Close ends the whole sequence: the current roll still counts and
+    // every remaining stat resolves instantly with no animation.
     const rollOrder = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
     let rollIdx = 0;
+    let closedAll = false;
+    const instantRoll = (key) => {
+      const dice = [1, 2, 3, 4].map(() => Math.floor(Math.random() * 6) + 1);
+      const sorted = [...dice].sort((a, b) => a - b);
+      const el = $('newChar-' + key);
+      if (el) el.value = String(sorted[1] + sorted[2] + sorted[3]);
+    };
     const runNextRoll = () => {
       const key = rollOrder[rollIdx];
       if (!key) return;
       rollIdx += 1;
-      rollAbilityScore(key, () => runNextRoll());
+      if (closedAll) {
+        instantRoll(key);
+        runNextRoll();
+        return;
+      }
+      rollAbilityScore(key, () => runNextRoll(), () => {
+        // ✕ Close: finish every remaining stat instantly (no animation).
+        closedAll = true;
+        runNextRoll();
+      });
     };
     runNextRoll();
   });

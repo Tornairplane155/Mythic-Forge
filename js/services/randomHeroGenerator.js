@@ -1,6 +1,7 @@
 import { RACES } from '../data/races.js';
 import { CLASSES } from '../data/classes.js';
 import { BACKGROUNDS } from '../data/backgrounds.js';
+import { findArmorKeyByName } from '../data/equipment.js';
 import { STARTER_SPELL_RECOMMENDATIONS } from '../data/spells.js';
 import { calculateDerivedStats } from './characterModel.js';
 import { generateWittyHeroName } from './heroNameGenerator.js';
@@ -71,9 +72,11 @@ export function generateRandomCharacter(preferredClassId = null) {
     const chosenOption = getRandomItem(pkg.options);
     for (const item of chosenOption.items) {
       inventory.push(item);
-      if (item.includes('Mail') || item.includes('Leather') || item.includes('Scale') || item.includes('Plate')) {
-        equippedArmor = item;
-      }
+      // Match armor by name against the real ARMOR table (handles
+      // "Leather Armor", "Chain Mail", Hide, Breastplate, and any
+      // descriptive variants).
+      const armorKey = findArmorKeyByName(item);
+      if (armorKey) equippedArmor = armorKey;
       if (item.includes('Shield')) {
         hasShield = true;
       }
