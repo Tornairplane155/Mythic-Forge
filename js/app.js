@@ -317,24 +317,24 @@ class App {
                 const derived = calculateDerivedStats(c);
 
                 return `
-                  <div class="p-5 rounded-2xl bg-stone-900 border border-stone-800 hover:border-amber-600/50 transition flex flex-col justify-between shadow-xl group">
+                  <div class="p-5 rounded-2xl transition flex flex-col justify-between shadow-xl group ${c.isDead ? 'bg-red-950/20 border-2 border-red-700/70' : 'bg-stone-900 border border-stone-800 hover:border-amber-600/50'}">
                     <div>
                       <div class="flex items-start justify-between mb-3">
                         <div class="flex items-center gap-3">
-                          <div class="w-11 h-11 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 group-hover:scale-105 transition">
-                            <i data-lucide="${c.avatarIcon || 'shield'}" class="w-6 h-6"></i>
+                          <div class="w-11 h-11 rounded-xl flex items-center justify-center transition ${c.isDead ? 'bg-red-500/10 border border-red-700/50 text-red-500' : 'bg-amber-500/10 border border-amber-500/30 text-amber-400 group-hover:scale-105'}">
+                            <i data-lucide="${c.isDead ? 'skull' : (c.avatarIcon || 'shield')}" class="w-6 h-6"></i>
                           </div>
                           <div>
-                            <h3 class="font-bold text-lg text-stone-100 font-medieval group-hover:text-amber-300 transition">${c.name}</h3>
-                            <span class="text-xs text-stone-400">Level ${c.level} ${subrace ? subrace.name : race.name} ${charClass.name}</span>
+                            <h3 class="font-bold text-lg text-stone-100 font-medieval transition ${c.isDead ? '' : 'group-hover:text-amber-300'}">${c.name}${c.isDead ? ' <span class="text-xs px-2 py-0.5 rounded bg-red-950/60 border border-red-700 text-red-300 align-middle">☠ DEAD</span>' : ''}</h3>
+                            <span class="text-xs ${c.isDead ? 'text-red-400' : 'text-stone-400'}">Level ${c.level} ${subrace ? subrace.name : race.name} ${charClass.name}${c.isDead ? ' • deceased' : ''}</span>
                           </div>
                         </div>
                       </div>
 
-                      <div class="grid grid-cols-3 gap-2 py-3 border-y border-stone-800/80 text-center my-3 text-xs">
+                      <div class="grid grid-cols-3 gap-2 py-3 border-y ${c.isDead ? 'border-red-800/60' : 'border-stone-800/80'} text-center my-3 text-xs">
                         <div>
-                          <span class="text-[10px] uppercase text-stone-500 font-bold block">HP</span>
-                          <span class="font-medieval font-bold text-red-400">${c.currentHp} / ${derived.maxHp}</span>
+                          <span class="text-[10px] uppercase ${c.isDead ? 'text-red-400' : 'text-stone-500'} font-bold block">HP</span>
+                          <span class="font-medieval font-bold ${c.isDead ? 'text-red-500' : 'text-red-400'}">${c.isDead ? 0 : c.currentHp} / ${derived.maxHp}</span>
                         </div>
                         <div>
                           <span class="text-[10px] uppercase text-stone-500 font-bold block">AC</span>

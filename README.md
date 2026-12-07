@@ -105,7 +105,7 @@ Tabbed play interface:
 
 ### 8. Roster, Backup & Restore
 
-- **My Character Roster**: saved characters with live HP / AC / Speed summaries.
+- **My Character Roster**: saved characters with live HP / AC / Speed summaries. Heroes who die are flagged at a glance — red border, skull icon, and a ☠ DEAD badge right on the card.
 - **Actions**: Open Sheet, Duplicate / Clone, Delete, Export PDF per character, **Backup All** (JSON), **Import JSON**.
 
 ### 9. Player Profile & Google Cloud Save
