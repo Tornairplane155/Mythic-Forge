@@ -216,9 +216,9 @@ export class CharacterSheet {
   //    set, so the map mirrors them exactly (older characters and
   //    older flows could leave the map stale — this self-heals them).
   //  - Wizard: the map is the prepared SUBSET of their spellbook. It
-  //    may never name a spell outside the book, and a legacy wizard
-  //    with an empty map gets their first book spells auto-prepared
-  //    (up to the limit) so the sheet stays immediately playable.
+  //    may never name a spell outside the book. Entries are only ever
+  //    PRUNED here — never auto-added — so un-preparing every spell
+  //    sticks instead of silently re-preparing itself on the next render.
   normalizePreparedState() {
     const char = this.character;
     if (!char.spells || !isPreparedClass(char.classId)) return;
@@ -232,15 +232,8 @@ export class CharacterSheet {
       return;
     }
 
-    // Wizard: prepared ⊆ spellbook.
+    // Wizard: prepared ⊆ spellbook (prune only).
     Object.keys(char.spells.prepared).forEach(id => { if (!book.has(id)) delete char.spells.prepared[id]; });
-    const currentlyPrepared = this.getPreparedLeveledIds();
-    if (currentlyPrepared.length === 0 && book.size > 0) {
-      const limit = this.getPrepareLimit() || 1;
-      const orderedBook = [1, 2, 3, 4, 5, 6, 7, 8, 9]
-        .flatMap(lvl => (char.spells['level' + lvl] || []).filter(id => SPELLS[id] && SPELLS[id].level === lvl));
-      orderedBook.slice(0, limit).forEach(id => { char.spells.prepared[id] = true; });
-    }
   }
 
   // Applies a death saving throw outcome (PHB 2014): 10+ passes,
@@ -1116,10 +1109,10 @@ export class CharacterSheet {
     const bookByLevel = (isPreparedCaster && maxSpellLevel > 0)
       ? (isWizard
           // A wizard's "book" is what they've LEARNED (their levelN
-          // lists), not the entire class list — they can only prepare
-          // spells from their own spellbook.
+          // lists) — every one is shown, even spells above the levels
+          // they can cast yet (those are tagged "No slots yet").
           ? [1, 2, 3, 4, 5, 6, 7, 8, 9]
-              .filter(lvl => lvl <= maxSpellLevel && (char.spells['level' + lvl] || []).some(id => SPELLS[id]))
+              .filter(lvl => (char.spells['level' + lvl] || []).some(id => SPELLS[id]))
               .map(lvl => ({ lvl, spells: (char.spells['level' + lvl] || []).map(id => SPELLS[id]).filter(Boolean).sort(bySpellName) }))
           : [1, 2, 3, 4, 5, 6, 7, 8, 9]
               .filter(lvl => lvl <= maxSpellLevel)
@@ -1191,7 +1184,7 @@ export class CharacterSheet {
                 ? `Your spellbook holds every spell you've learned — you can only have <strong>${prepareLimit}</strong> prepared at once (Wizard level + Int modifier). Tap Prepare to ready a spell; tap it again to swap it out after a long rest.`
                 : `Prepared casters re-choose their spells after a long rest — tap Prepare to add, or tap it when full to switch a spell out. Click a row to read the full spell.`}</p>
             </div>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${prepareLimit && preparedCount > prepareLimit ? 'bg-red-500/15 border border-red-600/40 text-red-800' : 'bg-amber-500/20 border border-amber-600/40 text-amber-800'}">Prepared: ${preparedCount}${prepareLimit ? ' / ' + prepareLimit : ''}${subclassSpellIds.length ? ` <span class="text-[10px] font-normal">+${subclassSpellIds.length} ${subclassBadge}</span>` : ''}</span>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${prepareLimit && preparedCount > prepareLimit ? 'bg-red-500/15 border border-red-600/40 text-red-800' : 'bg-amber-500/20 border border-amber-600/40 text-amber-800'}">Prepared: ${preparedCount}${prepareLimit ? ' / ' + prepareLimit : ''}${isWizard ? ` <span class="text-[10px] font-normal">• Book: ${bookByLevel.reduce((n, g) => n + g.spells.length, 0)}</span>` : ''}${subclassSpellIds.length ? ` <span class="text-[10px] font-normal">+${subclassSpellIds.length} ${subclassBadge}</span>` : ''}</span>
           </summary>
           <div class="px-4 pb-4 space-y-4">
             ${bookByLevel.map(g => `
@@ -1202,6 +1195,9 @@ export class CharacterSheet {
                     // Subclass-granted spells (domain/oath/patron) are
                     // ALWAYS prepared and can't be toggled or swapped.
                     const isGranted = subclassSpellIds.includes(s.id);
+                    // Spells in the book above the levels you can cast
+                    // are listed but can't be prepared yet.
+                    const noSlotsYet = isWizard && g.lvl > maxSpellLevel;
                     const isOn = isGranted || (isWizard
                       ? !!(char.spells.prepared && char.spells.prepared[s.id])
                       : ((char.spells && char.spells['level' + g.lvl]) || []).includes(s.id));
@@ -1211,7 +1207,9 @@ export class CharacterSheet {
                         <span class="text-[10px] px-1.5 py-0.5 rounded ${spellBadgeClass(s)} shrink-0 hidden sm:inline-block">${s.roleBadge || s.school}</span>
                         ${isGranted
                           ? `<span class="ml-auto px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-500/20 border border-amber-600/50 text-amber-800 shrink-0 whitespace-nowrap">✓ ${subclassBadge} (always prepared)</span>`
-                          : `<button type="button" class="sheet-prepare-toggle-btn ml-auto px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${isOn ? 'bg-emerald-600 text-white hover:bg-emerald-500' : 'bg-stone-800 text-stone-300 border border-stone-600/60 hover:bg-stone-700'}" data-spell-id="${s.id}">${isOn ? '✓ Prepared' : 'Prepare'}</button>`}
+                          : noSlotsYet
+                            ? `<span class="ml-auto px-2.5 py-1 rounded-lg text-[10px] font-bold bg-stone-800 text-stone-500 border border-stone-700 shrink-0 whitespace-nowrap">No slots yet</span>`
+                            : `<button type="button" class="sheet-prepare-toggle-btn ml-auto px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${isOn ? 'bg-emerald-600 text-white hover:bg-emerald-500' : 'bg-stone-800 text-stone-300 border border-stone-600/60 hover:bg-stone-700'}" data-spell-id="${s.id}">${isOn ? '✓ Prepared' : 'Prepare'}</button>`}
                       </div>
                     `;
                   }).join('')}
