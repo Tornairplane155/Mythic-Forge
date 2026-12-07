@@ -247,10 +247,13 @@ export class CharacterSheet {
   // below 10 fails, a natural 20 revives the hero with 1 HP, a
   // natural 1 counts as TWO failures, and three failures mark the
   // character dead. The DM can revive them from the sheet banner.
+  // Once either total reaches three, the sequence is OVER — stable
+  // or dead, no further rolls are applied.
   applyDeathSaveResult(entry) {
     if (!entry || !Number.isFinite(entry.total)) return;
     const char = this.character;
     char.deathSaves = char.deathSaves || { successes: 0, failures: 0 };
+    if (char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) return;
     if (entry.isCrit) {
       char.deathSaves = { successes: 0, failures: 0 };
       char.currentHp = 1;
@@ -507,9 +510,15 @@ export class CharacterSheet {
                       <input type="checkbox" class="death-save-box w-4 h-4" data-type="failure" data-idx="3" ${char.deathSaves.failures >= 3 ? 'checked' : ''}>
                     </div>
                   </div>
+                  ${(char.deathSaves && (char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3)) ? `
+                  <button class="px-3 py-1.5 rounded-lg bg-stone-800 text-stone-500 text-xs font-bold border border-stone-700 cursor-not-allowed flex items-center gap-1.5" disabled title="${char.isDead ? 'Dead — revive from the banner above to roll again' : 'Stable — the death save sequence is complete'}">
+                    ${char.isDead ? '☠ Dead — no more death saves' : '✔ Stable — no more death saves'}
+                  </button>
+                  ` : `
                   <button id="roll-death-save-btn" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-crimson-600 to-crimson-700 hover:from-crimson-500 hover:to-crimson-600 text-white text-xs font-bold transition flex items-center gap-1.5 shadow" title="Roll a d20 death saving throw">
                     🎲 Roll Death Save
                   </button>
+                  `}
                 </div>
                 <p class="text-[11px] text-red-800/90 leading-relaxed font-semibold">10+ = pass · under 10 = fail · <strong>Natural 20</strong> = spring back with 1 HP · <strong>Natural 1</strong> = two failures · three fails = death.</p>
                 ${char.deathSaves.successes >= 3 ? `<p class="text-[11px] font-bold text-emerald-700">✔ Stable — no more death saves needed (conscious again after 1d4 hours of rest).</p>` : ''}
