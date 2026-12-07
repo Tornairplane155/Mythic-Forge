@@ -39756,7 +39756,7 @@ class CharacterSheet {
                 ? `Your spellbook holds every spell you've learned — you can only have <strong>${prepareLimit}</strong> prepared at once (Wizard level + Int modifier). Tap Prepare to ready a spell; tap it again to swap it out after a long rest.`
                 : `Prepared casters re-choose their spells after a long rest — tap Prepare to add, or tap it when full to switch a spell out. Click a row to read the full spell.`}</p>
             </div>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${prepareLimit && preparedCount > prepareLimit ? 'bg-red-500/15 border border-red-600/40 text-red-800' : 'bg-amber-500/20 border border-amber-600/40 text-amber-800'}">Prepared: ${preparedCount}${prepareLimit ? ' / ' + prepareLimit : ''}</span>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${prepareLimit && preparedCount > prepareLimit ? 'bg-red-500/15 border border-red-600/40 text-red-800' : 'bg-amber-500/20 border border-amber-600/40 text-amber-800'}">Prepared: ${preparedCount}${prepareLimit ? ' / ' + prepareLimit : ''}${subclassSpellIds.length ? ` <span class="text-[10px] font-normal">+${subclassSpellIds.length} ${subclassBadge}</span>` : ''}</span>
           </summary>
           <div class="px-4 pb-4 space-y-4">
             ${bookByLevel.map(g => `
@@ -39764,14 +39764,19 @@ class CharacterSheet {
                 <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold mb-1.5">${g.lvl === 1 ? '1st' : g.lvl === 2 ? '2nd' : g.lvl === 3 ? '3rd' : g.lvl + 'th'}-Level Spells</div>
                 <div class="space-y-1.5">
                   ${g.spells.map(s => {
-                    const isOn = isWizard
+                    // Subclass-granted spells (domain/oath/patron) are
+                    // ALWAYS prepared and can't be toggled or swapped.
+                    const isGranted = subclassSpellIds.includes(s.id);
+                    const isOn = isGranted || (isWizard
                       ? !!(char.spells.prepared && char.spells.prepared[s.id])
-                      : ((char.spells && char.spells['level' + g.lvl]) || []).includes(s.id);
+                      : ((char.spells && char.spells['level' + g.lvl]) || []).includes(s.id));
                     return `
-                      <div class="p-2.5 rounded-lg border flex items-center gap-2 cursor-pointer transition spell-card ${isOn ? 'border-emerald-600/50 bg-emerald-500/10' : 'border-stone-800 bg-stone-950 hover:border-stone-700'}" data-spell-id="${s.id}" title="Click to read the full spell explanation">
+                      <div class="p-2.5 rounded-lg border flex items-center gap-2 cursor-pointer transition spell-card ${isGranted ? 'border-amber-600/50 bg-amber-500/10' : isOn ? 'border-emerald-600/50 bg-emerald-500/10' : 'border-stone-800 bg-stone-950 hover:border-stone-700'}" data-spell-id="${s.id}" title="Click to read the full spell explanation">
                         <span class="font-bold text-xs text-stone-100 truncate">${s.name}</span>
                         <span class="text-[10px] px-1.5 py-0.5 rounded ${spellBadgeClass(s)} shrink-0 hidden sm:inline-block">${s.roleBadge || s.school}</span>
-                        <button type="button" class="sheet-prepare-toggle-btn ml-auto px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${isOn ? 'bg-emerald-600 text-white hover:bg-emerald-500' : 'bg-stone-800 text-stone-300 border border-stone-600/60 hover:bg-stone-700'}" data-spell-id="${s.id}">${isOn ? '✓ Prepared' : 'Prepare'}</button>
+                        ${isGranted
+                          ? `<span class="ml-auto px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-500/20 border border-amber-600/50 text-amber-800 shrink-0 whitespace-nowrap">✓ ${subclassBadge} (always prepared)</span>`
+                          : `<button type="button" class="sheet-prepare-toggle-btn ml-auto px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${isOn ? 'bg-emerald-600 text-white hover:bg-emerald-500' : 'bg-stone-800 text-stone-300 border border-stone-600/60 hover:bg-stone-700'}" data-spell-id="${s.id}">${isOn ? '✓ Prepared' : 'Prepare'}</button>`}
                       </div>
                     `;
                   }).join('')}
