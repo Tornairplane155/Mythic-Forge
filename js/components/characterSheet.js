@@ -102,7 +102,7 @@ export class CharacterSheet {
         <select id="edit-alignment" class="w-full bg-stone-900 border border-stone-700 rounded-xl p-2.5 text-sm font-semibold text-stone-200 focus:border-amber-500 outline-none">
           ${alignmentOptions.map(al => `<option value="${al}" ${al === currentAlignment ? 'selected' : ''}>${al}</option>`).join('\n          ')}
         </select>
-        <p id="edit-alignment-help" class="text-[11px] text-amber-200/80 leading-relaxed bg-stone-950/60 border border-stone-800 rounded-xl p-3 mt-2">${ALIGNMENT_INFO[currentAlignment] || 'A custom alignment chosen during creation.'}</p>
+        <p id="edit-alignment-help" class="text-xs text-saddle-900 leading-relaxed bg-stone-950/60 border border-stone-800 rounded-xl p-3 mt-2">${ALIGNMENT_INFO[currentAlignment] || 'A custom alignment chosen during creation.'}</p>
       </div>
     `;
 
