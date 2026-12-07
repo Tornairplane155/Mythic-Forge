@@ -6219,7 +6219,8 @@ export const SPELLS = {
   }
 };
 
-export const SPELL_CLASS_ORDER = [
+// Class display order (internal — used by the canonical spell sort).
+const SPELL_CLASS_ORDER = [
   'fighter', 'barbarian', 'rogue', 'cleric', 'wizard', 'paladin', 'bard',
   'ranger', 'warlock', 'sorcerer', 'druid', 'monk'
 ];
@@ -6235,7 +6236,7 @@ const classRank = (spell) => {
 
 // Canonical sort order: by class, then ascending spell level (cantrips = 0),
 // then alphabetically by name within each class/level — the canonical spellbook order.
-export const byClassLevelName = (a, b) => {
+const byClassLevelName = (a, b) => {
   const classDiff = classRank(a) - classRank(b);
   if (classDiff !== 0) return classDiff;
   if (a.level !== b.level) return a.level - b.level;
@@ -6244,7 +6245,7 @@ export const byClassLevelName = (a, b) => {
 
 // All spells + cantrips, sorted by class, then ascending level (cantrips first),
 // then alphabetically by name within each class/level — the canonical spellbook order.
-export const SORTED_SPELLS = Object.values(SPELLS).sort(byClassLevelName);
+const SORTED_SPELLS = Object.values(SPELLS).sort(byClassLevelName);
 
 // Spells for a single class, sorted by level (cantrips first) then alphabetically by name.
 export function getSpellsForClass(classId) {
@@ -6253,20 +6254,13 @@ export function getSpellsForClass(classId) {
     .sort(byClassLevelName);
 }
 
-// Spells for a single level gate (cantrips are level 0), sorted by name.
-export function getSpellsByLevelSorted(level) {
-  return Object.values(SPELLS)
-    .filter(s => s.level === level)
-    .sort((a, b) => bySpellName(a, b));
-}
-
 // Casting-type helpers: which spellcasting classes operate on Known spells
 // only, and which operate on Prepared spells. Per the 2014 PHB:
 //   - Known casters: Bard, Sorcerer, Warlock (Pact Magic), Ranger
 //   - Prepared casters: Cleric, Druid, Paladin, Wizard (spellbook)
 //   - Half/third casters (Eldritch Knight, Arcane Trickster) use known lists too.
-export const KNOWN_ONLY_CLASS_IDS = ['bard', 'sorcerer', 'warlock', 'ranger'];
-export const PREPARED_CLASS_IDS = ['cleric', 'druid', 'paladin', 'wizard'];
+const KNOWN_ONLY_CLASS_IDS = ['bard', 'sorcerer', 'warlock', 'ranger'];
+const PREPARED_CLASS_IDS = ['cleric', 'druid', 'paladin', 'wizard'];
 
 export const isKnownOnlyClass = (classId) => KNOWN_ONLY_CLASS_IDS.includes(classId);
 export const isPreparedClass = (classId) => PREPARED_CLASS_IDS.includes(classId);
@@ -6334,7 +6328,7 @@ export const setSpellPrepared = (character, spellId, prepared) => {
 // the stone scale: stone-950/900/800 are pale surfaces, stone-100..400
 // are dark ink). Badges therefore need DARK -800 text on light /15
 // tinted chips — the same readable idiom as the dice tray's CRIT chips.
-export const SPELL_ROLE_BADGE_CLASSES = {
+const SPELL_ROLE_BADGE_CLASSES = {
   damage: 'bg-red-500/15 border border-red-600/40 text-red-800 font-bold',
   healing: 'bg-emerald-500/15 border border-emerald-600/40 text-emerald-800 font-bold',
   defense: 'bg-sky-500/15 border border-sky-600/40 text-sky-800 font-bold',

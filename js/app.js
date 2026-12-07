@@ -2,7 +2,6 @@ import { getSavedCharacters, saveCharacter, deleteCharacter, duplicateCharacter,
 import { generateRandomCharacter, generateFourRandomHeroes } from './services/randomHeroGenerator.js';
 import { generateCharacterPDF } from './services/pdfExportService.js';
 import { DiceRoller } from './components/diceRoller.js';
-import { WizardCreator } from './components/wizardCreator.js';
 import { CharacterSheet } from './components/characterSheet.js';
 import { renderRulesModal, openRulesModal } from './components/rulesModal.js';
 import { openSpellDetailModal } from './components/spellDetailModal.js';
@@ -145,18 +144,6 @@ class App {
           this.currentView = 'roster';
           this.render();
         });
-    } else if (this.currentView === 'wizard') {
-      mainContainer.innerHTML = `<div id="wizard-container"></div>`;
-      new WizardCreator('wizard-container', {
-        diceRoller: this.diceRoller,
-        onFinish: (char) => {
-          this.handleNewCharacter(char);
-        },
-        onCancel: () => {
-          this.currentView = 'roster';
-          this.render();
-        }
-      }).render();
     } else if (this.currentView === 'sheet') {
       mainContainer.innerHTML = `<div id="sheet-container"></div>`;
       new CharacterSheet('sheet-container', this.activeCharacter, this.diceRoller, {

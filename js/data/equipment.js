@@ -84,13 +84,3 @@ export function findArmorKeyByName(text) {
     .sort((a, b) => b.length - a.length);
   return keys.find(k => lower.includes(k.toLowerCase())) || null;
 }
-
-export const PACKS = {
-  "Burglar's Pack": ['Backpack', '1000 ball bearings', '10 ft string', 'A bell', '5 candles', 'A crowbar', 'A hammer', '10 pitons', 'A hooded lantern and 2 flasks of oil', '5 days rations', 'Tinderbox', 'Waterskin', '50 ft hempen rope'],
-  "Diplomat's Pack": ['Chest', '2 map/scroll cases', 'Set of fine clothes', 'Bottle of ink', 'Ink pen', 'A lamp and 2 flasks of oil', '5 sheets of paper', 'Vial of perfume', 'Sealing wax', 'Soap'],
-  "Dungeoneer's Pack": ['Backpack', 'A crowbar', 'A hammer', '10 pitons', '10 torches', 'Tinderbox', '10 days of rations', 'Waterskin', '50 ft hempen rope'],
-  "Entertainer's Pack": ['Backpack', 'A bedroll', '2 costumes', '5 candles', '5 days of rations', 'Waterskin', 'Disguise kit'],
-  "Explorer's Pack": ['Backpack', 'A bedroll', 'A mess kit', 'Tinderbox', '10 torches', '10 days of rations', 'Waterskin', '50 ft hempen rope'],
-  "Priest's Pack": ['Backpack', 'A blanket', '10 candles', 'Tinderbox', 'An alms box', '2 blocks of incense', 'A censer', 'Vestments', '2 days of rations', 'Waterskin'],
-  "Scholar's Pack": ['Backpack', 'A book of lore', 'A bottle of ink', 'An ink pen', '10 sheets of parchment', 'A little bag of sand', 'A small knife']
-};
