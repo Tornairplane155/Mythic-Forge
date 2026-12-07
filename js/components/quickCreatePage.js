@@ -953,7 +953,11 @@ export function renderQuickCreatePage(containerId, onCreate, onExit) {
     renderSkillsAndStyle();
     renderRaceClassInfo();
   });
-  $('newCharLevel')?.addEventListener('change', () => renderSkillsAndStyle());
+  $('newCharLevel')?.addEventListener('change', () => {
+    renderSkillsAndStyle();
+    // Subclass unlocks depend on level (e.g. Wizard at 2, Warlock at 1).
+    renderSubraceAndPatron();
+  });
 
   // Race & Class dropdowns: toggle opens the list, clicking an option
   // sets the hidden select (so existing logic still works) and the info

@@ -36687,6 +36687,114 @@ const SUBCLASSES = {
         }
       ],
       beginnerTip: 'Gives the squishy wizard a personal forcefield that recharges whenever you cast Mage Armor or Shield.'
+    },
+    {
+      id: 'conjuration',
+      classId: 'wizard',
+      name: 'School of Conjuration',
+      tagline: 'Summon creatures and create objects from thin air.',
+      description: 'The School of Conjuration focuses on magic that transports creatures and objects, and summons things into being. Conjurers are the masters of "make it appear".',
+      featuresLevel2: [
+        {
+          name: 'Conjuration Savant',
+          description: 'The gold and time you must spend to copy a conjuration spell into your spellbook is halved.'
+        },
+        {
+          name: 'Minor Conjuration',
+          description: 'As an action, conjure a nonmagical object you can see in your hand or on the ground in an unoccupied space: no larger than 3 feet on a side, weighing at most 10 pounds, and glowing faintly. It lasts 1 hour (or until it takes or deals damage). Perfect for keys, tools, or rope on demand!'
+        }
+      ],
+      beginnerTip: 'Need a key? A ladder? A shovel? Minor Conjuration makes it appear for an hour. Fantastic creative freedom for problem-solving outside combat.'
+    },
+    {
+      id: 'divination',
+      classId: 'wizard',
+      name: 'School of Divination',
+      tagline: 'See the future and bend fate itself.',
+      description: 'The School of Divination studies magic that reveals secrets, glimpses the future, and uncovers hidden things. Diviners know what is coming before it arrives.',
+      featuresLevel2: [
+        {
+          name: 'Divination Savant',
+          description: 'The gold and time you must spend to copy a divination spell into your spellbook is halved.'
+        },
+        {
+          name: 'Portent',
+          description: 'After each long rest, roll two d20s and record them. You can replace ANY attack roll, saving throw, or ability check (yours or a creature you can see) with one of those rolls. One die per use, once each. A natural 20 stored up means a guaranteed critical hit for you — or a guaranteed failure for a boss monster!'
+        }
+      ],
+      beginnerTip: 'Portent is widely considered one of the strongest features in all of D&D: you decide the outcome of critical moments instead of the dice.'
+    },
+    {
+      id: 'enchantment',
+      classId: 'wizard',
+      name: 'School of Enchantment',
+      tagline: 'Charm and control the minds of others.',
+      description: 'The School of Enchantment weaves magic that beguiles, charms, and commands. Enchanters turn enemies into friends and friends into loyal agents.',
+      featuresLevel2: [
+        {
+          name: 'Enchantment Savant',
+          description: 'The gold and time you must spend to copy an enchantment spell into your spellbook is halved.'
+        },
+        {
+          name: 'Hypnotic Gaze',
+          description: 'As an action, lock eyes with a creature within 5 feet: it must succeed on a Wisdom save against your spell save DC or be charmed until the end of your next turn (speed 0, incapacitated). You can repeat this each turn while it lasts, but the creature is immune to it again for a day once it resists or the charm breaks.'
+        }
+      ],
+      beginnerTip: 'A powerful social and control tool: neutralize one enemy per turn while your party handles the rest. Pairs beautifully with Charm Person and Sleep.'
+    },
+    {
+      id: 'illusion',
+      classId: 'wizard',
+      name: 'School of Illusion',
+      tagline: 'Deceive the senses with masterful phantasms.',
+      description: 'The School of Illusion crafts impossible deceptions: images, sounds, and sensations so real they fool the mind itself. Illusionists win fights before they start.',
+      featuresLevel2: [
+        {
+          name: 'Illusion Savant',
+          description: 'The gold and time you must spend to copy an illusion spell into your spellbook is halved.'
+        },
+        {
+          name: 'Improved Minor Illusion',
+          description: 'You learn Minor Illusion for free (or another wizard cantrip if you already know it). When you cast Minor Illusion, you can create BOTH an image and a sound with a single casting.'
+        }
+      ],
+      beginnerTip: 'Double-effect illusions open doors: a fake voice AND a fake guard, a shadow AND footsteps. The most creative school in the game.'
+    },
+    {
+      id: 'necromancy',
+      classId: 'wizard',
+      name: 'School of Necromancy',
+      tagline: 'Drain life from foes and raise the undead.',
+      description: 'The School of Necromancy explores the cosmic forces of life, death, and undeath. Necromancers drain vitality from enemies and command minions of the grave.',
+      featuresLevel2: [
+        {
+          name: 'Necromancy Savant',
+          description: 'The gold and time you must spend to copy a necromancy spell into your spellbook is halved.'
+        },
+        {
+          name: 'Grim Harvest',
+          description: 'Once per turn, when you kill one or more creatures with a spell of 1st level or higher, you regain hit points equal to twice the spell\'s level (three times if it\'s a necromancy spell). Kills literally heal you!'
+        }
+      ],
+      beginnerTip: 'Self-healing while blasting: every kill tops you back up. Later levels raise undead servants too, if that\'s your style.'
+    },
+    {
+      id: 'transmutation',
+      classId: 'wizard',
+      name: 'School of Transmutation',
+      tagline: 'Reshape matter itself.',
+      description: 'The School of Transmutation studies magic that changes the properties of creatures and objects. Transmuters turn lead into gold, and stone into mud.',
+      featuresLevel2: [
+        {
+          name: 'Transmutation Savant',
+          description: 'The gold and time you must spend to copy a transmutation spell into your spellbook is halved.'
+        },
+        {
+          name: 'Minor Alchemy',
+          description: 'Perform a special alchemical procedure on wood, stone (not gemstone), iron, copper, or silver to transform it into another of those materials. Every 10 minutes transforms up to 1 cubic foot; it reverts after 1 hour or when you lose concentration. Turn a wooden door into iron, or a stone wall into mud!'
+        }
+      ],
+      beginnerTip: 'Turn a wooden chest into iron before a fight, or a stone wall into soft mud to tunnel through. Wonderfully flexible utility.'
     }
   ],
 
@@ -41671,7 +41779,11 @@ function renderQuickCreatePage(containerId, onCreate, onExit) {
     renderSkillsAndStyle();
     renderRaceClassInfo();
   });
-  $('newCharLevel')?.addEventListener('change', () => renderSkillsAndStyle());
+  $('newCharLevel')?.addEventListener('change', () => {
+    renderSkillsAndStyle();
+    // Subclass unlocks depend on level (e.g. Wizard at 2, Warlock at 1).
+    renderSubraceAndPatron();
+  });
 
   // Race & Class dropdowns: toggle opens the list, clicking an option
   // sets the hidden select (so existing logic still works) and the info
