@@ -628,6 +628,23 @@ function confirmSpellPick() {
       .filter(b => b.checked).map(b => b.dataset.spellId);
     char.spells.cantrips = picked(0);
     for (let lvl = 1; lvl <= 9; lvl++) char.spells['level' + lvl] = picked(lvl);
+    // Prepared casters start with their picks READY. Wizards keep the
+    // full spellbook they picked, but per the PHB only level + Int
+    // modifier spells may be prepared at once — pre-mark that many
+    // and let the Spellbook tab manage the rest.
+    if (isPreparedClass(char.classId)) {
+      char.spells.prepared = char.spells.prepared || {};
+      const allLeveled = [1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(lvl => char.spells['level' + lvl]);
+      if (char.classId === 'wizard') {
+        const charClass = CLASSES[char.classId];
+        const mods = calculateDerivedStats(char).abilityMods;
+        const mod = charClass && charClass.spellcasting ? (mods[charClass.spellcasting.ability] ?? 0) : 0;
+        const limit = Math.max(1, (char.level || 1) + mod);
+        allLeveled.slice(0, limit).forEach(id => { char.spells.prepared[id] = true; });
+      } else {
+        allLeveled.forEach(id => { char.spells.prepared[id] = true; });
+      }
+    }
   }
   const target = char;
   closeSpellPickModal();

@@ -40431,11 +40431,15 @@ function openLevelUpModal(character, onComplete, diceRollerOrOptions, targetOver
           const existing = Array.isArray(character.spells[key]) ? character.spells[key] : [];
           const additions = pickedSpells.filter(id => SPELLS[id] && SPELLS[id].level === sp);
           character.spells[key] = [...new Set([...existing, ...additions])];
-          // Newly chosen spells are known AND marked prepared for both
-          // casting types: known casters can always cast what they know,
-          // and prepared casters can unmark theirs after a long rest.
-          character.spells.prepared = character.spells.prepared || {};
-          additions.forEach(id => { character.spells.prepared[id] = true; });
+          // Newly chosen spells are known AND marked prepared, except
+          // for Wizards: their picks join the SPELLBOOK unprepared
+          // (PHB — a Wizard may only have level + Int modifier ready
+          // at once), and the sheet's Spellbook tab lets the player
+          // choose which ones are active.
+          if (charClass.id !== 'wizard') {
+            character.spells.prepared = character.spells.prepared || {};
+            additions.forEach(id => { character.spells.prepared[id] = true; });
+          }
         });
       }
       const xpTable = { 1: 0, 2: 300, 3: 900, 4: 2700, 5: 6500, 6: 14000, 7: 23000, 8: 34000, 9: 48000, 10: 64000, 11: 85000, 12: 100000, 13: 120000, 14: 140000, 15: 165000, 16: 195000, 17: 225000, 18: 265000, 19: 305000, 20: 355000 };
@@ -41044,7 +41048,7 @@ class CharacterSheet {
   }
 
   // How many leveled spells a prepared caster may have ready at once:
-  // casting modifier + level (half level, rounded down, for Paladins),
+  // casting modifier + level (half level, rounded UP, for Paladins),
   // minimum 1 — the 2014 PHB prepare formula. Returns null for
   // non-prepared casters.
   getPrepareLimit() {
@@ -41053,8 +41057,47 @@ class CharacterSheet {
     if (!charClass || !charClass.spellcasting || !isPreparedClass(char.classId)) return null;
     const derived = calculateDerivedStats(char);
     const mod = derived.abilityMods[charClass.spellcasting.ability] ?? 0;
-    const base = char.classId === 'paladin' ? Math.floor((char.level || 1) / 2) : (char.level || 1);
+    const base = char.classId === 'paladin' ? Math.ceil((char.level || 1) / 2) : (char.level || 1);
     return Math.max(1, base + mod);
+  }
+
+  // Leveled spell ids currently marked in the prepared map.
+  getPreparedLeveledIds() {
+    const char = this.character;
+    const prepared = (char.spells && char.spells.prepared) || {};
+    return Object.keys(prepared).filter(id => prepared[id] && SPELLS[id] && SPELLS[id].level > 0);
+  }
+
+  // Keep the prepared map consistent with the class model:
+  //  - Cleric / Druid / Paladin: the leveled lists ARE the prepared
+  //    set, so the map mirrors them exactly (older characters and
+  //    older flows could leave the map stale — this self-heals them).
+  //  - Wizard: the map is the prepared SUBSET of their spellbook. It
+  //    may never name a spell outside the book, and a legacy wizard
+  //    with an empty map gets their first book spells auto-prepared
+  //    (up to the limit) so the sheet stays immediately playable.
+  normalizePreparedState() {
+    const char = this.character;
+    if (!char.spells || !isPreparedClass(char.classId)) return;
+    char.spells.prepared = char.spells.prepared || {};
+    const book = new Set();
+    [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(lvl => (char.spells['level' + lvl] || []).forEach(id => book.add(id)));
+
+    if (char.classId !== 'wizard') {
+      book.forEach(id => { char.spells.prepared[id] = true; });
+      Object.keys(char.spells.prepared).forEach(id => { if (!book.has(id)) delete char.spells.prepared[id]; });
+      return;
+    }
+
+    // Wizard: prepared ⊆ spellbook.
+    Object.keys(char.spells.prepared).forEach(id => { if (!book.has(id)) delete char.spells.prepared[id]; });
+    const currentlyPrepared = this.getPreparedLeveledIds();
+    if (currentlyPrepared.length === 0 && book.size > 0) {
+      const limit = this.getPrepareLimit() || 1;
+      const orderedBook = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+        .flatMap(lvl => (char.spells['level' + lvl] || []).filter(id => SPELLS[id] && SPELLS[id].level === lvl));
+      orderedBook.slice(0, limit).forEach(id => { char.spells.prepared[id] = true; });
+    }
   }
 
   // Switch flow: the prepare limit is full and the player wants a new
@@ -41066,12 +41109,19 @@ class CharacterSheet {
     const charClass = CLASSES[char.classId];
     const newSpell = SPELLS[newSpellId];
     if (!char || !newSpell || !char.spells) return false;
-    const prepared = [];
-    [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(lvl => {
-      (char.spells['level' + lvl] || []).forEach(id => {
-        if (SPELLS[id]) prepared.push(id);
-      });
-    });
+    // Wizards swap from their prepared subset (the map); other prepared
+    // casters swap from their leveled lists, which ARE their set.
+    const prepared = char.classId === 'wizard'
+      ? this.getPreparedLeveledIds()
+      : (() => {
+          const ids = [];
+          [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(lvl => {
+            (char.spells['level' + lvl] || []).forEach(id => {
+              if (SPELLS[id]) ids.push(id);
+            });
+          });
+          return ids;
+        })();
     if (prepared.length === 0) return false;
 
     let host = document.getElementById('prepared-swap-modal-root');
@@ -41129,17 +41179,22 @@ class CharacterSheet {
       btn.addEventListener('click', () => {
         const dropId = btn.getAttribute('data-swap-id');
         const dropSpell = SPELLS[dropId];
-        if (dropSpell) {
-          const dropKey = 'level' + dropSpell.level;
-          char.spells[dropKey] = (char.spells[dropKey] || []).filter(id => id !== dropId);
-          char.spells.prepared = char.spells.prepared || {};
-          delete char.spells.prepared[dropId];
-        }
-        const addKey = 'level' + newSpell.level;
-        const list = Array.isArray(char.spells[addKey]) ? char.spells[addKey] : [];
-        char.spells[addKey] = [...list, newSpellId];
         char.spells.prepared = char.spells.prepared || {};
-        char.spells.prepared[newSpellId] = true;
+        if (char.classId === 'wizard') {
+          // The spellbook stays intact — only the prepared subset flips.
+          if (dropSpell) delete char.spells.prepared[dropId];
+          char.spells.prepared[newSpellId] = true;
+        } else {
+          if (dropSpell) {
+            const dropKey = 'level' + dropSpell.level;
+            char.spells[dropKey] = (char.spells[dropKey] || []).filter(id => id !== dropId);
+            delete char.spells.prepared[dropId];
+          }
+          const addKey = 'level' + newSpell.level;
+          const list = Array.isArray(char.spells[addKey]) ? char.spells[addKey] : [];
+          char.spells[addKey] = [...list, newSpellId];
+          char.spells.prepared[newSpellId] = true;
+        }
         close();
         this.save();
         this.render();
@@ -41611,19 +41666,35 @@ class CharacterSheet {
     // note instead — their choices can't be changed once picked.
     const isPreparedCaster = isPreparedClass(char.classId);
     const isKnownCaster = isKnownOnlyClass(char.classId);
+    const isWizard = char.classId === 'wizard';
     const prepareLimit = this.getPrepareLimit();
+    this.normalizePreparedState();
+    // Wizards: the prepared MAP is what they can cast; the leveled
+    // lists are their spellbook. Other prepared casters: the leveled
+    // lists themselves are the castable set.
     let preparedCount = 0;
-    [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(lvl => {
-      const arr = char.spells && char.spells['level' + lvl];
-      if (Array.isArray(arr)) preparedCount += arr.length;
-    });
+    if (isWizard) {
+      preparedCount = this.getPreparedLeveledIds().length;
+    } else {
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(lvl => {
+        const arr = char.spells && char.spells['level' + lvl];
+        if (Array.isArray(arr)) preparedCount += arr.length;
+      });
+    }
     const slotsNow = (charClass.spellcasting && charClass.spellcasting.spellSlots && charClass.spellcasting.spellSlots[char.level]) || {};
     const maxSpellLevel = Math.max(0, ...Object.keys(slotsNow).map(Number).filter(n => n > 0 && (slotsNow[n] || 0) > 0));
     const bookByLevel = (isPreparedCaster && maxSpellLevel > 0)
-      ? [1, 2, 3, 4, 5, 6, 7, 8, 9]
-          .filter(lvl => lvl <= maxSpellLevel)
-          .map(lvl => ({ lvl, spells: getSpellsForClass(char.classId).filter(s => s.level === lvl) }))
-          .filter(g => g.spells.length > 0)
+      ? (isWizard
+          // A wizard's "book" is what they've LEARNED (their levelN
+          // lists), not the entire class list — they can only prepare
+          // spells from their own spellbook.
+          ? [1, 2, 3, 4, 5, 6, 7, 8, 9]
+              .filter(lvl => lvl <= maxSpellLevel && (char.spells['level' + lvl] || []).some(id => SPELLS[id]))
+              .map(lvl => ({ lvl, spells: (char.spells['level' + lvl] || []).map(id => SPELLS[id]).filter(Boolean).sort(bySpellName) }))
+          : [1, 2, 3, 4, 5, 6, 7, 8, 9]
+              .filter(lvl => lvl <= maxSpellLevel)
+              .map(lvl => ({ lvl, spells: getSpellsForClass(char.classId).filter(s => s.level === lvl) }))
+        ).filter(g => g.spells.length > 0)
       : [];
 
     const renderCard = (s) => `
@@ -41681,9 +41752,11 @@ class CharacterSheet {
             <div>
               <h4 class="font-bold text-sm text-stone-100 flex items-center gap-2">
                 <i data-lucide="book-open-check" class="w-4 h-4 text-amber-400"></i>
-                ${charClass.name} Spell Book — tap to prepare
+                ${isWizard ? `${charClass.name} Spellbook — tap to prepare` : `${charClass.name} Spell Book — tap to prepare`}
               </h4>
-              <p class="text-xs text-stone-400 mt-0.5">Prepared casters re-choose their spells after a long rest — tap Prepare to add, or tap it when full to switch a spell out. Click a row to read the full spell.</p>
+              <p class="text-xs text-stone-400 mt-0.5">${isWizard
+                ? `Your spellbook holds every spell you've learned — you can only have <strong>${prepareLimit}</strong> prepared at once (Wizard level + Int modifier). Tap Prepare to ready a spell; tap it again to swap it out after a long rest.`
+                : `Prepared casters re-choose their spells after a long rest — tap Prepare to add, or tap it when full to switch a spell out. Click a row to read the full spell.`}</p>
             </div>
             <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${prepareLimit && preparedCount > prepareLimit ? 'bg-red-500/15 border border-red-600/40 text-red-800' : 'bg-amber-500/20 border border-amber-600/40 text-amber-800'}">Prepared: ${preparedCount}${prepareLimit ? ' / ' + prepareLimit : ''}</span>
           </summary>
@@ -41693,7 +41766,9 @@ class CharacterSheet {
                 <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold mb-1.5">${g.lvl === 1 ? '1st' : g.lvl === 2 ? '2nd' : g.lvl === 3 ? '3rd' : g.lvl + 'th'}-Level Spells</div>
                 <div class="space-y-1.5">
                   ${g.spells.map(s => {
-                    const isOn = ((char.spells && char.spells['level' + g.lvl]) || []).includes(s.id);
+                    const isOn = isWizard
+                      ? !!(char.spells.prepared && char.spells.prepared[s.id])
+                      : ((char.spells && char.spells['level' + g.lvl]) || []).includes(s.id);
                     return `
                       <div class="p-2.5 rounded-lg border flex items-center gap-2 cursor-pointer transition spell-card ${isOn ? 'border-emerald-600/50 bg-emerald-500/10' : 'border-stone-800 bg-stone-950 hover:border-stone-700'}" data-spell-id="${s.id}" title="Click to read the full spell explanation">
                         <span class="font-bold text-xs text-stone-100 truncate">${s.name}</span>
@@ -41728,7 +41803,9 @@ class CharacterSheet {
 
         <!-- Leveled Spells (1st through 9th Level) -->
         ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(lvl => {
-          const ids = (char.spells && char.spells['level' + lvl]) || [];
+          const ids = isWizard
+            ? this.getPreparedLeveledIds().filter(id => (SPELLS[id] ? SPELLS[id].level : 0) === lvl)
+            : (char.spells && char.spells['level' + lvl]) || [];
           const cards = ids.map(id => SPELLS[id]).filter(Boolean).sort(bySpellName);
           if (cards.length === 0) return '';
           const ordinal = lvl === 1 ? '1st' : lvl === 2 ? '2nd' : lvl === 3 ? '3rd' : `${lvl}th`;
@@ -42116,6 +42193,28 @@ class CharacterSheet {
         const char = this.character;
         if (!char.spells) char.spells = { cantrips: [], expendedSlots: {} };
         char.spells.prepared = char.spells.prepared || {};
+
+        if (char.classId === 'wizard') {
+          // Wizards: the spellbook (leveled lists) never changes here —
+          // only the prepared subset flips.
+          if (char.spells.prepared[spellId]) {
+            delete char.spells.prepared[spellId];
+          } else {
+            const limit = this.getPrepareLimit();
+            const current = this.getPreparedLeveledIds().length;
+            if (limit && current >= limit) {
+              if (!this.openPreparedSwapModal(spellId)) {
+                window.dndApp.ask({ title: 'Prepared Spells', message: `Your Wizard can only have ${limit} spell${limit === 1 ? '' : 's'} prepared at once (Wizard level + Int modifier). Unmark one first — the limit grows as you level!`, confirmText: 'OK' });
+              }
+              return;
+            }
+            char.spells.prepared[spellId] = true;
+          }
+          this.save();
+          this.render();
+          return;
+        }
+
         const key = 'level' + spell.level;
         const list = Array.isArray(char.spells[key]) ? char.spells[key] : [];
         if (list.includes(spellId)) {
@@ -43088,6 +43187,23 @@ function confirmSpellPick() {
       .filter(b => b.checked).map(b => b.dataset.spellId);
     char.spells.cantrips = picked(0);
     for (let lvl = 1; lvl <= 9; lvl++) char.spells['level' + lvl] = picked(lvl);
+    // Prepared casters start with their picks READY. Wizards keep the
+    // full spellbook they picked, but per the PHB only level + Int
+    // modifier spells may be prepared at once — pre-mark that many
+    // and let the Spellbook tab manage the rest.
+    if (isPreparedClass(char.classId)) {
+      char.spells.prepared = char.spells.prepared || {};
+      const allLeveled = [1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(lvl => char.spells['level' + lvl]);
+      if (char.classId === 'wizard') {
+        const charClass = CLASSES[char.classId];
+        const mods = calculateDerivedStats(char).abilityMods;
+        const mod = charClass && charClass.spellcasting ? (mods[charClass.spellcasting.ability] ?? 0) : 0;
+        const limit = Math.max(1, (char.level || 1) + mod);
+        allLeveled.slice(0, limit).forEach(id => { char.spells.prepared[id] = true; });
+      } else {
+        allLeveled.forEach(id => { char.spells.prepared[id] = true; });
+      }
+    }
   }
   const target = char;
   closeSpellPickModal();
