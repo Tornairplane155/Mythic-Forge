@@ -149,14 +149,20 @@ function currentSelections() {
 }
 
 // Lock the remaining skill checkboxes once the class limit is hit,
-// so you simply can't pick more — no alert popups.
+// so you simply can't pick more — no alert popups. Skills granted by
+// the background are shown pre-checked and DON'T count toward the
+// class limit (they're free from the background, not a class pick).
 function updateSkillLocks() {
-  const { classId } = currentSelections();
+  const { classId, backgroundId } = currentSelections();
   const need = CLASSES[classId]?.skillChoices?.count || 0;
+  const bg = BACKGROUNDS[backgroundId];
+  const bgSkills = (bg && bg.skillProficiencies) || [];
   const boxes = [...document.querySelectorAll('.qc-skill-checkbox')];
-  const picked = boxes.filter(b => b.checked).length;
+  const picked = boxes.filter(b => b.checked && !b.disabled).length;
   const full = need > 0 && picked >= need;
   boxes.forEach(box => {
+    const isFromBg = box.dataset.fromBg === 'true';
+    if (isFromBg) return; // background skills are always locked + checked
     box.disabled = full && !box.checked;
     const label = box.closest('label');
     if (label) {
@@ -171,8 +177,10 @@ function renderSkillsAndStyle() {
   const skillsEl = document.getElementById('qc-skills');
   const styleEl = document.getElementById('qc-fighting');
   if (!skillsEl || !styleEl) return;
-  const { classId, level } = currentSelections();
+  const { classId, level, backgroundId } = currentSelections();
   const charClass = CLASSES[classId];
+  const bg = BACKGROUNDS[backgroundId];
+  const bgSkills = (bg && bg.skillProficiencies) || [];
 
   if (charClass && charClass.skillChoices) {
     const need = charClass.skillChoices.count || 0;
@@ -181,14 +189,17 @@ function renderSkillsAndStyle() {
     const isBardFreePick = (charClass.skillChoices.options || []).includes('Any 3 skills of your choice');
     const skillOptions = isBardFreePick ? SKILL_LIST.map(s => s.name) : (charClass.skillChoices.options || []);
     skillsEl.innerHTML = `
-      <p class="text-[11px] text-stone-400 mb-2">Pick exactly <strong>${need}</strong> class skill${need === 1 ? '' : 's'} as a ${charClass.name}${isBardFreePick ? ' — Bards can pick any skills' : ''}.</p>
+      <p class="text-[11px] text-stone-400 mb-2">Pick exactly <strong>${need}</strong> class skill${need === 1 ? '' : 's'} as a ${charClass.name}${isBardFreePick ? ' — Bards can pick any skills' : ''}.${bgSkills.length ? ' Skills your background already grants are pre-checked and <strong>free</strong>.' : ''}</p>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        ${skillOptions.map(skill => `
-          <label class="flex items-center gap-2 p-2 rounded-lg border border-stone-700 bg-stone-950 cursor-pointer text-xs font-semibold text-saddle-900">
-            <input type="checkbox" class="qc-skill-checkbox text-crimson-600" value="${skill}">
-            ${skill}
-          </label>
-        `).join('')}
+        ${skillOptions.map(skill => {
+          const fromBg = bgSkills.includes(skill);
+          return `
+            <label class="flex items-center gap-2 p-2 rounded-lg border ${fromBg ? 'border-emerald-600/50 bg-emerald-500/5' : 'border-stone-700 bg-stone-950'} cursor-pointer text-xs font-semibold text-saddle-900 ${fromBg ? '' : ''}" ${fromBg ? 'title="Granted by your background — already proficient"' : ''}>
+              <input type="checkbox" class="qc-skill-checkbox text-crimson-600" value="${skill}" ${fromBg ? 'checked disabled data-from-bg="true"' : ''}>
+              ${skill}${fromBg ? ' <span class="text-[9px] text-emerald-700 font-bold shrink-0">● BG</span>' : ''}
+            </label>
+          `;
+        }).join('')}
       </div>
     `;
   } else {
@@ -921,6 +932,7 @@ export function renderQuickCreatePage(containerId, onCreate, onExit) {
     renderRaceClassInfo();
   });
   $('newCharBackground')?.addEventListener('change', () => {
+    renderSkillsAndStyle();
     renderRaceClassInfo();
   });
   $('newCharLevel')?.addEventListener('change', () => renderSkillsAndStyle());
@@ -986,7 +998,9 @@ export function renderQuickCreatePage(containerId, onCreate, onExit) {
     if (!e.target.classList || !e.target.classList.contains('qc-skill-checkbox')) return;
     const { classId } = currentSelections();
     const need = CLASSES[classId]?.skillChoices?.count || 0;
-    const picked = [...document.querySelectorAll('.qc-skill-checkbox')].filter(b => b.checked).length;
+    // Background-granted skills are free and don't count toward the
+    // class limit.
+    const picked = [...document.querySelectorAll('.qc-skill-checkbox')].filter(b => b.checked && b.dataset.fromBg !== 'true').length;
     if (e.target.checked && need > 0 && picked > need) e.target.checked = false;
     updateSkillLocks();
   });
