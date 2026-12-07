@@ -285,7 +285,7 @@ class App {
             </div>
 
             <!-- Import / Export Actions -->
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap justify-end">
               <label class="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-stone-300 text-xs font-semibold cursor-pointer transition flex items-center gap-1.5">
                 <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import JSON
                 <input type="file" id="import-json-input" accept=".json" class="hidden">

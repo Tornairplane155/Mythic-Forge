@@ -359,13 +359,17 @@ export function openLevelUpModal(character, onComplete, diceRollerOrOptions, tar
                       <div class="space-y-1.5">
                         ${candidates.map(s => `
                           <label class="block p-2.5 rounded-xl border cursor-pointer transition ${pickedSpells.includes(s.id) ? 'border-amber-500 bg-amber-950/30' : 'border-stone-800 bg-stone-900 hover:border-stone-700'}">
-                            <div class="flex items-center gap-2">
-                              <input type="checkbox" class="levelup-spell-check" data-spell-id="${s.id}" ${pickedSpells.includes(s.id) ? 'checked' : ''} class="text-amber-500 focus:ring-amber-400">
-                              <span class="font-bold text-stone-100 text-sm">${s.name}</span>
-                              <span class="text-xs text-amber-400 font-medium">${s.school} · ${s.damage || 'Utility'}</span>
-                              <button type="button" class="levelup-spell-book-btn p-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-stone-100 transition" data-spell-id="${s.id}" title="Read the book explanation">
-                                <i data-lucide="book-open" class="w-4 h-4"></i>
-                              </button>
+                            <div class="flex items-start gap-2">
+                              <input type="checkbox" class="levelup-spell-check mt-0.5 text-amber-500 focus:ring-amber-400" data-spell-id="${s.id}" ${pickedSpells.includes(s.id) ? 'checked' : ''}>
+                              <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-2">
+                                  <span class="font-bold text-stone-100 text-sm truncate">${s.name}</span>
+                                  <button type="button" class="levelup-spell-book-btn p-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-stone-100 transition shrink-0" data-spell-id="${s.id}" title="Read the book explanation">
+                                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                                  </button>
+                                </div>
+                                <div class="text-xs text-amber-400 font-medium mt-0.5 truncate">${s.school} · ${s.damage || 'Utility'}</div>
+                              </div>
                             </div>
                             <p class="text-xs text-stone-300 mt-1.5 leading-relaxed">${s.beginnerAdvice || s.description}</p>
                           </label>

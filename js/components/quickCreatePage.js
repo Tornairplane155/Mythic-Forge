@@ -10,7 +10,7 @@ import { RACES } from '../data/races.js';
 import { CLASSES } from '../data/classes.js';
 import { BACKGROUNDS } from '../data/backgrounds.js';
 import { SUBCLASSES } from '../data/subclasses.js';
-import { STARTER_SPELL_RECOMMENDATIONS, getSpellBookForClass, bySpellName, isKnownOnlyClass, isPreparedClass } from '../data/spells.js';
+import { getSpellBookForClass, bySpellName, isKnownOnlyClass, isPreparedClass } from '../data/spells.js';
 import { WEAPONS, findArmorKeyByName } from '../data/equipment.js';
 import { calculateDerivedStats, SKILL_LIST } from '../services/characterModel.js';
 import { generateWittyHeroName } from '../services/heroNameGenerator.js';
@@ -563,15 +563,19 @@ function spellPickHtml(char) {
   // to the player.
   const spellRow = (s) => `
     <label class="block p-2.5 rounded-lg bg-stone-900 border border-stone-800 cursor-pointer transition hover:border-stone-700">
-      <div class="flex items-center gap-2">
-        <input type="checkbox" class="qc-spell-check" data-spell-id="${s.id}" data-spell-level="${s.level}">
-        <span class="text-sm text-stone-100 font-semibold">${s.name}</span>
-        <span class="text-[10px] uppercase tracking-wider text-stone-500 shrink-0">${s.school} · ${s.damage || 'Utility'}</span>
-        <button type="button" class="qc-spell-book-btn ml-auto p-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-stone-100 transition shrink-0" data-spell-id="${s.id}" title="Read the full spell explanation">
-          <i data-lucide="book-open" class="w-4 h-4"></i>
-        </button>
+      <div class="flex items-start gap-2">
+        <input type="checkbox" class="qc-spell-check mt-0.5" data-spell-id="${s.id}" data-spell-level="${s.level}">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <span class="text-sm text-stone-100 font-semibold truncate">${s.name}</span>
+            <button type="button" class="qc-spell-book-btn p-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-stone-100 transition shrink-0" data-spell-id="${s.id}" title="Read the full spell explanation">
+              <i data-lucide="book-open" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="text-[10px] uppercase tracking-wider text-stone-500 mt-0.5 truncate">${s.school} · ${s.damage || 'Utility'}</div>
+        </div>
       </div>
-      <p class="text-[11px] text-stone-400 mt-1 leading-relaxed pl-6">${s.beginnerAdvice || s.description}</p>
+      <p class="text-[11px] text-stone-400 mt-1 leading-relaxed">${s.beginnerAdvice || s.description}</p>
     </label>
   `;
 
@@ -609,38 +613,102 @@ function spellPickHtml(char) {
 
 function openSpellPickModal(char) {
   spellPickCharacter = char;
-  const content = document.getElementById('qc-spell-content');
-  if (content) content.innerHTML = spellPickHtml(char);
-  const subtitle = document.getElementById('qc-spell-pick-subtitle');
-  if (subtitle) subtitle.textContent = `Level ${Math.max(1, parseInt(char.level, 10) || 1)} — pick your spells before your adventure begins`;
-  const backdrop = document.getElementById('spell-pick-popup-backdrop');
-  // Move to <body> so it escapes #app-main's stacking context (z-index: 1)
-  // and layers above the sticky site header (z-30).
-  if (backdrop && backdrop.parentElement !== document.body) {
-    document.body.appendChild(backdrop);
-  }
-  document.getElementById('spell-pick-popup-backdrop')?.classList.remove('hidden');
+  // The popup is built fresh for THIS character and destroyed on close.
+  // No element is ever reused, so a previous character's picks, counters,
+  // or content can never bleed into the next one.
+  document.querySelectorAll('#spell-pick-popup-backdrop').forEach(el => el.remove());
+
+  const level = Math.max(1, parseInt(char.level, 10) || 1);
+  const backdrop = document.createElement('div');
+  backdrop.id = 'spell-pick-popup-backdrop';
+  backdrop.className = 'fixed inset-0 z-[60] backdrop-blur-sm flex items-center justify-center p-4';
+  backdrop.style.background = 'rgba(43,26,12,0.65)';
+  backdrop.innerHTML = `
+    <div class="leather-panel rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="leather-header px-6 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="text-xl font-bold font-medieval on-parchment-crimson">✨ Choose Your Spells</h3>
+          <p class="text-[11px] font-bold uppercase tracking-widest on-parchment-muted" id="qc-spell-pick-subtitle">Level ${level} — pick your spells before your adventure begins</p>
+        </div>
+        <button type="button" id="spell-pick-close-btn" class="p-1.5 rounded-lg on-parchment transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="qc-spell-content" class="p-6 overflow-y-auto"></div>
+      <div class="leather-header px-6 py-4 flex items-center justify-between gap-2">
+        <button type="button" id="spell-pick-back-btn" class="px-4 py-2 rounded-xl bg-white on-parchment text-sm font-bold transition" style="border:1.5px solid rgba(92,58,33,0.45)">← Back</button>
+        <button type="button" id="spell-pick-confirm-btn" class="px-5 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white text-sm font-black transition">⚔️ Create Adventurer</button>
+      </div>
+    </div>
+  `;
+  // Directly on <body> so it escapes #app-main's stacking context and
+  // layers above the sticky site header.
+  document.body.appendChild(backdrop);
+  backdrop.querySelector('#qc-spell-content').innerHTML = spellPickHtml(char);
   if (window.lucide) window.lucide.createIcons();
+
+  // Wiring lives here so every fresh popup gets exactly one set of
+  // handlers — nothing stacked, nothing stale.
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeSpellPickModal(); });
+  backdrop.querySelector('#spell-pick-close-btn')?.addEventListener('click', closeSpellPickModal);
+  backdrop.querySelector('#spell-pick-back-btn')?.addEventListener('click', closeSpellPickModal);
+  backdrop.querySelector('#spell-pick-confirm-btn')?.addEventListener('click', confirmSpellPick);
+  backdrop.querySelector('#qc-spell-content')?.addEventListener('change', (e) => {
+    const t = e.target;
+    if (!t.classList || !t.classList.contains('qc-spell-check')) return;
+    const lvl = parseInt(t.dataset.spellLevel, 10) || 0;
+    const maxes = getQuickCreateSpellMaxes(char);
+    // Cantrips have their own budget; every leveled spell shares one.
+    const sameBucket = (b) => lvl === 0
+      ? (parseInt(b.dataset.spellLevel, 10) || 0) === 0
+      : (parseInt(b.dataset.spellLevel, 10) || 0) > 0;
+    const bucketBoxes = [...backdrop.querySelectorAll('.qc-spell-check')].filter(sameBucket);
+    const max = lvl === 0 ? maxes.maxCantrips : maxes.maxSpells;
+    if (bucketBoxes.filter(b => b.checked).length > max) t.checked = false;
+    // Live "picks left" counters, updated on every check/uncheck.
+    const cChecked = [...backdrop.querySelectorAll('.qc-spell-check')].filter(b => b.checked && (parseInt(b.dataset.spellLevel, 10) || 0) === 0).length;
+    const sChecked = [...backdrop.querySelectorAll('.qc-spell-check')].filter(b => b.checked && (parseInt(b.dataset.spellLevel, 10) || 0) > 0).length;
+    const cLeft = backdrop.querySelector('#qc-cantrips-left');
+    const sLeft = backdrop.querySelector('#qc-spells-left');
+    if (cLeft) cLeft.textContent = `${Math.max(0, maxes.maxCantrips - cChecked)} left`;
+    if (sLeft) sLeft.textContent = `${Math.max(0, maxes.maxSpells - sChecked)} left`;
+  });
+  backdrop.querySelector('#qc-spell-content')?.addEventListener('click', (e) => {
+    const bookBtn = e.target.closest('.qc-spell-book-btn');
+    if (!bookBtn) return;
+    openSpellDetailModal(bookBtn.getAttribute('data-spell-id'));
+  });
 }
 
 function closeSpellPickModal() {
-  document.getElementById('spell-pick-popup-backdrop')?.classList.add('hidden');
+  // Destroy, don't hide — the next character always builds a pristine
+  // popup of its own.
+  document.querySelectorAll('#spell-pick-popup-backdrop').forEach(el => el.remove());
   spellPickCharacter = null;
 }
 
 function confirmSpellPick() {
   const char = spellPickCharacter;
   if (char) {
+    // Casters pick EVERYTHING before moving on: both buckets must be
+    // filled to their budgets — no half-finished spell lists.
+    const maxes = getQuickCreateSpellMaxes(char);
+    const cantripBoxesExist = !!document.querySelector('.qc-spell-check[data-spell-level="0"]');
+    const leveledBoxesExist = !!document.querySelector('.qc-spell-check:not([data-spell-level="0"])');
+    const pickedCantrips = [...document.querySelectorAll('.qc-spell-check[data-spell-level="0"]')].filter(b => b.checked).length;
+    const pickedLeveled = [...document.querySelectorAll('.qc-spell-check')].filter(b => b.checked && (parseInt(b.dataset.spellLevel, 10) || 0) > 0).length;
+    const cantripsMissing = cantripBoxesExist ? Math.max(0, maxes.maxCantrips - pickedCantrips) : 0;
+    const spellsMissing = leveledBoxesExist ? Math.max(0, maxes.maxSpells - pickedLeveled) : 0;
+    if (cantripsMissing > 0 || spellsMissing > 0) {
+      const parts = [];
+      if (cantripsMissing > 0) parts.push(`${cantripsMissing} cantrip${cantripsMissing === 1 ? '' : 's'}`);
+      if (spellsMissing > 0) parts.push(`${spellsMissing} spell${spellsMissing === 1 ? '' : 's'}`);
+      window.dndApp.ask({ title: 'Choose Your Spells', message: `Fill every slot before your adventure begins! Still to pick: <strong>${parts.join(' and ')}</strong> — the live counters at the top show what's left.`, confirmText: 'OK' });
+      return;
+    }
     // Collect every level's checked boxes into the matching bucket.
     const picked = (lvl) => [...document.querySelectorAll(`.qc-spell-check[data-spell-level="${lvl}"]`)]
       .filter(b => b.checked).map(b => b.dataset.spellId);
-    // Nothing picked yet? The player started from a clean page — make
-    // sure a caster never gets created spell-less by accident.
-    const totalPicked = [...document.querySelectorAll('.qc-spell-check')].filter(b => b.checked).length;
-    if (totalPicked === 0) {
-      window.dndApp.ask({ title: 'Choose Your Spells', message: 'Nothing is selected yet! Check at least one cantrip or spell before creating your hero.', confirmText: 'OK' });
-      return;
-    }
     char.spells.cantrips = picked(0);
     for (let lvl = 1; lvl <= 9; lvl++) char.spells['level' + lvl] = picked(lvl);
     // Prepared casters start with their picks READY. Wizards keep the
@@ -822,26 +890,6 @@ export function renderQuickCreatePage(containerId, onCreate, onExit) {
               <div class="leather-header px-6 py-4 flex items-center justify-between gap-2">
                 <button type="button" id="features-popup-back-btn" class="px-4 py-2 rounded-xl bg-white on-parchment text-sm font-bold transition" style="border:1.5px solid rgba(92,58,33,0.45)">← Back</button>
                 <button type="submit" class="px-5 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white text-sm font-black transition">⚔️ Create Adventurer</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Spell Selection popup — after character creation, before the character sheet -->
-          <div id="spell-pick-popup-backdrop" class="fixed inset-0 z-[60] backdrop-blur-sm flex items-center justify-center p-4 hidden" style="background:rgba(43,26,12,0.65)">
-            <div class="leather-panel rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-              <div class="leather-header px-6 py-4 flex items-center justify-between">
-                <div>
-                  <h3 class="text-xl font-bold font-medieval on-parchment-crimson">✨ Choose Your Spells</h3>
-                  <p class="text-[11px] font-bold uppercase tracking-widest on-parchment-muted" id="qc-spell-pick-subtitle">Level 1 — pick your spells before your adventure begins</p>
-                </div>
-                <button type="button" id="spell-pick-close-btn" class="p-1.5 rounded-lg on-parchment transition">
-                  <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-              </div>
-              <div id="qc-spell-content" class="p-6 overflow-y-auto"></div>
-              <div class="leather-header px-6 py-4 flex items-center justify-between gap-2">
-                <button type="button" id="spell-pick-back-btn" class="px-4 py-2 rounded-xl bg-white on-parchment text-sm font-bold transition" style="border:1.5px solid rgba(92,58,33,0.45)">← Back</button>
-                <button type="button" id="spell-pick-confirm-btn" class="px-5 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white text-sm font-black transition">⚔️ Create Adventurer</button>
               </div>
             </div>
           </div>
@@ -1030,39 +1078,8 @@ export function renderQuickCreatePage(containerId, onCreate, onExit) {
   $('features-popup-close-btn')?.addEventListener('click', closeFeaturesPopup);
   $('features-popup-back-btn')?.addEventListener('click', closeFeaturesPopup);
   $('features-popup-backdrop')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeFeaturesPopup(); });
-  document.getElementById('spell-pick-popup-backdrop')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeSpellPickModal(); });
-  document.getElementById('spell-pick-close-btn')?.addEventListener('click', closeSpellPickModal);
-  document.getElementById('spell-pick-back-btn')?.addEventListener('click', closeSpellPickModal);
-  document.getElementById('spell-pick-confirm-btn')?.addEventListener('click', confirmSpellPick);
-  document.getElementById('qc-spell-content')?.addEventListener('change', (e) => {
-    const t = e.target;
-    if (!t.classList || !t.classList.contains('qc-spell-check')) return;
-    const level = parseInt(t.dataset.spellLevel, 10) || 0;
-    const char = spellPickCharacter;
-    const maxes = char ? getQuickCreateSpellMaxes(char) : { maxCantrips: 0, maxSpells: 0 };
-    // Cantrips have their own budget; every leveled spell shares one.
-    const sameBucket = (b) => level === 0
-      ? (parseInt(b.dataset.spellLevel, 10) || 0) === 0
-      : (parseInt(b.dataset.spellLevel, 10) || 0) > 0;
-    const bucketBoxes = [...document.querySelectorAll('.qc-spell-check')].filter(sameBucket);
-    const max = level === 0 ? maxes.maxCantrips : maxes.maxSpells;
-    if (bucketBoxes.filter(b => b.checked).length > max) t.checked = false;
-    // Live "picks left" counters, updated on every check/uncheck.
-    const cChecked = [...document.querySelectorAll('.qc-spell-check')].filter(b => b.checked && (parseInt(b.dataset.spellLevel, 10) || 0) === 0).length;
-    const sChecked = [...document.querySelectorAll('.qc-spell-check')].filter(b => b.checked && (parseInt(b.dataset.spellLevel, 10) || 0) > 0).length;
-    const cLeft = document.getElementById('qc-cantrips-left');
-    const sLeft = document.getElementById('qc-spells-left');
-    if (cLeft) cLeft.textContent = `${Math.max(0, maxes.maxCantrips - cChecked)} left`;
-    if (sLeft) sLeft.textContent = `${Math.max(0, maxes.maxSpells - sChecked)} left`;
-  });
-  // Delegated so it survives #qc-spell-content innerHTML re-renders
-  // whenever the spell picker popup is reopened.
-  document.getElementById('qc-spell-content')?.addEventListener('click', (e) => {
-    const bookBtn = e.target.closest('.qc-spell-book-btn');
-    if (!bookBtn) return;
-    const spellId = bookBtn.getAttribute('data-spell-id');
-    openSpellDetailModal(spellId);
-  });
+  // (The spell-picker popup builds and wires itself in
+  // openSpellPickModal — one disposable instance per character.)
 
   // Background full-description buttons — delegated on the info box
   // container so it survives renderRaceClassInfo re-rendering the
@@ -1143,10 +1160,19 @@ export function renderQuickCreatePage(containerId, onCreate, onExit) {
       deathSaves: { successes: 0, failures: 0 },
       isDead: false,
       availableHitDice: initialLevel,
+      // A brand-new hero starts with a completely blank spell slate —
+      // the spell picker is the ONLY source of their starting spells.
       spells: {
-        cantrips: classId && STARTER_SPELL_RECOMMENDATIONS[classId] ? [...STARTER_SPELL_RECOMMENDATIONS[classId].cantrips] : [],
-        level1: classId && STARTER_SPELL_RECOMMENDATIONS[classId] ? [...STARTER_SPELL_RECOMMENDATIONS[classId].level1] : [],
+        cantrips: [],
+        level1: [],
         level2: [],
+        level3: [],
+        level4: [],
+        level5: [],
+        level6: [],
+        level7: [],
+        level8: [],
+        level9: [],
         prepared: {},
         expendedSlots: { 1: 0, 2: 0 }
       },
