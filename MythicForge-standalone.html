@@ -40009,34 +40009,49 @@ class CharacterSheet {
       }
       const charClass = CLASSES[this.character.classId] || { name: this.character.customClassName || 'Adventurer', hitDie: 8 };
       const availableDice = this.character.availableHitDice !== undefined ? this.character.availableHitDice : this.character.level;
-      if (availableDice <= 0) {
-        await window.dndApp.ask({ title: 'Short Rest', message: 'No Hit Dice remaining! Take a Long Rest to recover your Hit Dice.', confirmText: 'OK' });
-        return;
-      }
-      const wantsHitDie = await window.dndApp.ask({
-        title: 'Short Rest',
-        message: `Use a Hit Die (1d${charClass.hitDie} + CON mod) to heal during this Short Rest?`,
-        confirmText: 'Use Hit Die',
-        cancelText: 'Skip'
-      });
-      if (!wantsHitDie) return;
 
-      const roll = Math.floor(Math.random() * charClass.hitDie) + 1;
-      const healAmount = Math.max(1, roll + derived.abilityMods.con);
-      this.character.availableHitDice = availableDice - 1;
-      this.character.currentHp = Math.min(derived.maxHp, this.character.currentHp + healAmount);
-
-      // Warlocks recover pact magic slots on short rest
+      // Warlocks recover ALL Pact Magic slots on a short rest (PHB:
+      // "you regain all expended pact magic spell slots when you finish
+      // a short or long rest") — regardless of whether a Hit Die was
+      // spent. This happens FIRST so it applies even if the player
+      // skips the Hit Die below.
+      let pactRestored = false;
       if (this.character.classId === 'warlock') {
-        this.character.spells = this.character.spells || {};
-        this.character.spells.expendedSlots = this.character.spells.expendedSlots || {};
-        this.character.spells.expendedSlots['pact'] = 0;
+        const slots = this.character.spells?.expendedSlots || {};
+        if (slots['pact'] > 0) {
+          this.character.spells = this.character.spells || {};
+          this.character.spells.expendedSlots = this.character.spells.expendedSlots || {};
+          this.character.spells.expendedSlots['pact'] = 0;
+          pactRestored = true;
+        }
+      }
+
+      // Offer the optional Hit Die heal — skipping it doesn't skip the rest.
+      let healMessage = '';
+      if (availableDice > 0) {
+        const wantsHitDie = await window.dndApp.ask({
+          title: 'Short Rest',
+          message: `Use a Hit Die (1d${charClass.hitDie} + CON mod) to heal during this Short Rest?${pactRestored ? '<br><br>Your Pact Magic slots are already restored.' : ''}`,
+          confirmText: 'Use Hit Die',
+          cancelText: 'Skip Healing'
+        });
+        if (wantsHitDie) {
+          const roll = Math.floor(Math.random() * charClass.hitDie) + 1;
+          const healAmount = Math.max(1, roll + derived.abilityMods.con);
+          this.character.availableHitDice = availableDice - 1;
+          this.character.currentHp = Math.min(derived.maxHp, this.character.currentHp + healAmount);
+          healMessage = ` Rolled 1d${charClass.hitDie} [${roll}] + CON mod (${derived.abilityMods.con}) &rarr; Regained ${healAmount} HP.`;
+        }
       }
 
       this.save();
+      const parts = ['Short Rest complete!'];
+      if (healMessage) parts.push(healMessage.trim());
+      if (pactRestored) parts.push('All Pact Magic spell slots are restored.');
+      if (!healMessage && !pactRestored) parts.push('Hit Dice remaining if you want to heal later.');
       await window.dndApp.ask({
         title: 'Short Rest',
-        message: `Short Rest complete! Rolled 1d${charClass.hitDie} [${roll}] + CON mod (${derived.abilityMods.con}) &rarr; Regained ${healAmount} HP.`,
+        message: parts.join(' '),
         confirmText: 'OK'
       });
       this.render();
