@@ -41357,18 +41357,18 @@ class CharacterSheet {
               <div class="mt-4 p-3 rounded-xl bg-red-950/30 border border-red-800/40 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="text-xs font-bold text-red-800">Death Saves:</div>
-                  <div class="flex items-center gap-4 text-xs font-bold">
+                  <div class="flex items-center gap-4 text-xs font-bold ${(char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'opacity-50' : ''}">
                     <div class="flex items-center gap-1 text-emerald-700">
                       <span>Pass:</span>
-                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="success" data-idx="1" ${char.deathSaves.successes >= 1 ? 'checked' : ''}>
-                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="success" data-idx="2" ${char.deathSaves.successes >= 2 ? 'checked' : ''}>
-                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="success" data-idx="3" ${char.deathSaves.successes >= 3 ? 'checked' : ''}>
+                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="success" data-idx="1" ${char.deathSaves.successes >= 1 ? 'checked' : ''} ${(char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'disabled' : ''}>
+                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="success" data-idx="2" ${char.deathSaves.successes >= 2 ? 'checked' : ''} ${(char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'disabled' : ''}>
+                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="success" data-idx="3" ${char.deathSaves.successes >= 3 ? 'checked' : ''} ${(char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'disabled' : ''}>
                     </div>
                     <div class="flex items-center gap-1 text-rose-700">
                       <span>Fail:</span>
-                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="failure" data-idx="1" ${char.deathSaves.failures >= 1 ? 'checked' : ''}>
-                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="failure" data-idx="2" ${char.deathSaves.failures >= 2 ? 'checked' : ''}>
-                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="failure" data-idx="3" ${char.deathSaves.failures >= 3 ? 'checked' : ''}>
+                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="failure" data-idx="1" ${char.deathSaves.failures >= 1 ? 'checked' : ''} ${(char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'disabled' : ''}>
+                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="failure" data-idx="2" ${char.deathSaves.failures >= 2 ? 'checked' : ''} ${(char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'disabled' : ''}>
+                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="failure" data-idx="3" ${char.deathSaves.failures >= 3 ? 'checked' : ''} ${(char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'disabled' : ''}>
                     </div>
                   </div>
                   ${(char.deathSaves && (char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3)) ? `
@@ -42301,7 +42301,17 @@ class CharacterSheet {
     document.querySelectorAll('.hp-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
         const delta = parseInt(e.currentTarget.getAttribute('data-delta'), 10);
-        this.character.currentHp = Math.min(derived.maxHp, Math.max(0, this.character.currentHp + delta));
+        const char = this.character;
+        // The dead cannot be healed back to life — revive them first.
+        if (char.isDead && delta > 0) {
+          window.dndApp.ask({ title: 'Deceased', message: `${char.name} is dead — healing cannot bring them back. Use "Mark as Alive (DM Revive)" on the banner first, then heal.`, confirmText: 'OK' });
+          return;
+        }
+        char.currentHp = Math.min(derived.maxHp, Math.max(0, char.currentHp + delta));
+        // A conscious hero (HP above 0) has a clean death-save slate.
+        if (char.currentHp > 0 && char.deathSaves && (char.deathSaves.successes || char.deathSaves.failures)) {
+          char.deathSaves = { successes: 0, failures: 0 };
+        }
         this.save();
         this.render();
       });
@@ -42309,6 +42319,10 @@ class CharacterSheet {
 
     // Short Rest
     document.getElementById('short-rest-btn')?.addEventListener('click', async () => {
+      if (this.character.isDead) {
+        await window.dndApp.ask({ title: 'Short Rest', message: `${this.character.name} is dead — the dead cannot rest. Revive them with "Mark as Alive (DM Revive)" on the banner first.`, confirmText: 'OK' });
+        return;
+      }
       const charClass = CLASSES[this.character.classId] || { name: this.character.customClassName || 'Adventurer', hitDie: 8 };
       const availableDice = this.character.availableHitDice !== undefined ? this.character.availableHitDice : this.character.level;
       if (availableDice <= 0) {
@@ -42346,6 +42360,10 @@ class CharacterSheet {
 
     // Long Rest
     document.getElementById('long-rest-btn')?.addEventListener('click', async () => {
+      if (this.character.isDead) {
+        await window.dndApp.ask({ title: 'Long Rest', message: `${this.character.name} is dead — the dead cannot rest. Revive them with "Mark as Alive (DM Revive)" on the banner first.`, confirmText: 'OK' });
+        return;
+      }
       const ok = await window.dndApp.ask({
         title: 'Long Rest',
         message: 'Take an 8-hour Long Rest? This will restore all HP, reset spell slots, and regain half of your maximum Hit Dice.',
@@ -42385,8 +42403,10 @@ class CharacterSheet {
         const char = this.character;
         char.deathSaves = char.deathSaves || { successes: 0, failures: 0 };
         char.deathSaves[type === 'success' ? 'successes' : 'failures'] = e.target.checked ? idx : Math.max(0, idx - 1);
+        // The sequence over (3 passes = stable, 3 fails = dead) locks the
+        // boxes — only the Revive button (or healing back above 0 HP)
+        // re-opens anything.
         if ((char.deathSaves.failures || 0) >= 3) char.isDead = true;
-        else if (char.isDead) char.isDead = false;
         this.save();
         this.render();
       });
