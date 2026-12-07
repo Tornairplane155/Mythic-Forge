@@ -1,6 +1,7 @@
 import { RACES } from '../data/races.js';
 import { CLASSES } from '../data/classes.js';
-import { SUBCLASSES, ELDRITCH_INVOCATIONS } from '../data/subclasses.js';import { BACKGROUNDS } from '../data/backgrounds.js';
+import { SUBCLASSES, ELDRITCH_INVOCATIONS } from '../data/subclasses.js';
+import { BACKGROUNDS } from '../data/backgrounds.js';
 import { SPELLS, bySpellName, spellBadgeClass, renderSpellRoleLegend, getSpellsForClass, isPreparedClass, isKnownOnlyClass } from '../data/spells.js';
 import { openBackgroundDetailModal } from './backgroundDetailModal.js';
 import { calculateDerivedStats, formatModifier } from '../services/characterModel.js';
@@ -430,7 +431,7 @@ export class CharacterSheet {
               <i data-lucide="book-open" class="w-4 h-4"></i> Rules Cheat Sheet
             </button>
 
-            ${char.level < 20 ? `
+            ${char.level < 20 && !char.isDead ? `
               <button id="sheet-levelup-btn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 font-bold text-xs transition flex items-center gap-1.5 shadow-lg">
                 <i data-lucide="chevrons-up" class="w-4 h-4"></i> Level Up!
               </button>
@@ -1461,8 +1462,13 @@ export class CharacterSheet {
     });
 
     // Level up (pass the dice roller so the HP roll plays the 3D
-    // animation with the result hidden until it lands)
-    document.getElementById('sheet-levelup-btn')?.addEventListener('click', () => {
+    // animation with the result hidden until it lands). The dead
+    // cannot gain experience — revive first.
+    document.getElementById('sheet-levelup-btn')?.addEventListener('click', async () => {
+      if (this.character.isDead) {
+        await window.dndApp.ask({ title: 'Level Up', message: `${this.character.name} is dead — the dead cannot level up. Revive them with "Mark as Alive (DM Revive)" on the banner first.`, confirmText: 'OK' });
+        return;
+      }
       const app = window.dndApp;
       if (app) {
         app.openNextLevelUpIfPending(this.character);

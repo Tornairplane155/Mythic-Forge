@@ -38,6 +38,10 @@ class App {
   }
 
   openNextLevelUpIfPending(character) {
+    if (character && character.isDead) {
+      this.ask({ title: 'Level Up', message: `${character.name} is dead — the dead cannot level up. Revive them first.`, confirmText: 'OK' });
+      return;
+    }
     const level = character ? (character.level || 1) : 1;
     const targetLevel = level + 1;
     if (targetLevel > 20) {

@@ -37091,6 +37091,8 @@ const ELDRITCH_INVOCATIONS = [
   {
     id: 'armor-of-shadows',
     name: 'Armor of Shadows',
+    grantsSpell: 'mage-armor',
+    grantsSpellNote: 'Cast at will — never uses a spell slot',
     description: 'You can cast Mage Armor on yourself at will, without expending a spell slot or material components.',
     beginnerTip: 'A free 13 + Dex AC while unarmored — excellent for warlocks who wear no armor. Remember Mage Armor only works if you are not wearing armor.'
   },
@@ -37103,18 +37105,24 @@ const ELDRITCH_INVOCATIONS = [
   {
     id: 'eldritch-sight',
     name: 'Eldritch Sight',
+    grantsSpell: 'detect-magic',
+    grantsSpellNote: 'Cast at will — never uses a spell slot',
     description: 'You can cast Detect Magic at will, without expending a spell slot.',
     beginnerTip: 'Endless magic detection — sweep every dungeon room for hidden magic items and auras at no cost.'
   },
   {
     id: 'fiendish-vigor',
     name: 'Fiendish Vigor',
+    grantsSpell: 'false-life',
+    grantsSpellNote: 'Cast at will — never uses a spell slot',
     description: 'You can cast False Life on yourself at will, gaining 1d4 + 4 temporary hit points whenever you need them.',
     beginnerTip: 'Refresh a small HP buffer before every fight. Simple, always useful, and never wasted.'
   },
   {
     id: 'beast-speech',
     name: 'Beast Speech',
+    grantsSpell: 'speak-with-animals',
+    grantsSpellNote: 'Cast at will — never uses a spell slot',
     description: 'You can cast Speak with Animals at will, without expending a spell slot.',
     beginnerTip: 'Question every animal you meet — guards dogs, messenger ravens, stray cats. Surprisingly powerful for gathering information.'
   },
@@ -37133,30 +37141,40 @@ const ELDRITCH_INVOCATIONS = [
   {
     id: 'mask-of-many-faces',
     name: 'Mask of Many Faces',
+    grantsSpell: 'disguise-self',
+    grantsSpellNote: 'Cast at will — never uses a spell slot',
     description: 'You can cast Disguise Self at will, without expending a spell slot.',
     beginnerTip: 'Change your face on a whim, as often as you like — infiltration becomes trivially easy.'
   },
   {
     id: 'misty-visions',
     name: 'Misty Visions',
+    grantsSpell: 'silent-image',
+    grantsSpellNote: 'Cast at will — never uses a spell slot',
     description: 'You can cast Silent Image at will, without expending a spell slot or material components.',
     beginnerTip: 'Infinite illusions! Fake walls, phantom bridges, duplicates of yourself — limited only by your creativity (and concentration).'
   },
   {
     id: 'otherworldly-leap',
     name: 'Otherworldly Leap',
+    grantsSpell: 'jump',
+    grantsSpellNote: 'Cast at will — never uses a spell slot',
     description: 'You can cast Jump on yourself at will, without expending a spell slot.',
     beginnerTip: 'Triple your jump distance all day long. Handy utility for exploration, less useful in combat.'
   },
   {
     id: 'thief-of-five-fates',
     name: 'Thief of Five Fates',
+    grantsSpell: 'bane',
+    grantsSpellNote: 'Once per long rest — does NOT use a spell slot',
     description: 'You can cast Bane once per long rest without expending a spell slot.',
     beginnerTip: 'A free curse that weakens enemy saves and attacks — nice on top of your Hex.'
   },
   {
     id: 'sculptor-of-flesh',
     name: 'Sculptor of Flesh',
+    grantsSpell: 'polymorph',
+    grantsSpellNote: 'Once per long rest — does NOT use a spell slot',
     description: 'You can cast Polymorph once per long rest without expending a spell slot.',
     beginnerTip: 'Turn an enemy into a harmless turtle, or an ally into a mighty ape — once per long rest, no slot spent.'
   },
@@ -37169,6 +37187,8 @@ const ELDRITCH_INVOCATIONS = [
   {
     id: 'visions-of-distant-realms',
     name: 'Visions of Distant Realms',
+    grantsSpell: 'arcane-eye',
+    grantsSpellNote: 'Cast at will — never uses a spell slot',
     description: 'You can cast Arcane Eye at will, without expending a spell slot.',
     beginnerTip: 'An invisible floating eye you can send anywhere — the ultimate scouting tool for dungeons and castles.'
   },
@@ -38976,7 +38996,7 @@ class CharacterSheet {
               <i data-lucide="book-open" class="w-4 h-4"></i> Rules Cheat Sheet
             </button>
 
-            ${char.level < 20 ? `
+            ${char.level < 20 && !char.isDead ? `
               <button id="sheet-levelup-btn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 font-bold text-xs transition flex items-center gap-1.5 shadow-lg">
                 <i data-lucide="chevrons-up" class="w-4 h-4"></i> Level Up!
               </button>
@@ -39757,6 +39777,47 @@ class CharacterSheet {
           </div>
         ` : ''}
 
+        <!-- Eldritch Invocation Spells (granted by invocations — no spell slot needed) -->
+        ${(() => {
+          const invocationSpells = (char.invocations || [])
+            .map(invId => ELDRITCH_INVOCATIONS.find(inv => inv.id === invId))
+            .filter(inv => inv && inv.grantsSpell)
+            .map(inv => {
+              const spell = SPELLS[inv.grantsSpell];
+              return spell ? { inv, spell } : null;
+            })
+            .filter(Boolean);
+          if (invocationSpells.length === 0) return '';
+          return `
+            <div>
+              <div class="flex items-center gap-2 mb-3">
+                <h4 class="text-xs uppercase tracking-wider text-purple-400 font-bold">Invocation Spells</h4>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/40 text-purple-300 whitespace-nowrap">Does NOT use a spell slot</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${invocationSpells.map(({ inv, spell }) => `
+                  <div class="p-4 rounded-xl bg-purple-500/5 border border-purple-500/30 flex flex-col justify-between cursor-pointer hover:border-purple-400/60 transition spell-card" data-spell-id="${spell.id}" style="border-left: 3px solid rgba(168,85,247,0.5)">
+                    <div>
+                      <div class="flex items-center justify-between mb-1">
+                        <span class="font-bold text-sm text-stone-100">${spell.name}</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/15 border border-purple-500/40 text-purple-300 shrink-0 whitespace-nowrap">Invocation</span>
+                      </div>
+                      <div class="text-[11px] text-purple-300/90 mb-2">${inv.grantsSpellNote}</div>
+                      <div class="text-[11px] text-stone-400 mb-2">Time: ${spell.castingTime} • Range: ${spell.range}</div>
+                      <p class="text-xs text-stone-300 leading-relaxed">${spell.description}</p>
+                    </div>
+                    ${spell.damage ? `
+                      <button class="roll-spell-dmg-btn mt-3 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition flex items-center justify-center gap-1" data-name="${spell.name} Damage" data-damage="${spell.damage}">
+                        <i data-lucide="zap" class="w-3.5 h-3.5"></i> Cast (${spell.damage})
+                      </button>
+                    ` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        })()}
+
         <!-- Leveled Spells (1st through 9th Level) -->
         ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(lvl => {
           const ids = isWizard
@@ -39966,8 +40027,13 @@ class CharacterSheet {
     });
 
     // Level up (pass the dice roller so the HP roll plays the 3D
-    // animation with the result hidden until it lands)
-    document.getElementById('sheet-levelup-btn')?.addEventListener('click', () => {
+    // animation with the result hidden until it lands). The dead
+    // cannot gain experience — revive first.
+    document.getElementById('sheet-levelup-btn')?.addEventListener('click', async () => {
+      if (this.character.isDead) {
+        await window.dndApp.ask({ title: 'Level Up', message: `${this.character.name} is dead — the dead cannot level up. Revive them with "Mark as Alive (DM Revive)" on the banner first.`, confirmText: 'OK' });
+        return;
+      }
       const app = window.dndApp;
       if (app) {
         app.openNextLevelUpIfPending(this.character);
@@ -42337,6 +42403,10 @@ class App {
   }
 
   openNextLevelUpIfPending(character) {
+    if (character && character.isDead) {
+      this.ask({ title: 'Level Up', message: `${character.name} is dead — the dead cannot level up. Revive them first.`, confirmText: 'OK' });
+      return;
+    }
     const level = character ? (character.level || 1) : 1;
     const targetLevel = level + 1;
     if (targetLevel > 20) {
