@@ -837,9 +837,12 @@ export function renderQuickCreatePage(containerId, onCreate, onExit) {
 
   $('new-char-close-btn')?.addEventListener('click', close);
   $('new-char-cancel-btn')?.addEventListener('click', close);
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && featuresPopupOpen()) closeFeaturesPopup();
-  });
+  if (!document._quickEscapeBound) {
+    document._quickEscapeBound = true;
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && featuresPopupOpen()) closeFeaturesPopup();
+    });
+  }
 
   $('newCharRace')?.addEventListener('change', () => {
     renderSubraceAndPatron();
@@ -858,32 +861,36 @@ export function renderQuickCreatePage(containerId, onCreate, onExit) {
   // Race & Class dropdowns: toggle opens the list, clicking an option
   // sets the hidden select (so existing logic still works) and the info
   // box under the dropdowns updates to match. Delegated at document
-  // level so dynamically rendered dropdowns (subrace, Warlock patron)
-  // get the exact same behavior without re-binding.
-  document.addEventListener('click', (e) => {
-    const toggle = e.target.closest('.qc-dd-toggle');
-    if (toggle) {
-      const panel = toggle.closest('.choice-dd')?.querySelector('.qc-dd-panel');
-      if (panel) {
-        const isOpen = !panel.classList.contains('hidden');
-        panel.classList.toggle('hidden', isOpen);
-        toggle.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+  // level — bound ONCE per browser session (guarded below), because a
+  // stacked handler would re-run this whole flow once per create-page
+  // open and make dropdowns feel frozen after a while.
+  if (!document._quickDropdownDelegateBound) {
+    document._quickDropdownDelegateBound = true;
+    document.addEventListener('click', (e) => {
+      const toggle = e.target.closest('.qc-dd-toggle');
+      if (toggle) {
+        const panel = toggle.closest('.choice-dd')?.querySelector('.qc-dd-panel');
+        if (panel) {
+          const isOpen = !panel.classList.contains('hidden');
+          panel.classList.toggle('hidden', isOpen);
+          toggle.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+        }
+        return;
       }
-      return;
-    }
-    const opt = e.target.closest('.qc-dd-option');
-    if (!opt) return;
-    const dd = opt.closest('.choice-dd');
-    const select = dd?.querySelector('select');
-    const toggleLabel = dd?.querySelector('.qc-dd-selected');
-    if (select) {
-      select.value = opt.dataset.value;
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-    if (toggleLabel) toggleLabel.textContent = opt.querySelector('span')?.textContent || opt.dataset.value;
-    dd?.querySelector('.qc-dd-panel')?.classList.add('hidden');
-    dd?.querySelector('.qc-dd-toggle')?.setAttribute('aria-expanded', 'false');
-  });
+      const opt = e.target.closest('.qc-dd-option');
+      if (!opt) return;
+      const dd = opt.closest('.choice-dd');
+      const select = dd?.querySelector('select');
+      const toggleLabel = dd?.querySelector('.qc-dd-selected');
+      if (select) {
+        select.value = opt.dataset.value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (toggleLabel) toggleLabel.textContent = opt.querySelector('span')?.textContent || opt.dataset.value;
+      dd?.querySelector('.qc-dd-panel')?.classList.add('hidden');
+      dd?.querySelector('.qc-dd-toggle')?.setAttribute('aria-expanded', 'false');
+    });
+  }
   if (!document._quickChoiceDdBound) {
     document._quickChoiceDdBound = true;
     document.addEventListener('click', (e) => {
@@ -1097,6 +1104,7 @@ export function renderQuickCreatePage(containerId, onCreate, onExit) {
       currentHp: 10,
       tempHp: 0,
       deathSaves: { successes: 0, failures: 0 },
+      isDead: false,
       availableHitDice: initialLevel,
       spells: {
         cantrips: classId && STARTER_SPELL_RECOMMENDATIONS[classId] ? [...STARTER_SPELL_RECOMMENDATIONS[classId].cantrips] : [],

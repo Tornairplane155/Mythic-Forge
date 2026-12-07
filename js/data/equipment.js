@@ -35,6 +35,7 @@ export const WEAPONS = {
   'Quarterstaff': { name: 'Quarterstaff', category: 'simple', type: 'melee', damage: '1d6', damageType: 'bludgeoning', properties: ['Versatile (1d8)'], weight: 4 },
   'Sickle': { name: 'Sickle', category: 'simple', type: 'melee', damage: '1d4', damageType: 'slashing', properties: ['Light'], weight: 2 },
   'Spear': { name: 'Spear', category: 'simple', type: 'melee', damage: '1d6', damageType: 'piercing', properties: ['Thrown (range 20/60)', 'Versatile (1d8)'], weight: 3 },
+  'Unarmed Strike': { name: 'Unarmed Strike', category: 'simple', type: 'melee', damage: '1', damageType: 'bludgeoning', properties: [], weight: 0 },
 
   // Simple Ranged
   'Light Crossbow': { name: 'Light Crossbow', category: 'simple', type: 'ranged', damage: '1d8', damageType: 'piercing', properties: ['Ammunition (range 80/320)', 'Loading', 'Two-handed'], weight: 5 },
@@ -65,7 +66,9 @@ export const WEAPONS = {
   // Martial Ranged
   'Hand Crossbow': { name: 'Hand Crossbow', category: 'martial', type: 'ranged', damage: '1d6', damageType: 'piercing', properties: ['Ammunition (range 30/120)', 'Light', 'Loading'], weight: 3 },
   'Heavy Crossbow': { name: 'Heavy Crossbow', category: 'martial', type: 'ranged', damage: '1d10', damageType: 'piercing', properties: ['Ammunition (range 100/400)', 'Heavy', 'Loading', 'Two-handed'], weight: 18 },
-  'Longbow': { name: 'Longbow', category: 'martial', type: 'ranged', damage: '1d8', damageType: 'piercing', properties: ['Ammunition (range 150/600)', 'Heavy', 'Two-handed'], weight: 2 }
+  'Longbow': { name: 'Longbow', category: 'martial', type: 'ranged', damage: '1d8', damageType: 'piercing', properties: ['Ammunition (range 150/600)', 'Heavy', 'Two-handed'], weight: 2 },
+  'Blowgun': { name: 'Blowgun', category: 'martial', type: 'ranged', damage: '1', damageType: 'piercing', properties: ['Ammunition (range 25/100)', 'Loading'], weight: 1 },
+  'Net': { name: 'Net', category: 'martial', type: 'ranged', damage: null, damageType: 'none', properties: ['Special', 'Thrown (range 5/15)'], weight: 3 }
 };
 
 export const PACKS = {

@@ -5,6 +5,7 @@ import { BACKGROUNDS } from '../data/backgrounds.js';
 import { SPELLS, bySpellName, isSpellPrepared, getKnownSpellIds, spellBadgeClass, renderSpellRoleLegend, getSpellsForClass, isPreparedClass, isKnownOnlyClass } from '../data/spells.js';
 import { openBackgroundDetailModal } from './backgroundDetailModal.js';
 import { calculateDerivedStats, formatModifier } from '../services/characterModel.js';
+import { ARMOR, WEAPONS } from '../data/equipment.js';
 import { saveCharacter, exportCharacterToJSON } from '../services/storageService.js';
 import { generateCharacterPDF } from '../services/pdfExportService.js';
 import { openLevelUpModal } from './levelUpModal.js';
@@ -242,6 +243,30 @@ export class CharacterSheet {
     }
   }
 
+  // Applies a death saving throw outcome (PHB 2014): 10+ passes,
+  // below 10 fails, a natural 20 revives the hero with 1 HP, a
+  // natural 1 counts as TWO failures, and three failures mark the
+  // character dead. The DM can revive them from the sheet banner.
+  applyDeathSaveResult(entry) {
+    if (!entry || !Number.isFinite(entry.total)) return;
+    const char = this.character;
+    char.deathSaves = char.deathSaves || { successes: 0, failures: 0 };
+    if (entry.isCrit) {
+      char.deathSaves = { successes: 0, failures: 0 };
+      char.currentHp = 1;
+      char.isDead = false;
+    } else if (entry.isCritFail) {
+      char.deathSaves.failures = Math.min(3, (char.deathSaves.failures || 0) + 2);
+    } else if (entry.total >= 10) {
+      char.deathSaves.successes = Math.min(3, (char.deathSaves.successes || 0) + 1);
+    } else {
+      char.deathSaves.failures = Math.min(3, (char.deathSaves.failures || 0) + 1);
+    }
+    if ((char.deathSaves.failures || 0) >= 3) char.isDead = true;
+    this.save();
+    this.render();
+  }
+
   // Switch flow: the prepare limit is full and the player wants a new
   // spell — show their currently prepared spells; tapping one drops it
   // and prepares the new spell in a single swap. Returns false when
@@ -382,7 +407,7 @@ export class CharacterSheet {
             </button>
             <div>
               <div class="flex items-center gap-2">
-                <h1 class="text-2xl sm:text-3xl font-black font-medieval text-amber-300">${char.name}</h1>
+                <h1 class="text-2xl sm:text-3xl font-black font-medieval text-amber-300">${char.name}${char.isDead ? ' <span class="text-sm px-2 py-0.5 rounded bg-red-950/50 border border-red-700 text-red-800 align-middle">☠ DEAD</span>' : ''}</h1>
                 <button id="sheet-rename-btn" class="p-1.5 rounded-lg text-stone-400 hover:text-amber-300 hover:bg-stone-800 transition shrink-0" title="Rename character">
                   <i data-lucide="pencil" class="w-4 h-4"></i>
                 </button>
@@ -455,24 +480,39 @@ export class CharacterSheet {
               </div>
             </div>
 
-            <!-- Death Saves (Shown if 0 HP) -->
-            ${char.currentHp === 0 ? `
-              <div class="mt-4 p-3 rounded-xl bg-red-950/30 border border-red-800/40 flex items-center justify-between">
-                <div class="text-xs font-bold text-red-300">Death Saves:</div>
-                <div class="flex items-center gap-4 text-xs">
-                  <div class="flex items-center gap-1 text-emerald-400">
-                    <span>Pass:</span>
-                    <input type="checkbox" class="death-save-box" data-type="success" data-idx="1" ${char.deathSaves.successes >= 1 ? 'checked' : ''}>
-                    <input type="checkbox" class="death-save-box" data-type="success" data-idx="2" ${char.deathSaves.successes >= 2 ? 'checked' : ''}>
-                    <input type="checkbox" class="death-save-box" data-type="success" data-idx="3" ${char.deathSaves.successes >= 3 ? 'checked' : ''}>
+            <!-- Death banner (3 failed death saves, DM-revivable) -->
+            ${char.isDead ? `
+              <div class="mt-4 p-3 rounded-xl bg-red-950/50 border-2 border-red-700 flex flex-wrap items-center justify-between gap-2">
+                <div class="text-sm font-black text-red-800 tracking-wide">☠️ ${char.name} has died…</div>
+                <button id="revive-char-btn" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition">✨ Mark as Alive (DM Revive)</button>
+              </div>
+            ` : ''}
+
+            <!-- Death Saves (Shown if 0 HP or dead) -->
+            ${(char.currentHp === 0 || char.isDead) ? `
+              <div class="mt-4 p-3 rounded-xl bg-red-950/30 border border-red-800/40 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-xs font-bold text-red-800">Death Saves:</div>
+                  <div class="flex items-center gap-4 text-xs font-bold">
+                    <div class="flex items-center gap-1 text-emerald-700">
+                      <span>Pass:</span>
+                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="success" data-idx="1" ${char.deathSaves.successes >= 1 ? 'checked' : ''}>
+                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="success" data-idx="2" ${char.deathSaves.successes >= 2 ? 'checked' : ''}>
+                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="success" data-idx="3" ${char.deathSaves.successes >= 3 ? 'checked' : ''}>
+                    </div>
+                    <div class="flex items-center gap-1 text-rose-700">
+                      <span>Fail:</span>
+                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="failure" data-idx="1" ${char.deathSaves.failures >= 1 ? 'checked' : ''}>
+                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="failure" data-idx="2" ${char.deathSaves.failures >= 2 ? 'checked' : ''}>
+                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="failure" data-idx="3" ${char.deathSaves.failures >= 3 ? 'checked' : ''}>
+                    </div>
                   </div>
-                  <div class="flex items-center gap-1 text-rose-400">
-                    <span>Fail:</span>
-                    <input type="checkbox" class="death-save-box" data-type="failure" data-idx="1" ${char.deathSaves.failures >= 1 ? 'checked' : ''}>
-                    <input type="checkbox" class="death-save-box" data-type="failure" data-idx="2" ${char.deathSaves.failures >= 2 ? 'checked' : ''}>
-                    <input type="checkbox" class="death-save-box" data-type="failure" data-idx="3" ${char.deathSaves.failures >= 3 ? 'checked' : ''}>
-                  </div>
+                  <button id="roll-death-save-btn" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-crimson-600 to-crimson-700 hover:from-crimson-500 hover:to-crimson-600 text-white text-xs font-bold transition flex items-center gap-1.5 shadow" title="Roll a d20 death saving throw">
+                    🎲 Roll Death Save
+                  </button>
                 </div>
+                <p class="text-[11px] text-red-800/90 leading-relaxed font-semibold">10+ = pass · under 10 = fail · <strong>Natural 20</strong> = spring back with 1 HP · <strong>Natural 1</strong> = two failures · three fails = death.</p>
+                ${char.deathSaves.successes >= 3 ? `<p class="text-[11px] font-bold text-emerald-700">✔ Stable — no more death saves needed (conscious again after 1d4 hours of rest).</p>` : ''}
               </div>
             ` : ''}
           </div>
@@ -628,13 +668,229 @@ export class CharacterSheet {
     }
   }
 
+  // Collapsible Armor & Shield manager for the Combat tab — every PHB
+  // armor from the Equipment guide, each with its AC formula, cost,
+  // stealth penalty, and Strength threshold. Equipping is one tap and
+  // the AC card updates immediately.
+  renderArmorSection(derived) {
+    const char = this.character;
+    const equipped = char.equippedArmor ? ARMOR[char.equippedArmor] : null;
+    const strMod = derived.abilityMods.str;
+    const strScore = derived.finalAbilities.str || 10;
+
+    const acFormulaText = (a) => {
+      if (a.type === 'light') return `${a.baseAC} + DEX`;
+      if (a.type === 'medium') return `${a.baseAC} + DEX (max +2)`;
+      return `${a.baseAC}`;
+    };
+    const armorRow = (key, a) => {
+      const isEquipped = char.equippedArmor === key;
+      const strWarning = a.minStr && strScore < a.minStr;
+      return `
+        <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${isEquipped ? 'border-emerald-600/60 bg-emerald-500/10' : 'border-stone-800 bg-stone-950 hover:border-stone-700'}">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-xs text-stone-100">${a.name}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-800 text-stone-300 shrink-0">${a.type}</span>
+            </div>
+            <div class="text-[11px] text-stone-400 mt-0.5">
+              AC ${acFormulaText(a)} • ${a.cost}
+              ${a.stealthDisadv ? ' • <span class="text-rose-700 font-semibold">Stealth ⚠</span>' : ''}
+              ${a.minStr ? ` • STR ${a.minStr}+` : ''}
+            </div>
+            ${isEquipped && strWarning ? `<div class="text-[11px] text-rose-700 font-semibold mt-1">⚠ Below the Strength ${a.minStr} threshold — your speed drops by 10 feet.</div>` : ''}
+          </div>
+          <button type="button" class="armor-equip-btn px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${isEquipped ? 'bg-emerald-600 text-white' : 'bg-stone-800 text-stone-300 border border-stone-600/60 hover:bg-stone-700'}" data-armor-key="${key}">
+            ${isEquipped ? '✓ Equipped' : 'Equip'}
+          </button>
+        </div>
+      `;
+    };
+
+    const groupOrder = ['light', 'medium', 'heavy'];
+    const groupLabels = { light: 'Light Armor — full DEX bonus', medium: 'Medium Armor — DEX capped at +2', heavy: 'Heavy Armor — flat AC, no DEX' };
+
+    return `
+      <details class="rounded-xl bg-stone-900 border border-stone-800 overflow-hidden">
+        <summary class="p-4 cursor-pointer list-none flex items-center justify-between gap-3">
+          <div>
+            <h4 class="font-bold text-sm text-stone-100 flex items-center gap-2">
+              <i data-lucide="shield" class="w-4 h-4 text-amber-400"></i> Armor &amp; Shield — tap to change
+            </h4>
+            <p class="text-xs text-stone-400 mt-0.5">Current: <strong class="text-stone-200">${equipped ? equipped.name : 'Unarmored (10 + DEX)'}</strong>${char.hasShield ? ' + <strong class="text-stone-200">Shield (+2)</strong>' : ''} — your AC is <strong class="text-amber-400">${derived.armorClass}</strong></p>
+          </div>
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${char.hasShield ? 'bg-amber-500/20 border border-amber-600/40 text-amber-800' : 'bg-stone-800 text-stone-300'}">${char.hasShield ? 'Shield ✓' : 'No Shield'}</span>
+        </summary>
+        <div class="px-4 pb-4 space-y-2">
+          <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold">Currently worn</div>
+          <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${!char.equippedArmor ? 'border-emerald-600/60 bg-emerald-500/10' : 'border-stone-800 bg-stone-950'}">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2"><span class="font-bold text-xs text-stone-100">Unarmored</span></div>
+              <div class="text-[11px] text-stone-400 mt-0.5">AC 10 + DEX • free — no proficiency needed</div>
+            </div>
+            <button type="button" class="armor-equip-btn px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${!char.equippedArmor ? 'bg-emerald-600 text-white' : 'bg-stone-800 text-stone-300 border border-stone-600/60 hover:bg-stone-700'}" data-armor-key="">${!char.equippedArmor ? '✓ Equipped' : 'Equip'}</button>
+          </div>
+          ${groupOrder.map(g => `
+            <div class="pt-2">
+              <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold mb-1.5">${groupLabels[g]}</div>
+              <div class="space-y-1.5">
+                ${Object.entries(ARMOR).filter(([, a]) => a.type === g).map(([key, a]) => armorRow(key, a)).join('')}
+              </div>
+            </div>
+          `).join('')}
+          <div class="pt-2">
+            <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold mb-1.5">Shield</div>
+            <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${char.hasShield ? 'border-emerald-600/60 bg-emerald-500/10' : 'border-stone-800 bg-stone-950'}">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2"><span class="font-bold text-xs text-stone-100">Shield</span></div>
+                <div class="text-[11px] text-stone-400 mt-0.5">+2 AC • occupies one hand • 10 gp</div>
+              </div>
+              <button type="button" id="toggle-shield-btn" class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${char.hasShield ? 'bg-emerald-600 text-white' : 'bg-stone-800 text-stone-300 border border-stone-600/60 hover:bg-stone-700'}">
+                ${char.hasShield ? '✓ Equipped — tap to remove' : 'Equip Shield'}
+              </button>
+            </div>
+          </div>
+          <p class="text-[10px] text-stone-500 leading-relaxed pt-1">Wearing armor you're not proficient with gives disadvantage on Str/Dex attacks, checks, and saves — and you can't cast spells in it. Stealth ⚠ means disadvantage on Dexterity (Stealth) checks.</p>
+        </div>
+      </details>
+    `;
+  }
+
+  // Add / remove weapons from the character's kit. Adding a weapon
+  // equips it (it appears in the attacks list with live bonuses) AND
+  // records it in the inventory. Every weapon from the Equipment
+  // guide is listed, grouped and tagged with your class's proficiency.
+  openAddWeaponModal() {
+    const char = this.character;
+    const charClass = CLASSES[char.classId];
+    const profs = (charClass && charClass.weaponProficiencies) || [];
+    const isProficientGroup = (cat) => profs.some(p => p.toLowerCase().includes(cat === 'simple' ? 'simple' : 'martial'));
+
+    let host = document.getElementById('add-weapon-modal-root');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'add-weapon-modal-root';
+      document.body.appendChild(host);
+    }
+    host.innerHTML = '';
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'fixed inset-0 z-[70] backdrop-blur-md flex items-center justify-center p-4';
+    backdrop.style.background = 'rgba(43,26,12,0.65)';
+
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      window.removeEventListener('keydown', onKey);
+      backdrop.remove();
+    };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+    window.addEventListener('keydown', onKey);
+
+    const groups = [
+      { label: 'Simple Melee', cat: 'simple', type: 'melee' },
+      { label: 'Simple Ranged', cat: 'simple', type: 'ranged' },
+      { label: 'Martial Melee', cat: 'martial', type: 'melee' },
+      { label: 'Martial Ranged', cat: 'martial', type: 'ranged' }
+    ];
+
+    const renderRows = () => {
+      const owned = char.weapons || [];
+      backdrop.innerHTML = `
+        <div class="leather-panel rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden animate-slide-down" role="dialog" aria-modal="true">
+          <div class="leather-header px-6 py-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="sword" class="w-6 h-6 on-parchment-crimson"></i>
+              <div>
+                <h3 class="text-xl font-bold font-medieval on-parchment-crimson">⚔️ Add Weapon to ${char.name}</h3>
+                <p class="text-xs on-parchment-muted">Equips it for attacks and adds it to the inventory</p>
+              </div>
+            </div>
+            <button type="button" id="add-weapon-close-btn" class="p-1.5 rounded-lg on-parchment transition hover:bg-black/10" title="Close">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="p-5 overflow-y-auto flex-1 space-y-4">
+            ${groups.map(g => {
+              const list = Object.values(WEAPONS).filter(w => w.category === g.cat && w.type === g.type);
+              const prof = isProficientGroup(g.cat);
+              return `
+                <div>
+                  <div class="flex items-center gap-2 mb-1.5">
+                    <span class="text-[11px] uppercase tracking-wider text-stone-400 font-bold">${g.label}</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${prof ? 'bg-emerald-500/15 text-emerald-700 border border-emerald-600/40' : 'bg-rose-500/10 text-rose-700 border border-rose-600/40'}">${prof ? '✓ Proficient' : '⚠ Not proficient'}</span>
+                  </div>
+                  <div class="space-y-1.5">
+                    ${list.map(w => {
+                      const isOwned = owned.includes(w.name);
+                      return `
+                        <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${isOwned ? 'border-emerald-600/60 bg-emerald-500/10' : 'border-stone-800 bg-stone-900 hover:border-stone-700'}">
+                          <div class="min-w-0 flex-1">
+                            <span class="font-bold text-xs text-stone-100">${w.name}</span>
+                            <div class="text-[11px] text-stone-400 mt-0.5">
+                              ${w.damage ? `Damage: <strong class="text-amber-700">${w.damage} ${w.damageType}</strong>` : '<strong class="text-rose-700">No damage — restrains on hit</strong>'}
+                              ${(w.properties || []).length ? ` • ${w.properties.join(', ')}` : ''}
+                            </div>
+                          </div>
+                          <button type="button" class="weapon-toggle-btn px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${isOwned ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}" data-weapon="${w.name}">
+                            ${isOwned ? '✕ Remove' : '+ Add'}
+                          </button>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="leather-header px-6 py-3 flex items-center justify-between gap-3">
+            <span class="text-[11px] on-parchment-muted">Not proficient? You can still use the weapon — you just don't add your proficiency bonus to attacks with it.</span>
+            <button type="button" id="add-weapon-done-btn" class="px-5 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white text-sm font-black transition shrink-0">Done</button>
+          </div>
+        </div>
+      `;
+      if (window.lucide) window.lucide.createIcons();
+      backdrop.querySelector('#add-weapon-close-btn')?.addEventListener('click', close);
+      backdrop.querySelector('#add-weapon-done-btn')?.addEventListener('click', close);
+      backdrop.querySelectorAll('.weapon-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const name = btn.getAttribute('data-weapon');
+          const weapons = char.weapons || [];
+          const inventory = char.inventory || [];
+          if (weapons.includes(name)) {
+            char.weapons = weapons.filter(w => w !== name);
+            char.inventory = inventory.filter(i => i !== name);
+          } else {
+            char.weapons = [...weapons, name];
+            char.inventory = inventory.includes(name) ? inventory : [...inventory, name];
+          }
+          this.save();
+          this.render();
+          renderRows();
+        });
+      });
+    };
+
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+    host.appendChild(backdrop);
+    renderRows();
+  }
+
   renderCombatTab(derived) {
     return `
       <div class="space-y-4">
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-bold font-medieval text-amber-300">Equipped Weapons & Attacks</h3>
-          <span class="text-xs text-stone-400">Click any attack or damage to roll with modifiers</span>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-base font-bold font-medieval text-amber-300">Equipped Weapons &amp; Attacks</h3>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-stone-400">Click any attack or damage to roll with modifiers</span>
+            <button id="add-weapon-btn" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow" title="Add or remove weapons from your kit">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Weapon
+            </button>
+          </div>
         </div>
+
+        ${this.renderArmorSection(derived)}
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           ${derived.attacks.map(atk => `
@@ -644,16 +900,20 @@ export class CharacterSheet {
                   <h4 class="font-bold text-base text-stone-100 font-medieval">${atk.name}</h4>
                   <span class="text-xs px-2 py-0.5 rounded bg-stone-800 text-stone-300">${atk.properties || 'Melee'}</span>
                 </div>
-                <div class="text-xs text-stone-400 mb-3">Damage: <strong class="text-amber-300">${atk.damage}</strong></div>
+                <div class="text-xs text-stone-400 mb-3">${atk.damage ? `Damage: <strong class="text-amber-300">${atk.damage}</strong>` : '<strong class="text-rose-700">Special — restrains instead of dealing damage</strong>'}</div>
               </div>
 
               <div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-stone-800">
                 <button class="roll-weapon-attack-btn px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-xs transition flex items-center justify-center gap-1 shadow" data-name="${atk.name} Attack" data-bonus="${atk.atkBonus}">
                   <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> Attack (${formatModifier(atk.atkBonus)})
                 </button>
+                ${atk.damage ? `
                 <button class="roll-weapon-dmg-btn px-3 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-300 font-bold text-xs border border-stone-700 transition flex items-center justify-center gap-1" data-name="${atk.name} Damage" data-damage="${atk.damage}">
                   <i data-lucide="sword" class="w-3.5 h-3.5"></i> Damage
                 </button>
+                ` : `
+                <div class="px-3 py-2 rounded-lg bg-stone-800 text-stone-500 text-[10px] font-bold border border-stone-700 flex items-center justify-center">No damage roll (special)</div>
+                `}
               </div>
             </div>
           `).join('')}
@@ -1245,6 +1505,52 @@ export class CharacterSheet {
       });
     });
 
+    // Death saves: manual checkbox tracking persists (checked = count
+    // up to that box; unchecked = one below). Reaching three failures
+    // marks the hero dead; dropping below three clears it.
+    document.querySelectorAll('.death-save-box').forEach(box => {
+      box.addEventListener('change', (e) => {
+        const type = e.target.getAttribute('data-type');
+        const idx = parseInt(e.target.getAttribute('data-idx'), 10) || 1;
+        const char = this.character;
+        char.deathSaves = char.deathSaves || { successes: 0, failures: 0 };
+        char.deathSaves[type === 'success' ? 'successes' : 'failures'] = e.target.checked ? idx : Math.max(0, idx - 1);
+        if ((char.deathSaves.failures || 0) >= 3) char.isDead = true;
+        else if (char.isDead) char.isDead = false;
+        this.save();
+        this.render();
+      });
+    });
+
+    // Roll Death Saving Throw — a real d20 through the 3D dice tray;
+    // the outcome applies itself when the die settles.
+    document.getElementById('roll-death-save-btn')?.addEventListener('click', () => {
+      if (!this.diceRoller || typeof this.diceRoller.roll !== 'function') return;
+      this.diceRoller.roll({
+        die: 20,
+        count: 1,
+        modifier: 0,
+        label: `${this.character.name} — Death Saving Throw`,
+        onLanded: (landed) => this.applyDeathSaveResult(landed)
+      });
+    });
+
+    // DM revive — clears the dead flag and resets death saves. Hit
+    // points stay as they are; heal with the +1/+5 buttons.
+    document.getElementById('revive-char-btn')?.addEventListener('click', async () => {
+      const ok = await window.dndApp.ask({
+        title: `Revive ${this.character.name}?`,
+        message: 'Mark them as alive again? Death saves reset — hit points stay as they are, so heal them with the +1 / +5 buttons.',
+        confirmText: 'Mark as Alive',
+        cancelText: 'Cancel'
+      });
+      if (!ok) return;
+      this.character.isDead = false;
+      this.character.deathSaves = { successes: 0, failures: 0 };
+      this.save();
+      this.render();
+    });
+
     // Roll Checks
     document.querySelectorAll('.roll-check-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
@@ -1385,6 +1691,27 @@ export class CharacterSheet {
         this.save();
         this.render();
       });
+    });
+
+    // Armor & shield changes from the Combat tab — one tap to equip,
+    // AC recalculates immediately.
+    document.querySelectorAll('.armor-equip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-armor-key');
+        this.character.equippedArmor = key || null;
+        this.save();
+        this.render();
+      });
+    });
+    document.getElementById('toggle-shield-btn')?.addEventListener('click', () => {
+      this.character.hasShield = !this.character.hasShield;
+      this.save();
+      this.render();
+    });
+
+    // Add / remove weapons from the kit (also manages inventory).
+    document.getElementById('add-weapon-btn')?.addEventListener('click', () => {
+      this.openAddWeaponModal();
     });
 
     // Edit character details (Bio tab)

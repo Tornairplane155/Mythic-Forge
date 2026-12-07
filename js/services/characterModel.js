@@ -258,7 +258,7 @@ export function calculateDerivedStats(character) {
     return {
       name: weaponData.name,
       atkBonus,
-      damage: `${weaponData.damage} ${formatModifier(dmgBonus)} ${weaponData.damageType}`,
+      damage: weaponData.damage ? `${weaponData.damage} ${formatModifier(dmgBonus)} ${weaponData.damageType}` : null,
       properties: (weaponData.properties || []).join(', ')
     };
   });
