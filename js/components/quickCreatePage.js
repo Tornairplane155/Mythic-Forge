@@ -538,21 +538,14 @@ function spellPickHtml(char) {
   const groups = getSpellCandidates(char.classId, level);
   const { maxCantrips, maxSpells } = getQuickCreateSpellMaxes(char);
 
-  // Spell rows start checked when the starter recommendations (already
-  // on the draft) include them, so clicking straight through keeps the
-  // curated defaults.
-  const preselected = new Set([
-    ...((char.spells?.cantrips) || []),
-    ...((char.spells?.level1) || [])
-  ]);
-
   // One spell row: checkbox + name + school, an inline explanation the
   // player can read BEFORE choosing, and the book button for the full
-  // spell-detail popup.
+  // spell-detail popup. Nothing is pre-selected — every pick belongs
+  // to the player.
   const spellRow = (s) => `
     <label class="block p-2.5 rounded-lg bg-stone-900 border border-stone-800 cursor-pointer transition hover:border-stone-700">
       <div class="flex items-center gap-2">
-        <input type="checkbox" class="qc-spell-check" data-spell-id="${s.id}" data-spell-level="${s.level}" ${preselected.has(s.id) ? 'checked' : ''}>
+        <input type="checkbox" class="qc-spell-check" data-spell-id="${s.id}" data-spell-level="${s.level}">
         <span class="text-sm text-stone-100 font-semibold">${s.name}</span>
         <span class="text-[10px] uppercase tracking-wider text-stone-500 shrink-0">${s.school} · ${s.damage || 'Utility'}</span>
         <button type="button" class="qc-spell-book-btn ml-auto p-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-stone-100 transition shrink-0" data-spell-id="${s.id}" title="Read the full spell explanation">
@@ -566,14 +559,10 @@ function spellPickHtml(char) {
   const ordinal = (n) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`);
   const cantripGroup = groups.find(g => g.level === 0);
   const leveledGroups = groups.filter(g => g.level > 0);
-  // Counters must start from reality: pre-checked recommendations
-  // already consume part of the budget.
-  const initialCantripPicks = cantripGroup ? cantripGroup.spells.filter(s => preselected.has(s.id)).length : 0;
-  const initialLeveledPicks = leveledGroups.reduce((n, g) => n + g.spells.filter(s => preselected.has(s.id)).length, 0);
 
   return `
     <div class="space-y-4">
-      <p class="text-xs text-stone-400">Pick your cantrips and spells for <strong class="text-stone-100">${charClass?.name}</strong> — everything you can cast at Level ${level}, sorted cantrips first. Tap the <strong>📖 book icon</strong> on any spell to read its full explanation.</p>
+      <p class="text-xs text-stone-400">Pick your cantrips and spells for <strong class="text-stone-100">${charClass?.name}</strong> — everything you can cast at Level ${level}, sorted cantrips first. <strong>Nothing is pre-selected: every pick is yours.</strong> Tap the <strong>📖 book icon</strong> on any spell to read its full explanation.</p>
       <div class="p-2.5 rounded-lg bg-stone-900 border border-stone-800 text-[11px] text-stone-400 leading-relaxed">
         ${isPreparedClass(char.classId)
           ? `<strong class="text-stone-200">Prepared Spellcasting:</strong> your ${charClass?.name} can re-choose these spells after any long rest — for now, just pick the ones to start the adventure with.`
@@ -583,12 +572,12 @@ function spellPickHtml(char) {
       </div>
       ${cantripGroup && cantripGroup.spells.length ? `
       <div>
-        <h4 class="text-xs uppercase tracking-wider text-amber-400 font-bold mb-2">Cantrips (choose up to ${maxCantrips} — <span id="qc-cantrips-left" class="text-stone-400">${Math.max(0, maxCantrips - initialCantripPicks)} left</span>)</h4>
+        <h4 class="text-xs uppercase tracking-wider text-amber-400 font-bold mb-2">Cantrips (choose up to ${maxCantrips} — <span id="qc-cantrips-left" class="text-stone-400">${maxCantrips} left</span>)</h4>
         <div class="space-y-1.5">${cantripGroup.spells.map(spellRow).join('')}</div>
       </div>` : ''}
       ${leveledGroups.length ? `
       <div class="p-2.5 rounded-lg bg-stone-900 border border-stone-800 text-[11px] text-stone-300">
-        <strong>Leveled Spells:</strong> choose up to <strong>${maxSpells}</strong> total across all levels — <span id="qc-spells-left" class="text-amber-300 font-bold">${Math.max(0, maxSpells - initialLeveledPicks)} left</span>. Each one casts using your Level ${level} spell slots.
+        <strong>Leveled Spells:</strong> choose up to <strong>${maxSpells}</strong> total across all levels — <span id="qc-spells-left" class="text-amber-300 font-bold">${maxSpells} left</span>. Each one casts using your Level ${level} spell slots.
       </div>` : ''}
       ${leveledGroups.map(g => `
       <div>
@@ -626,6 +615,13 @@ function confirmSpellPick() {
     // Collect every level's checked boxes into the matching bucket.
     const picked = (lvl) => [...document.querySelectorAll(`.qc-spell-check[data-spell-level="${lvl}"]`)]
       .filter(b => b.checked).map(b => b.dataset.spellId);
+    // Nothing picked yet? The player started from a clean page — make
+    // sure a caster never gets created spell-less by accident.
+    const totalPicked = [...document.querySelectorAll('.qc-spell-check')].filter(b => b.checked).length;
+    if (totalPicked === 0) {
+      window.dndApp.ask({ title: 'Choose Your Spells', message: 'Nothing is selected yet! Check at least one cantrip or spell before creating your hero.', confirmText: 'OK' });
+      return;
+    }
     char.spells.cantrips = picked(0);
     for (let lvl = 1; lvl <= 9; lvl++) char.spells['level' + lvl] = picked(lvl);
     // Prepared casters start with their picks READY. Wizards keep the
