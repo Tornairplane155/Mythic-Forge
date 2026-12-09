@@ -23252,20 +23252,64 @@ body::before {
   border-radius: 8px;
   box-shadow: inset 0 0 70px rgba(110, 75, 30, 0.16), 0 10px 26px rgba(62, 40, 18, 0.16);
 }
-@media (min-width: 1024px) {
+@media (min-width: 0px) {
   .book-page::after {
     content: '';
     position: absolute;
-    inset: 0;
+    top: 0; bottom: 0; left: 0;
+    width: 16px;
     pointer-events: none;
-    border-radius: 8px;
-    background: linear-gradient(90deg, transparent 49.5%, rgba(110, 75, 30, 0.16) 50%, rgba(255, 253, 245, 0.35) 50.4%, transparent 50.9%);
+    border-radius: 8px 0 0 8px;
+    /* the binding runs along the LEFT edge only, so nothing ever
+       crosses the middle of a page */
+    background: linear-gradient(90deg, rgba(110, 75, 30, 0.30), rgba(110, 75, 30, 0.08) 55%, transparent);
   }
 }
 .book-title { font-family: var(--font-medieval); letter-spacing: 0.04em; color: #3e2812; }
 .book-rule { height: 1px; background: linear-gradient(90deg, transparent, rgba(92, 58, 33, 0.35), transparent); }
 .book-note { border-bottom: 1px dotted rgba(92, 58, 33, 0.35); }
 .book-leader { flex: 1; border-bottom: 1px dotted rgba(92, 58, 33, 0.35); margin: 0 8px 4px; min-width: 24px; }
+
+/* Book-themed controls: parchment buttons, leather primaries, and
+   serif type that matches the tome pages. */
+.book-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 700;
+  font-family: var(--font-medieval); letter-spacing: 0.03em; line-height: 1.2;
+  color: #5c3a21; cursor: pointer;
+  background: linear-gradient(180deg, #fffdf5, #f0e4c6);
+  border: 1px solid #c9b184;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 2px rgba(62, 40, 18, 0.15);
+  transition: all 0.15s;
+}
+.book-btn:hover { border-color: #9e7b45; background: linear-gradient(180deg, #fffdf5, #e9dab6); }
+.book-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.book-btn-primary {
+  color: #f4ebd0;
+  background: linear-gradient(180deg, #7a3b26, #482012);
+  border-color: #3e2812;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 2px 5px rgba(62, 40, 18, 0.3);
+}
+.book-btn-primary:hover { background: linear-gradient(180deg, #8d452c, #5a2a16); border-color: #3e2812; }
+.book-btn-active {
+  color: #f4ebd0;
+  background: linear-gradient(180deg, #9e2b23, #7a1f18);
+  border-color: #5c1a14;
+}
+.book-btn-active:hover { background: linear-gradient(180deg, #a93128, #7a1f18); border-color: #5c1a14; }
+.book-icon-btn {
+  padding: 5px; border-radius: 7px; color: #5c3a21; border: 1px solid transparent;
+  transition: all 0.15s; cursor: pointer;
+}
+.book-icon-btn:hover { background: rgba(92, 58, 33, 0.10); border-color: rgba(92, 58, 33, 0.25); }
+.book-icon-danger:hover { background: rgba(158, 43, 35, 0.10); color: #9e2b23; }
+.book-input {
+  width: 100%; background: rgba(255, 253, 245, 0.7); border: 1px solid #c9b184;
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; color: #3e2812; outline: none;
+  font-family: Georgia, serif;
+}
+.book-input:focus { border-color: #9e7b45; box-shadow: 0 0 0 2px rgba(158, 123, 69, 0.15); }
+select.book-input { font-family: Georgia, serif; }
 
 /* Parchment surfaces -------------------------------------------------- */
 .parchment-header {
@@ -42936,6 +42980,8 @@ class App {
     this.equipSort = 'category'; // 'category' | 'name' | 'name-desc'
     this.spellSort = 'level'; // 'level' | 'name' | 'name-desc'
     this.notesSort = 'recent'; // 'recent' | 'character'
+    this.notesPageIdx = 0; // which note is open as a book page
+    this.foldersPageIdx = 0; // which folder is open as a book page
     this.editingNoteId = null;
     this.diceRoller = new DiceRoller('dice-tray-container');
 
@@ -43427,86 +43473,68 @@ class App {
       return PALETTE[h % PALETTE.length];
     };
 
-    const noteCard = (n) => {
-      const accent = accentFor(n.characterId || n.id || '');
-      return `
-      <div class="book-note break-inside-avoid pb-2.5 mb-2.5">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="w-2 h-2 rounded-full shrink-0" style="background:${accent}"></span>
-          ${n.title ? `<span class="font-bold text-sm font-medieval" style="color:#3e2812">${n.title}</span>` : `<span class="font-bold text-sm italic" style="color:#8b6f3a">Untitled entry</span>`}
-          <span class="text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap" style="background:${accent}1f; border:1px solid ${accent}55; color:${accent}">${n.characterId ? charName(n.characterId) : 'General'}</span>
-          <span class="text-[10px] ml-auto whitespace-nowrap italic" style="color:#8b6f3a">${fmt(n.updatedAt)}</span>
-          <button class="note-edit-btn p-1 rounded-lg transition hover:bg-black/10" style="color:#5c3a21" data-note-id="${n.id}" title="Edit"><i data-lucide="pencil" class="w-3 h-3"></i></button>
-          <button class="note-delete-btn p-1 rounded-lg transition hover:bg-red-900/10 hover:text-red-700" style="color:#5c3a21" data-note-id="${n.id}" title="Delete"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
-        </div>
-        <p class="text-xs mt-1 whitespace-pre-wrap leading-relaxed" style="color:#4a2f18; font-family: Georgia, serif; font-style: italic;">${n.text}</p>
+    // The book shows ONE entry per page.
+    const totalPages = Math.max(1, sorted.length);
+    const pageIdx = Math.min(Math.max(0, this.notesPageIdx || 0), totalPages - 1);
+    const current = sorted[pageIdx] || null;
+    const currentAccent = current ? accentFor(current.characterId || current.id || '') : '#8b6f3a';
+    const entryPage = current ? `
+      <div class="flex flex-wrap items-center gap-2 pb-2" style="border-bottom:1px solid rgba(92,58,33,0.25)">
+        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${currentAccent}"></span>
+        ${current.title ? `<span class="book-title text-lg font-bold">${current.title}</span>` : `<span class="book-title text-lg font-bold italic" style="opacity:.6">Untitled entry</span>`}
+        <span class="text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap" style="background:${currentAccent}1f; border:1px solid ${currentAccent}55; color:${currentAccent}">${current.characterId ? charName(current.characterId) : 'General'}</span>
+        <span class="text-[10px] italic ml-auto whitespace-nowrap" style="color:#8b6f3a">${fmt(current.updatedAt)}</span>
+        <button class="note-edit-btn book-icon-btn" data-note-id="${current.id}" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+        <button class="note-delete-btn book-icon-btn book-icon-danger" data-note-id="${current.id}" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+      </div>
+      <p class="mt-4 text-sm leading-relaxed whitespace-pre-wrap" style="color:#4a2f18; font-family: Georgia, serif; font-style: italic;">${current.text}</p>
+    ` : `
+      <div class="py-12 text-center space-y-2">
+        <i data-lucide="feather" class="w-8 h-8 mx-auto" style="color:#b09a6e"></i>
+        <div class="book-title text-base font-bold">The pages are blank…</div>
+        <div class="text-xs italic" style="color:#8b6f3a">Dip your quill in the ink on the left and write your first entry.</div>
       </div>
     `;
-    };
-
-    // When sorting by character, group the notes under one header each.
-    let notesBody = '';
-    if (sorted.length === 0) {
-      notesBody = `
-        <div class="py-14 px-6 rounded-2xl bg-stone-900/40 border border-dashed border-stone-800 text-center space-y-2">
-          <i data-lucide="sticky-note" class="w-8 h-8 mx-auto text-stone-600"></i>
-          <div class="text-sm font-bold text-stone-400">No notes yet</div>
-          <div class="text-xs text-stone-500">Jot down your first session note with the form on the left.</div>
-        </div>`;
-    } else if (this.notesSort === 'character') {
-      const groups = [];
-      sorted.forEach(n => {
-        const key = n.characterId || '';
-        let g = groups.find(x => x.key === key);
-        if (!g) { g = { key, name: key ? charName(key) : 'General', notes: [] }; groups.push(g); }
-        g.notes.push(n);
-      });
-      notesBody = groups.map(g => `
-        <section>
-          <h3 class="book-title text-sm font-bold mb-2 flex items-center gap-1.5">
-            <i data-lucide="${g.key ? 'user' : 'globe'}" class="w-3.5 h-3.5"></i> ${g.name}
-            <span style="color:#8b6f3a" class="font-normal">(${g.notes.length})</span>
-          </h3>
-          <div class="columns-1 md:columns-2 gap-3">${g.notes.map(noteCard).join('')}</div>
-        </section>
-      `).join('');
-    } else {
-      notesBody = `<div class="columns-1 md:columns-2 gap-3">${sorted.map(noteCard).join('')}</div>`;
-    }
 
     container.innerHTML = this.pageShell('Notes',
       'Session notes, character ideas, and reminders — tag them to a hero or keep them general.',
       `
-      <div class="book-page p-5 sm:p-8 grid lg:grid-cols-[380px_1fr] gap-7 items-start">
+      <div class="grid lg:grid-cols-[380px_1fr] gap-6 items-start">
         <!-- Compose / edit panel -->
         <div class="p-4 rounded-xl space-y-2.5 lg:sticky lg:top-28" style="background:rgba(255,253,245,0.55); border:1px dashed rgba(92,58,33,0.45)">
           <div class="book-title text-sm font-bold uppercase tracking-wider flex items-center gap-1.5">
             <i data-lucide="feather" class="w-3.5 h-3.5"></i> ${editing ? 'Editing entry' : 'Quill & Ink'}
           </div>
-          <input id="note-title" placeholder="Title (optional)" maxlength="80" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500" value="${editing ? (editing.title || '').replace(/"/g, '&quot;') : ''}">
-          <textarea id="note-text" rows="5" placeholder="Write anything…" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500 resize-y"
+          <input id="note-title" placeholder="Title (optional)" maxlength="80" class="book-input" value="${editing ? (editing.title || '').replace(/"/g, '&quot;') : ''}">
+          <textarea id="note-text" rows="5" placeholder="Write anything…" class="book-input resize-y"
           >${editing ? (editing.text || '') : ''}</textarea>
-          <select id="note-character" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-2 py-2 text-xs text-stone-200 outline-none focus:border-amber-500">
+          <select id="note-character" class="book-input">
             <option value="">General (no character)</option>
             ${saved.map(c => `<option value="${c.id}" ${editing && editing.characterId === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
           </select>
           <div class="flex items-center gap-2">
-            <button id="note-save-btn" class="flex-1 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition">${editing ? 'Save Changes' : 'Add Note'}</button>
-            ${editing ? `<button id="note-cancel-btn" class="px-3 py-2 rounded-lg bg-stone-800 text-stone-400 text-xs transition">Cancel</button>` : ''}
+            <button id="note-save-btn" class="book-btn book-btn-primary flex-1">${editing ? 'Save Changes' : 'Add Note'}</button>
+            ${editing ? `<button id="note-cancel-btn" class="book-btn">Cancel</button>` : ''}
           </div>
         </div>
 
-        <!-- Notes list -->
-        <div class="space-y-4">
+        <!-- The book: one entry per page -->
+        <div class="space-y-3">
           <div class="flex flex-wrap items-center gap-2">
             <span class="book-title text-sm font-bold">Sort</span>
-            <div class="inline-flex rounded-xl overflow-hidden border border-stone-700">
-              <button id="notes-sort-recent" class="px-3 py-1.5 text-xs font-bold transition ${this.notesSort === 'recent' ? 'bg-amber-600 text-stone-950' : 'bg-stone-900 text-stone-300 hover:bg-stone-800'}">🕒 Recent</button>
-              <button id="notes-sort-character" class="px-3 py-1.5 text-xs font-bold transition border-l border-stone-700 ${this.notesSort === 'character' ? 'bg-amber-600 text-stone-950' : 'bg-stone-900 text-stone-300 hover:bg-stone-800'}">👤 By Character</button>
-            </div>
-            <span class="text-xs text-stone-500 ml-auto">${sorted.length} note${sorted.length === 1 ? '' : 's'}</span>
+            <button id="notes-sort-recent" class="book-btn ${this.notesSort === 'recent' ? 'book-btn-active' : ''}">🕒 Recent</button>
+            <button id="notes-sort-character" class="book-btn ${this.notesSort === 'character' ? 'book-btn-active' : ''}">👤 By Character</button>
+            <span class="text-xs italic ml-auto" style="color:#8b6f3a">${sorted.length} entr${sorted.length === 1 ? 'y' : 'ies'}</span>
           </div>
-          ${notesBody}
+          <div class="book-page p-6 sm:p-8 pl-10 relative flex flex-col min-h-[420px]">
+            <div class="flex-1">${entryPage}</div>
+            <div class="book-rule mt-4 mb-3"></div>
+            <div class="flex items-center justify-between gap-2">
+              <button id="notes-prev-page" class="book-btn" ${pageIdx <= 0 ? 'disabled' : ''}>‹ Prev</button>
+              <span class="book-title text-xs font-bold">Page ${pageIdx + 1} of ${totalPages}</span>
+              <button id="notes-next-page" class="book-btn" ${pageIdx >= totalPages - 1 ? 'disabled' : ''}>Next ›</button>
+            </div>
+          </div>
         </div>
       </div>
       `);
@@ -43524,8 +43552,10 @@ class App {
       this.render();
     });
     document.getElementById('note-cancel-btn')?.addEventListener('click', () => { this.editingNoteId = null; this.render(); });
-    document.getElementById('notes-sort-recent')?.addEventListener('click', () => { this.notesSort = 'recent'; this.render(); });
-    document.getElementById('notes-sort-character')?.addEventListener('click', () => { this.notesSort = 'character'; this.render(); });
+    document.getElementById('notes-prev-page')?.addEventListener('click', () => { this.notesPageIdx = pageIdx - 1; this.render(); });
+    document.getElementById('notes-next-page')?.addEventListener('click', () => { this.notesPageIdx = pageIdx + 1; this.render(); });
+    document.getElementById('notes-sort-recent')?.addEventListener('click', () => { this.notesSort = 'recent'; this.notesPageIdx = 0; this.render(); });
+    document.getElementById('notes-sort-character')?.addEventListener('click', () => { this.notesSort = 'character'; this.notesPageIdx = 0; this.render(); });
     container.querySelectorAll('.note-edit-btn').forEach(btn => {
       btn.addEventListener('click', () => { this.editingNoteId = btn.getAttribute('data-note-id'); this.render(); });
     });
@@ -43543,35 +43573,39 @@ class App {
   renderFoldersPage(container) {
     const saved = getSavedCharacters();
     const folders = getFolders();
+    // One page per folder, plus an Unsorted page for heroes outside any
+    // folder (always present when there are no folders at all).
+    const unfiled = saved.filter(c => !folders.some(f => f.id === c.folderId));
+    const showsUnsorted = unfiled.length > 0 || folders.length === 0;
+    const pageCount = Math.max(1, folders.length + (showsUnsorted ? 1 : 0));
+    const pageIdx = Math.min(Math.max(0, this.foldersPageIdx || 0), pageCount - 1);
+    const pageFolder = pageIdx < folders.length ? folders[pageIdx] : null;
+    const showUnsorted = !pageFolder;
 
     container.innerHTML = this.pageShell('Folders',
-      'Group your heroes. Click a folder header to collapse it; nothing is ever deleted by accident.',
+      'Each folder is a page of the book. Group your heroes; nothing is ever deleted by accident.',
       `
       <div class="book-page p-5 sm:p-8 space-y-5">
       <div class="flex flex-wrap items-center gap-3">
         ${this.creatingFolder ? `
-          <input id="new-folder-input" placeholder="Folder name…" maxlength="40" class="flex-1 min-w-[180px] bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500">
-          <button id="new-folder-create-btn" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition">Create</button>
-          <button id="new-folder-cancel-btn" class="px-3 py-2 rounded-lg bg-stone-800 text-stone-400 text-xs transition">Cancel</button>
+          <input id="new-folder-input" placeholder="Folder name…" maxlength="40" class="book-input flex-1 min-w-[180px]">
+          <button id="new-folder-create-btn" class="book-btn book-btn-primary">Create</button>
+          <button id="new-folder-cancel-btn" class="book-btn">Cancel</button>
         ` : `
-          <button id="new-folder-btn" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow">
+          <button id="new-folder-btn" class="book-btn book-btn-primary">
             <i data-lucide="folder-plus" class="w-4 h-4"></i> New Folder
           </button>
-          <div class="flex items-center gap-2 text-xs text-stone-400">
-            <span class="px-2.5 py-1 rounded-full bg-stone-800 font-bold">${folders.length} folder${folders.length === 1 ? '' : 's'}</span>
-            <span class="px-2.5 py-1 rounded-full bg-stone-800 font-bold">${saved.length} hero${saved.length === 1 ? '' : 'es'}</span>
-          </div>
-          <span class="text-[11px] text-stone-500 ml-auto hidden sm:block">Click a folder header to collapse it</span>
+          <span class="text-xs italic" style="color:#8b6f3a">${folders.length} folder${folders.length === 1 ? '' : 's'} · ${saved.length} hero${saved.length === 1 ? '' : 'es'}</span>
         `}
       </div>
 
-      ${folders.length === 0 ? `
+      ${folders.length === 0 && saved.length === 0 ? `
         <div class="py-14 px-6 rounded-2xl bg-stone-900/40 border border-dashed border-stone-800 text-center space-y-2">
           <i data-lucide="folder" class="w-8 h-8 mx-auto text-stone-600"></i>
           <div class="text-sm font-bold text-stone-400">No folders yet</div>
           <div class="text-xs text-stone-500">Make one with "New Folder" to start grouping your heroes.</div>
         </div>
-      ` : `<div class="space-y-3">${folders.map(f => {
+      ` : `<div class="space-y-3">${folders.filter(f => f === pageFolder).map(f => {
         // Each folder gets its own stable accent color.
         const PALETTE = ['#b9342a', '#d97706', '#059669', '#0284c7', '#7c3aed', '#be185d'];
         let hh = 0;
@@ -43585,14 +43619,14 @@ class App {
               <span class="w-3 h-3 rounded-full shrink-0" style="background:${color}; box-shadow:0 0 0 2px ${color}33"></span>
               ${this.editingFolderId === f.id ? `
                 <input id="folder-rename-input" class="flex-1 min-w-[120px] bg-stone-900 border border-stone-700 rounded-lg px-2 py-1 text-sm font-bold text-stone-100 outline-none focus:border-amber-500" value="${(f.name || '').replace(/"/g, '&quot;')}" maxlength="40">
-                <button type="button" class="folder-rename-save-btn p-1.5 rounded-lg text-emerald-700 hover:bg-stone-800 transition" data-folder-id="${f.id}" title="Save name"><i data-lucide="check" class="w-4 h-4"></i></button>
+                <button type="button" class="folder-rename-save-btn book-icon-btn" data-folder-id="${f.id}" title="Save name"><i data-lucide="check" class="w-4 h-4"></i></button>
               ` : `
                 <span class="book-title text-base font-bold">${f.name}</span>
                 <span class="book-leader"></span>
                 <span class="text-[10px] font-bold italic" style="color:#8b6f3a">${chars.length} hero${chars.length === 1 ? '' : 'es'}</span>
-                <button type="button" class="folder-rename-btn p-1.5 rounded-lg transition hover:bg-black/10" style="color:#8b6f3a" data-folder-id="${f.id}" title="Rename folder"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button type="button" class="folder-rename-btn book-icon-btn" data-folder-id="${f.id}" title="Rename folder"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
               `}
-              <button type="button" class="folder-delete-btn p-1.5 rounded-lg transition hover:bg-red-900/10 hover:text-red-700" style="color:#8b6f3a" data-folder-id="${f.id}" title="Delete folder (characters move out, nothing is lost)"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+              <button type="button" class="folder-delete-btn book-icon-btn book-icon-danger" data-folder-id="${f.id}" title="Delete folder (characters move out, nothing is lost)"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
             </div>
             <div class="pl-6 pb-2 ${f.collapsed ? 'hidden' : ''}">
               ${chars.length ? `
@@ -43613,13 +43647,13 @@ class App {
                         <div class="font-bold text-xs text-stone-100 truncate">${c.name}${c.isDead ? ' <span class="text-[9px] px-1.5 py-0.5 rounded bg-red-950/60 border border-red-700 text-red-300 whitespace-nowrap">☠ DEAD</span>' : ''}</div>
                         <div class="text-[10px] text-stone-400 truncate">Level ${c.level} ${charClass.name} • ${c.isDead ? 0 : c.currentHp}/${derived.maxHp} HP • AC ${derived.armorClass}</div>
                       </div>
-                      <select class="move-folder-select text-[10px] bg-stone-800 border border-stone-700 rounded-lg px-1 py-1 text-stone-300 max-w-[100px]" data-id="${c.id}" title="Move to folder">
+                      <select class="move-folder-select book-input text-[10px] px-1 py-1 max-w-[100px]" data-id="${c.id}" title="Move to folder">
                         <option value="">No folder</option>
                         ${folders.map(ff => `<option value="${ff.id}" ${c.folderId === ff.id ? 'selected' : ''}>${ff.name}</option>`).join('')}
                       </select>
-                      <button class="folder-open-char-btn p-1.5 rounded-lg text-amber-400 hover:bg-stone-800 transition" data-id="${c.id}" title="Open Sheet"><i data-lucide="play" class="w-3.5 h-3.5"></i></button>
-                      <button class="folder-pdf-char-btn p-1.5 rounded-lg text-stone-400 hover:text-amber-400 hover:bg-stone-800 transition" data-id="${c.id}" title="Download Sheet PDF"><i data-lucide="file-down" class="w-3.5 h-3.5"></i></button>
-                      <button class="folder-delete-char-btn p-1.5 rounded-lg text-stone-400 hover:text-red-400 hover:bg-stone-800 transition" data-id="${c.id}" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                      <button class="folder-open-char-btn book-icon-btn" data-id="${c.id}" title="Open Sheet"><i data-lucide="play" class="w-3.5 h-3.5"></i></button>
+                      <button class="folder-pdf-char-btn book-icon-btn" data-id="${c.id}" title="Download Sheet PDF"><i data-lucide="file-down" class="w-3.5 h-3.5"></i></button>
+                      <button class="folder-delete-char-btn book-icon-btn book-icon-danger" data-id="${c.id}" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                     </div>
                   `;
                 }).join('')}
@@ -43629,7 +43663,7 @@ class App {
         `;
       }).join('')}</div>`}
 
-      ${saved.filter(c => !folders.some(f => f.id === c.folderId)).length ? `
+      ${showUnsorted && unfiled.length ? `
         <div class="p-4 rounded-2xl border-2 border-dashed border-stone-700">
           <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5"><i data-lucide="users" class="w-4 h-4"></i> Unfiled Heroes <span class="text-stone-500 font-normal normal-case">(${saved.filter(c => !folders.some(f => f.id === c.folderId)).length})</span></h2>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
@@ -43646,19 +43680,25 @@ class App {
                     <div class="text-[10px] text-stone-400 truncate">Level ${c.level} ${charClass.name} • ${c.currentHp}/${derived.maxHp} HP • AC ${derived.armorClass}</div>
                   </div>
                   ${folders.length ? `
-                  <select class="move-folder-select text-[10px] bg-stone-800 border border-stone-700 rounded-lg px-1 py-1 text-stone-300 max-w-[100px]" data-id="${c.id}" title="Move to folder">
+                  <select class="move-folder-select book-input text-[10px] px-1 py-1 max-w-[100px]" data-id="${c.id}" title="Move to folder">
                     <option value="">No folder</option>
                     ${folders.map(ff => `<option value="${ff.id}">${ff.name}</option>`).join('')}
                   </select>` : ''}
-                  <button class="folder-open-char-btn p-1.5 rounded-lg text-amber-400 hover:bg-stone-800 transition" data-id="${c.id}" title="Open Sheet"><i data-lucide="play" class="w-3.5 h-3.5"></i></button>
-                  <button class="folder-pdf-char-btn p-1.5 rounded-lg text-stone-400 hover:text-amber-400 hover:bg-stone-800 transition" data-id="${c.id}" title="Download Sheet PDF"><i data-lucide="file-down" class="w-3.5 h-3.5"></i></button>
-                  <button class="folder-delete-char-btn p-1.5 rounded-lg text-stone-400 hover:text-red-400 hover:bg-stone-800 transition" data-id="${c.id}" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  <button class="folder-open-char-btn book-icon-btn" data-id="${c.id}" title="Open Sheet"><i data-lucide="play" class="w-3.5 h-3.5"></i></button>
+                  <button class="folder-pdf-char-btn book-icon-btn" data-id="${c.id}" title="Download Sheet PDF"><i data-lucide="file-down" class="w-3.5 h-3.5"></i></button>
+                  <button class="folder-delete-char-btn book-icon-btn book-icon-danger" data-id="${c.id}" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                 </div>
               `;
             }).join('')}
           </div>
         </div>
       ` : ''}
+      <div class="book-rule mt-4 mb-3"></div>
+      <div class="flex items-center justify-between gap-2">
+        <button id="folders-prev-page" class="book-btn" ${pageIdx <= 0 ? 'disabled' : ''}>‹ Prev</button>
+        <span class="book-title text-xs font-bold">Page ${pageIdx + 1} of ${pageCount}</span>
+        <button id="folders-next-page" class="book-btn" ${pageIdx >= pageCount - 1 ? 'disabled' : ''}>Next ›</button>
+      </div>
       </div>
       `);
 
@@ -43687,6 +43727,16 @@ class App {
       if (e.key === 'Enter') { e.preventDefault(); createFolder(); }
     });
     document.getElementById('new-folder-input')?.focus();
+
+    // Page navigation (one folder per page).
+    document.getElementById('folders-prev-page')?.addEventListener('click', () => {
+      this.foldersPageIdx = Math.max(0, (this.foldersPageIdx || 0) - 1);
+      this.render();
+    });
+    document.getElementById('folders-next-page')?.addEventListener('click', () => {
+      this.foldersPageIdx = (this.foldersPageIdx || 0) + 1;
+      this.render();
+    });
 
     document.querySelectorAll('.folder-header').forEach(header => {
       header.addEventListener('click', (e) => {
