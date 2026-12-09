@@ -294,15 +294,13 @@ class App {
       `
       <div class="flex flex-wrap items-center gap-3">
         <input id="equip-search" placeholder="Search equipment…" class="flex-1 min-w-[220px] bg-stone-900 border border-stone-700 rounded-xl px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500" value="${this.equipSearch.replace(/"/g, '&quot;')}">
-        <div class="inline-flex rounded-xl overflow-hidden border border-stone-700" title="Show only one kind of equipment">
-          ${[['all', 'All'], ['armor', 'Armor'], ['weapon', 'Weapons'], ['gear', 'Gear']].map(([id, label]) => `
-            <button class="equip-type-btn px-3 py-2 text-xs font-bold transition ${typeFilter === id ? 'bg-amber-600 text-stone-950' : 'bg-stone-900 text-stone-300 hover:bg-stone-800'}" data-type="${id}">${label}</button>
-          `).join('')}
-        </div>
-        <select id="equip-sort" class="bg-stone-900 border border-stone-700 rounded-xl px-2.5 py-2 text-xs font-bold text-stone-200 outline-none focus:border-amber-500" title="Sort the equipment list">
-          <option value="category" ${this.equipSort === 'category' ? 'selected' : ''}>Sort: Category (default)</option>
-          <option value="name" ${this.equipSort === 'name' ? 'selected' : ''}>Sort: Name A–Z</option>
-          <option value="name-desc" ${this.equipSort === 'name-desc' ? 'selected' : ''}>Sort: Name Z–A</option>
+        <select id="equip-view" class="bg-stone-900 border border-stone-700 rounded-xl px-2.5 py-2 text-xs font-bold text-stone-200 outline-none focus:border-amber-500" title="Sort and filter the equipment list">
+          <option value="category" ${typeFilter === 'all' && this.equipSort === 'category' ? 'selected' : ''}>View: All · Category</option>
+          <option value="name" ${typeFilter === 'all' && this.equipSort === 'name' ? 'selected' : ''}>View: All · Name A–Z</option>
+          <option value="name-desc" ${typeFilter === 'all' && this.equipSort === 'name-desc' ? 'selected' : ''}>View: All · Name Z–A</option>
+          <option value="armor" ${typeFilter === 'armor' ? 'selected' : ''}>View: Armor only</option>
+          <option value="weapon" ${typeFilter === 'weapon' ? 'selected' : ''}>View: Weapons only</option>
+          <option value="gear" ${typeFilter === 'gear' ? 'selected' : ''}>View: Gear only</option>
         </select>
       </div>
       ${favCards ? `
@@ -345,15 +343,16 @@ class App {
       `}
       `);
 
-    document.getElementById('equip-sort')?.addEventListener('change', (e) => {
-      this.equipSort = e.target.value;
+    document.getElementById('equip-view')?.addEventListener('change', (e) => {
+      const v = e.target.value;
+      if (v === 'armor' || v === 'weapon' || v === 'gear') {
+        this.equipType = v;
+        this.equipSort = 'category';
+      } else {
+        this.equipType = 'all';
+        this.equipSort = v;
+      }
       this.render();
-    });
-    container.querySelectorAll('.equip-type-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        this.equipType = btn.getAttribute('data-type');
-        this.render();
-      });
     });
     this.bindFavoritesAndSearch(container, 'equip-search', (v) => { this.equipSearch = v; });
   }
@@ -1019,19 +1018,6 @@ class App {
                 <i data-lucide="users" class="w-6 h-6 text-amber-400"></i> My Character Roster
               </h2>
               <p class="text-xs text-stone-400">Characters saved in your browser</p>
-            </div>
-
-            <!-- Import / Export Actions -->
-            <div class="flex items-center gap-2 flex-wrap justify-end">
-              <label class="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-stone-300 text-xs font-semibold cursor-pointer transition flex items-center gap-1.5">
-                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import JSON
-                <input type="file" id="import-json-input" accept=".json" class="hidden">
-              </label>
-              ${saved.length > 0 ? `
-                <button id="export-all-json-btn" class="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-stone-300 text-xs font-semibold transition flex items-center gap-1.5">
-                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Backup All
-                </button>
-              ` : ''}
             </div>
           </div>
 
