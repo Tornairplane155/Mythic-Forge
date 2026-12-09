@@ -1,4 +1,4 @@
-import { getSavedCharacters, saveCharacter, deleteCharacter, duplicateCharacter, exportAllCharactersToJSON, importCharactersFromJSON } from './services/storageService.js';
+import { getSavedCharacters, saveCharacter, deleteCharacter, duplicateCharacter, exportAllCharactersToJSON, importCharactersFromJSON, getFolders, saveFolders } from './services/storageService.js';
 import { generateRandomCharacter, generateFourRandomHeroes } from './services/randomHeroGenerator.js';
 import { generateCharacterPDF } from './services/pdfExportService.js';
 import { DiceRoller } from './components/diceRoller.js';
@@ -12,13 +12,23 @@ import { openUserProfileModal } from './components/userProfileModal.js';
 import { renderUserBadge } from './services/profileService.js';
 import { RACES } from './data/races.js';
 import { CLASSES } from './data/classes.js';
+import { ARMOR, WEAPONS, GEAR } from './data/equipment.js';
+import { SPELLS, bySpellName } from './data/spells.js';
 import { calculateDerivedStats } from './services/characterModel.js';
+import { getFavorites, toggleFavorite } from './services/favoritesService.js';
+import { getNotes, saveNote, deleteNote } from './services/notesService.js';
 
 class App {
   constructor() {
-    this.currentView = 'roster'; // 'roster', 'wizard', 'sheet'
+    this.currentView = 'roster'; // 'roster' (Home), 'equipment', 'spells', 'notes', 'folders', 'import', 'export', 'quick', 'sheet'
     this.activeCharacter = null;
     this.pendingDeleteId = null;
+    this.creatingFolder = false; // inline "New Folder" input is showing
+    this.editingFolderId = null; // folder being renamed inline
+    this.equipSearch = '';
+    this.spellSearch = '';
+    this.notesSort = 'recent'; // 'recent' | 'character'
+    this.editingNoteId = null;
     this.diceRoller = new DiceRoller('dice-tray-container');
 
     // Generate 4 randomized starter heroes for the session (per Q3 user instruction: random every time!)
@@ -136,8 +146,22 @@ class App {
     const mainContainer = document.getElementById('app-main');
     if (!mainContainer) return;
 
+    this.renderTabs();
+
     if (this.currentView === 'roster') {
       this.renderRoster(mainContainer);
+    } else if (this.currentView === 'equipment') {
+      this.renderEquipmentPage(mainContainer);
+    } else if (this.currentView === 'spells') {
+      this.renderSpellsPage(mainContainer);
+    } else if (this.currentView === 'notes') {
+      this.renderNotesPage(mainContainer);
+    } else if (this.currentView === 'folders') {
+      this.renderFoldersPage(mainContainer);
+    } else if (this.currentView === 'import') {
+      this.renderImportPage(mainContainer);
+    } else if (this.currentView === 'export') {
+      this.renderExportPage(mainContainer);
     } else if (this.currentView === 'quick') {
       mainContainer.innerHTML = `<div id="quick-create-page-container"></div>`;
       renderQuickCreatePage('quick-create-page-container',
@@ -159,6 +183,573 @@ class App {
     }
 
     if (window.lucide) window.lucide.createIcons();
+  }
+
+  // Top tab bar under the site header. Home is the roster; everything
+  // else is a standalone page that works without any character.
+  renderTabs() {
+    const nav = document.getElementById('app-tabs');
+    if (!nav) return;
+    const tabs = [
+      { id: 'home', label: 'Home', icon: 'home' },
+      { id: 'equipment', label: 'Equipment', icon: 'sword' },
+      { id: 'spells', label: 'Spells', icon: 'sparkles' },
+      { id: 'notes', label: 'Notes', icon: 'sticky-note' },
+      { id: 'folders', label: 'Folders', icon: 'folder' },
+      { id: 'import', label: 'Import', icon: 'upload' },
+      { id: 'export', label: 'Export', icon: 'download' }
+    ];
+    const current = this.currentView === 'roster' ? 'home' : this.currentView;
+    nav.innerHTML = `
+      <div class="max-w-6xl mx-auto px-4 flex gap-1 overflow-x-auto py-1.5">
+        ${tabs.map(t => `
+          <button class="app-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shrink-0 ${current === t.id ? 'bg-crimson-600 text-white shadow' : 'text-amber-100/80 hover:bg-white/10'}" data-tab="${t.id}">
+            <i data-lucide="${t.icon}" class="w-3.5 h-3.5"></i> ${t.label}
+          </button>
+        `).join('')}
+      </div>
+    `;
+    nav.querySelectorAll('.app-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-tab');
+        this.currentView = id === 'home' ? 'roster' : id;
+        this.editingNoteId = null;
+        this.creatingFolder = false;
+        this.editingFolderId = null;
+        this.render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+  }
+
+  // Shared page shell: title + subtitle + parchment content container.
+  pageShell(title, subtitle, body) {
+    return `
+      <div class="max-w-6xl mx-auto px-4 py-6 space-y-5">
+        <div>
+          <h1 class="text-3xl font-black font-medieval text-stone-100">${title}</h1>
+          <p class="text-sm text-stone-400 mt-0.5">${subtitle}</p>
+        </div>
+        ${body}
+      </div>
+    `;
+  }
+
+  // ★ Equipment browser --------------------------------------------------
+  renderEquipmentPage(container) {
+    const favs = getFavorites();
+    const favorite = (kind, id) => (kind === 'spell' ? favs.spells : favs.items).includes(id);
+
+    const card = (id, name, detail) => {
+      const fav = favorite('item', id);
+      return `
+        <div class="p-3 rounded-xl border flex items-start gap-2 transition ${fav ? 'bg-stone-900 border-amber-600/50' : 'bg-stone-900 border-stone-800'}" data-search-name="${name}">
+          <div class="min-w-0 flex-1">
+            <div class="font-bold text-xs text-stone-100">${name}</div>
+            <div class="text-[11px] text-stone-400 mt-0.5 leading-relaxed">${detail}</div>
+          </div>
+          <button type="button" class="fav-btn p-1.5 rounded-lg shrink-0 transition ${fav ? 'text-amber-500 hover:bg-stone-800' : 'text-stone-500 hover:text-amber-400 hover:bg-stone-800'}" data-kind="item" data-fav-id="${id}" title="${fav ? 'Remove from favorites' : 'Favorite'}">
+            <i data-lucide="star" class="w-4 h-4 ${fav ? 'fill-current' : ''}"></i>
+          </button>
+        </div>
+      `;
+    };
+
+    const armorCard = (id, a) => card(id, a.name,
+      a.type === 'shield'
+        ? `Shield • +${a.acBonus} AC • ${a.cost}`
+        : `Armor (${a.type}) • AC ${a.baseAC}${a.dexMod ? ' + DEX' : ''}${a.maxDex ? ' (max +' + a.maxDex + ')' : ''} • ${a.cost}${a.stealthDisadv ? ' • Stealth ⚠' : ''}${a.minStr ? ' • STR ' + a.minStr + '+' : ''}`);
+    const weaponCard = (id, w) => card(id, w.name,
+      `${w.damage ? w.damage + ' ' + w.damageType : 'No damage'} • ${(w.properties || []).join(', ') || 'Melee'} • ${w.weight} lb.`);
+    const gearCard = (id, g) => card(id, g.name, `${g.cost}${g.weight ? ' • ' + g.weight + ' lb.' : ''} • ${g.effect}`);
+
+    const armorGroups = [
+      { label: 'Light Armor', items: Object.entries(ARMOR).filter(([, a]) => a.type === 'light') },
+      { label: 'Medium Armor', items: Object.entries(ARMOR).filter(([, a]) => a.type === 'medium') },
+      { label: 'Heavy Armor', items: Object.entries(ARMOR).filter(([, a]) => a.type === 'heavy') },
+      { label: 'Shields', items: Object.entries(ARMOR).filter(([, a]) => a.type === 'shield') }
+    ];
+    const weaponGroups = [
+      { label: 'Simple Melee Weapons', items: Object.entries(WEAPONS).filter(([, w]) => w.category === 'simple' && w.type === 'melee') },
+      { label: 'Simple Ranged Weapons', items: Object.entries(WEAPONS).filter(([, w]) => w.category === 'simple' && w.type === 'ranged') },
+      { label: 'Martial Melee Weapons', items: Object.entries(WEAPONS).filter(([, w]) => w.category === 'martial' && w.type === 'melee') },
+      { label: 'Martial Ranged Weapons', items: Object.entries(WEAPONS).filter(([, w]) => w.category === 'martial' && w.type === 'ranged') }
+    ];
+
+    const favCards = favs.items.map(id => {
+      if (ARMOR[id]) return armorCard(id, ARMOR[id]);
+      if (WEAPONS[id]) return weaponCard(id, WEAPONS[id]);
+      if (GEAR[id]) return gearCard(id, GEAR[id]);
+      return '';
+    }).filter(Boolean).join('');
+
+    container.innerHTML = this.pageShell('Equipment',
+      'Browse armor, weapons, and gear without a character. Star anything to favorite it.',
+      `
+      <div class="flex flex-wrap items-center gap-3">
+        <input id="equip-search" placeholder="Search equipment…" class="flex-1 min-w-[220px] bg-stone-900 border border-stone-700 rounded-xl px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500" value="${this.equipSearch.replace(/"/g, '&quot;')}">
+      </div>
+      ${favCards ? `
+        <section class="p-4 rounded-2xl bg-amber-500/10 border border-amber-600/40">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2.5 flex items-center gap-1.5"><i data-lucide="star" class="w-4 h-4 fill-current"></i> Favorites</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${favCards}</div>
+        </section>
+      ` : ''}
+      ${armorGroups.map(g => g.items.length ? `
+        <section>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5"><i data-lucide="shield" class="w-4 h-4"></i> ${g.label}</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${g.items.map(([id, a]) => armorCard(id, a)).join('')}</div>
+        </section>
+      ` : '').join('')}
+      ${weaponGroups.map(g => g.items.length ? `
+        <section>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5"><i data-lucide="sword" class="w-4 h-4"></i> ${g.label}</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${g.items.map(([id, w]) => weaponCard(id, w)).join('')}</div>
+        </section>
+      ` : '').join('')}
+      <section>
+        <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5"><i data-lucide="backpack" class="w-4 h-4"></i> Adventuring Gear</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${Object.entries(GEAR).map(([id, g]) => gearCard(id, g)).join('')}</div>
+      </section>
+      `);
+
+    this.bindFavoritesAndSearch(container, 'equip-search', (v) => { this.equipSearch = v; });
+  }
+
+  // ★ Spell browser ------------------------------------------------------
+  renderSpellsPage(container) {
+    const favs = getFavorites();
+    const favorite = (id) => favs.spells.includes(id);
+    const all = Object.values(SPELLS).sort(bySpellName);
+
+    const card = (s) => {
+      const fav = favorite(s.id);
+      return `
+        <div class="p-3 rounded-xl border flex items-start gap-2 transition cursor-pointer spell-card ${fav ? 'bg-stone-900 border-amber-600/50' : 'bg-stone-900 border-stone-800 hover:border-stone-700'}" data-search-name="${s.name}" data-spell-id="${s.id}" title="Click to read the full explanation">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-xs text-stone-100 truncate">${s.name}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-800 text-stone-300 shrink-0">${s.school}</span>
+            </div>
+            <div class="text-[11px] text-stone-400 mt-0.5">${s.damage || 'Utility'} • ${s.castingTime} • ${s.range}</div>
+            <div class="text-[11px] text-stone-500 mt-0.5 line-clamp-2">${s.beginnerAdvice || s.description || ''}</div>
+          </div>
+          <button type="button" class="fav-btn p-1.5 rounded-lg shrink-0 transition ${fav ? 'text-amber-500 hover:bg-stone-800' : 'text-stone-500 hover:text-amber-400 hover:bg-stone-800'}" data-kind="spell" data-fav-id="${s.id}" title="${fav ? 'Remove from favorites' : 'Favorite'}">
+            <i data-lucide="star" class="w-4 h-4 ${fav ? 'fill-current' : ''}"></i>
+          </button>
+        </div>
+      `;
+    };
+
+    const favSection = favs.spells.length ? `
+      <section class="p-4 rounded-2xl bg-amber-500/10 border border-amber-600/40">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2.5 flex items-center gap-1.5"><i data-lucide="star" class="w-4 h-4 fill-current"></i> Favorite Spells</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${favs.spells.map(id => SPELLS[id]).filter(Boolean).map(card).join('')}</div>
+      </section>` : '';
+
+    const levels = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+    const ordinal = (l) => l === 0 ? 'Cantrips' : l === 1 ? '1st-Level Spells' : l === 2 ? '2nd-Level Spells' : l === 3 ? '3rd-Level Spells' : `${l}th-Level Spells`;
+
+    container.innerHTML = this.pageShell('Spells',
+      'Every spell in the game, no character needed. Star your favorites to see them first when creating a hero.',
+      `
+      <input id="spell-search" placeholder="Search spells…" class="w-full bg-stone-900 border border-stone-700 rounded-xl px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500" value="${this.spellSearch.replace(/"/g, '&quot;')}">
+      ${favSection}
+      ${levels.map(l => {
+        const group = all.filter(s => s.level === l);
+        if (!group.length) return '';
+        return `
+          <section>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2">${ordinal(l)} <span class="text-stone-500 font-normal normal-case">(${group.length})</span></h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${group.map(card).join('')}</div>
+          </section>
+        `;
+      }).join('')}
+      `);
+
+    this.bindFavoritesAndSearch(container, 'spell-search', (v) => { this.spellSearch = v; });
+    container.querySelectorAll('.spell-card').forEach(el => {
+      el.addEventListener('click', (e) => {
+        if (e.target.closest('.fav-btn')) return;
+        const id = el.getAttribute('data-spell-id');
+        if (id) window.openSpellDetailModal(id);
+      });
+    });
+  }
+
+  // Shared binding for the Equipment/Spells pages: live search filter
+  // (no re-render, keeps focus) and favorite toggles.
+  bindFavoritesAndSearch(container, inputId, onSearch) {
+    const input = document.getElementById(inputId);
+    input?.addEventListener('input', () => {
+      const q = input.value.toLowerCase();
+      onSearch(input.value);
+      container.querySelectorAll('[data-search-name]').forEach(el => {
+        el.classList.toggle('hidden', !!q && !el.getAttribute('data-search-name').toLowerCase().includes(q));
+      });
+    });
+    container.querySelectorAll('.fav-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleFavorite(btn.getAttribute('data-kind'), btn.getAttribute('data-fav-id'));
+        this.render();
+      });
+    });
+  }
+
+  // 📝 Notes journal ------------------------------------------------------
+  renderNotesPage(container) {
+    const notes = getNotes();
+    const saved = getSavedCharacters();
+    const charName = (id) => {
+      const c = saved.find(x => x.id === id);
+      return c ? c.name : 'Deleted character';
+    };
+    const editing = this.editingNoteId ? notes.find(n => n.id === this.editingNoteId) : null;
+
+    let sorted;
+    if (this.notesSort === 'character') {
+      sorted = [...notes].sort((a, b) => {
+        const an = a.characterId ? charName(a.characterId) : '~ General';
+        const bn = b.characterId ? charName(b.characterId) : '~ General';
+        return an.localeCompare(bn) || (b.updatedAt || '').localeCompare(a.updatedAt || '');
+      });
+    } else {
+      sorted = [...notes].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+    }
+
+    const fmt = (iso) => {
+      try { return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
+    };
+
+    container.innerHTML = this.pageShell('Notes',
+      'Session notes, character ideas, and reminders — tag them to a hero or keep them general.',
+      `
+      <div class="p-4 rounded-2xl bg-stone-900 border border-stone-800 space-y-2">
+        <div class="text-xs font-bold text-stone-400">${editing ? 'Editing note' : 'New note'}</div>
+        <input id="note-title" placeholder="Title (optional)" maxlength="80" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500" value="${editing ? (editing.title || '').replace(/"/g, '&quot;') : ''}">
+        <textarea id="note-text" rows="3" placeholder="Write anything…" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500 resize-y"
+        >${editing ? (editing.text || '') : ''}</textarea>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="note-character" class="bg-stone-950 border border-stone-700 rounded-lg px-2 py-1.5 text-xs text-stone-200 outline-none focus:border-amber-500">
+            <option value="">General (no character)</option>
+            ${saved.map(c => `<option value="${c.id}" ${editing && editing.characterId === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
+          </select>
+          <button id="note-save-btn" class="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition">${editing ? 'Save Changes' : 'Add Note'}</button>
+          ${editing ? `<button id="note-cancel-btn" class="px-3 py-1.5 rounded-lg bg-stone-800 text-stone-400 text-xs transition">Cancel</button>` : ''}
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold text-stone-400">Sort by:</span>
+        <button id="notes-sort-recent" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${this.notesSort === 'recent' ? 'bg-amber-600 text-stone-950' : 'bg-stone-900 text-stone-300 border border-stone-700'}">Recent</button>
+        <button id="notes-sort-character" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${this.notesSort === 'character' ? 'bg-amber-600 text-stone-950' : 'bg-stone-900 text-stone-300 border border-stone-700'}">By Character</button>
+      </div>
+
+      ${sorted.length === 0 ? `<div class="py-10 text-center text-sm text-stone-500">No notes yet — write your first one above!</div>` : sorted.map(n => `
+        <div class="p-4 rounded-xl bg-stone-900 border border-stone-800 space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            ${n.title ? `<span class="font-bold text-sm text-stone-100">${n.title}</span>` : ''}
+            <span class="text-[10px] px-2 py-0.5 rounded-full ${n.characterId ? 'bg-amber-500/15 border border-amber-600/40 text-amber-800' : 'bg-stone-800 text-stone-400'} font-bold whitespace-nowrap">${n.characterId ? charName(n.characterId) : 'General'}</span>
+            <span class="text-[10px] text-stone-500 ml-auto whitespace-nowrap">${fmt(n.updatedAt)}</span>
+            <button class="note-edit-btn p-1.5 rounded-lg text-stone-400 hover:text-amber-400 hover:bg-stone-800 transition" data-note-id="${n.id}" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+            <button class="note-delete-btn p-1.5 rounded-lg text-stone-400 hover:text-red-400 hover:bg-stone-800 transition" data-note-id="${n.id}" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+          <p class="text-xs text-stone-300 whitespace-pre-wrap leading-relaxed">${n.text}</p>
+        </div>
+      `).join('')}
+      `);
+
+    document.getElementById('note-save-btn')?.addEventListener('click', () => {
+      const text = (document.getElementById('note-text')?.value || '').trim();
+      if (!text) return;
+      saveNote({
+        id: this.editingNoteId || undefined,
+        title: (document.getElementById('note-title')?.value || '').trim(),
+        text,
+        characterId: document.getElementById('note-character')?.value || null
+      });
+      this.editingNoteId = null;
+      this.render();
+    });
+    document.getElementById('note-cancel-btn')?.addEventListener('click', () => { this.editingNoteId = null; this.render(); });
+    document.getElementById('notes-sort-recent')?.addEventListener('click', () => { this.notesSort = 'recent'; this.render(); });
+    document.getElementById('notes-sort-character')?.addEventListener('click', () => { this.notesSort = 'character'; this.render(); });
+    container.querySelectorAll('.note-edit-btn').forEach(btn => {
+      btn.addEventListener('click', () => { this.editingNoteId = btn.getAttribute('data-note-id'); this.render(); });
+    });
+    container.querySelectorAll('.note-delete-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const ok = await this.ask({ title: 'Delete Note', message: 'Delete this note? This cannot be undone.', confirmText: 'Delete', cancelText: 'Keep it' });
+        if (!ok) return;
+        deleteNote(btn.getAttribute('data-note-id'));
+        this.render();
+      });
+    });
+  }
+
+  // 📁 Folders page ---------------------------------------------------
+  renderFoldersPage(container) {
+    const saved = getSavedCharacters();
+    const folders = getFolders();
+
+    container.innerHTML = this.pageShell('Folders',
+      'Group your heroes. Click a folder header to collapse it; nothing is ever deleted by accident.',
+      `
+      <div class="flex flex-wrap items-center gap-2">
+        ${this.creatingFolder ? `
+          <input id="new-folder-input" placeholder="Folder name…" maxlength="40" class="flex-1 min-w-[180px] bg-stone-900 border border-stone-700 rounded-lg px-2.5 py-1.5 text-sm text-stone-100 outline-none focus:border-amber-500">
+          <button id="new-folder-create-btn" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition">Create</button>
+          <button id="new-folder-cancel-btn" class="px-2.5 py-1.5 rounded-lg bg-stone-800 text-stone-400 text-xs transition">Cancel</button>
+        ` : `
+          <button id="new-folder-btn" class="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-amber-400 text-xs font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> New Folder
+          </button>
+          <span class="text-xs text-stone-500">${folders.length} folder${folders.length === 1 ? '' : 's'} • ${saved.length} hero${saved.length === 1 ? '' : 'es'} saved</span>
+        `}
+      </div>
+
+      ${folders.length === 0 ? `
+        <div class="py-10 text-center text-sm text-stone-500">No folders yet — make one to start grouping your heroes.</div>
+      ` : folders.map(f => {
+        const chars = saved.filter(c => c.folderId === f.id);
+        return `
+          <div class="rounded-2xl border border-stone-800 overflow-hidden" style="background:rgba(62,40,18,0.05)">
+            <div class="folder-header flex flex-wrap items-center gap-2 px-4 py-3 cursor-pointer select-none hover:bg-black/5 transition" data-folder-id="${f.id}">
+              <i data-lucide="${f.collapsed ? 'chevron-right' : 'chevron-down'}" class="w-4 h-4 text-amber-400 shrink-0"></i>
+              <i data-lucide="${f.collapsed ? 'folder' : 'folder-open'}" class="w-4 h-4 text-amber-400 shrink-0"></i>
+              ${this.editingFolderId === f.id ? `
+                <input id="folder-rename-input" class="flex-1 min-w-[120px] bg-stone-900 border border-stone-700 rounded-lg px-2 py-1 text-sm font-bold text-stone-100 outline-none focus:border-amber-500" value="${(f.name || '').replace(/"/g, '&quot;')}" maxlength="40">
+                <button type="button" class="folder-rename-save-btn p-1.5 rounded-lg text-emerald-700 hover:bg-stone-800 transition" data-folder-id="${f.id}" title="Save name"><i data-lucide="check" class="w-4 h-4"></i></button>
+              ` : `
+                <span class="font-bold text-sm text-stone-100">${f.name}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-stone-800 text-stone-400 font-bold">${chars.length}</span>
+                <button type="button" class="folder-rename-btn p-1.5 rounded-lg text-stone-400 hover:text-amber-400 hover:bg-stone-800 transition" data-folder-id="${f.id}" title="Rename folder"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+              `}
+              <button type="button" class="folder-delete-btn ml-auto p-1.5 rounded-lg text-stone-400 hover:text-red-400 hover:bg-stone-800 transition" data-folder-id="${f.id}" title="Delete folder (characters move out, nothing is lost)"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-4 ${f.collapsed ? 'hidden' : ''}">
+              ${chars.length ? `<div class="space-y-2">
+                ${chars.map(c => {
+                  const charClass = CLASSES[c.classId] || { name: c.customClassName || 'Warrior' };
+                  const derived = calculateDerivedStats(c);
+                  return `
+                    <div class="flex flex-wrap items-center gap-2.5 p-2.5 rounded-xl bg-stone-900 border border-stone-800 hover:border-amber-600/40 transition">
+                      <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${c.isDead ? 'bg-red-500/10 border border-red-700/50 text-red-500' : 'bg-amber-500/10 border border-amber-500/30 text-amber-400'}">
+                        <i data-lucide="${c.isDead ? 'skull' : (c.avatarIcon || 'shield')}" class="w-4 h-4"></i>
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <div class="font-bold text-xs text-stone-100 truncate">${c.name}${c.isDead ? ' <span class="text-[9px] px-1.5 py-0.5 rounded bg-red-950/60 border border-red-700 text-red-300 whitespace-nowrap">☠ DEAD</span>' : ''}</div>
+                        <div class="text-[10px] text-stone-400 truncate">Level ${c.level} ${charClass.name} • ${c.isDead ? 0 : c.currentHp}/${derived.maxHp} HP • AC ${derived.armorClass}</div>
+                      </div>
+                      <select class="move-folder-select text-[10px] bg-stone-800 border border-stone-700 rounded-lg px-1 py-1 text-stone-300 max-w-[100px]" data-id="${c.id}" title="Move to folder">
+                        <option value="">No folder</option>
+                        ${folders.map(ff => `<option value="${ff.id}" ${c.folderId === ff.id ? 'selected' : ''}>${ff.name}</option>`).join('')}
+                      </select>
+                      <button class="folder-open-char-btn p-1.5 rounded-lg text-amber-400 hover:bg-stone-800 transition" data-id="${c.id}" title="Open Sheet"><i data-lucide="play" class="w-3.5 h-3.5"></i></button>
+                      <button class="folder-delete-char-btn p-1.5 rounded-lg text-stone-400 hover:text-red-400 hover:bg-stone-800 transition" data-id="${c.id}" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>` : `<p class="text-xs text-stone-500 py-2">Empty folder — move characters in with the folder picker on any character.</p>`}
+            </div>
+          </div>
+        `;
+      }).join('')}
+
+      ${saved.filter(c => !folders.some(f => f.id === c.folderId)).length ? `
+        <div>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2">Unfiled Heroes</h2>
+          <div class="space-y-2">
+            ${saved.filter(c => !folders.some(f => f.id === c.folderId)).map(c => {
+              const charClass = CLASSES[c.classId] || { name: c.customClassName || 'Warrior' };
+              const derived = calculateDerivedStats(c);
+              return `
+                <div class="flex flex-wrap items-center gap-2.5 p-2.5 rounded-xl bg-stone-900 border border-stone-800">
+                  <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${c.isDead ? 'bg-red-500/10 border border-red-700/50 text-red-500' : 'bg-amber-500/10 border border-amber-500/30 text-amber-400'}">
+                    <i data-lucide="${c.isDead ? 'skull' : (c.avatarIcon || 'shield')}" class="w-4 h-4"></i>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="font-bold text-xs text-stone-100 truncate">${c.name}</div>
+                    <div class="text-[10px] text-stone-400 truncate">Level ${c.level} ${charClass.name} • ${c.currentHp}/${derived.maxHp} HP • AC ${derived.armorClass}</div>
+                  </div>
+                  ${folders.length ? `
+                  <select class="move-folder-select text-[10px] bg-stone-800 border border-stone-700 rounded-lg px-1 py-1 text-stone-300 max-w-[100px]" data-id="${c.id}" title="Move to folder">
+                    <option value="">No folder</option>
+                    ${folders.map(ff => `<option value="${ff.id}">${ff.name}</option>`).join('')}
+                  </select>` : ''}
+                  <button class="folder-open-char-btn p-1.5 rounded-lg text-amber-400 hover:bg-stone-800 transition" data-id="${c.id}" title="Open Sheet"><i data-lucide="play" class="w-3.5 h-3.5"></i></button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : ''}
+      `);
+
+    this.bindFolderPageEvents();
+  }
+
+  // All folder-page interactions (create, rename, collapse, delete, move).
+  bindFolderPageEvents() {
+    const refreshFolders = (mutate) => {
+      const folders = getFolders();
+      mutate(folders);
+      saveFolders(folders);
+    };
+
+    document.getElementById('new-folder-btn')?.addEventListener('click', () => { this.creatingFolder = true; this.render(); });
+    document.getElementById('new-folder-cancel-btn')?.addEventListener('click', () => { this.creatingFolder = false; this.render(); });
+    const createFolder = () => {
+      const name = (document.getElementById('new-folder-input')?.value || '').trim();
+      if (!name) return;
+      refreshFolders(folders => folders.push({ id: 'folder_' + Date.now(), name, collapsed: false }));
+      this.creatingFolder = false;
+      this.render();
+    };
+    document.getElementById('new-folder-create-btn')?.addEventListener('click', createFolder);
+    document.getElementById('new-folder-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); createFolder(); }
+    });
+    document.getElementById('new-folder-input')?.focus();
+
+    document.querySelectorAll('.folder-header').forEach(header => {
+      header.addEventListener('click', (e) => {
+        if (e.target.closest('button') || e.target.closest('input')) return;
+        const id = header.getAttribute('data-folder-id');
+        refreshFolders(folders => {
+          const f = folders.find(x => x.id === id);
+          if (f) f.collapsed = !f.collapsed;
+        });
+        this.render();
+      });
+    });
+
+    document.querySelectorAll('.folder-rename-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.editingFolderId = btn.getAttribute('data-folder-id');
+        this.render();
+      });
+    });
+    const saveFolderRename = () => {
+      const id = this.editingFolderId;
+      if (!id) return;
+      const name = (document.getElementById('folder-rename-input')?.value || '').trim();
+      if (name) refreshFolders(folders => { const f = folders.find(x => x.id === id); if (f) f.name = name; });
+      this.editingFolderId = null;
+      this.render();
+    };
+    document.querySelectorAll('.folder-rename-save-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => { e.stopPropagation(); saveFolderRename(); });
+    });
+    document.getElementById('folder-rename-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); saveFolderRename(); }
+      if (e.key === 'Escape') { this.editingFolderId = null; this.render(); }
+    });
+    document.getElementById('folder-rename-input')?.focus();
+
+    document.querySelectorAll('.folder-delete-btn').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-folder-id');
+        const folder = getFolders().find(f => f.id === id);
+        if (!folder) return;
+        const count = getSavedCharacters().filter(c => c.folderId === id).length;
+        const ok = await this.ask({
+          title: 'Delete Folder',
+          message: `Delete the folder <strong>${folder.name}</strong>? ${count ? `Its ${count} character${count === 1 ? '' : 's'} move back to the main list — nothing is deleted.` : 'It is empty.'}`,
+          confirmText: 'Delete Folder',
+          cancelText: 'Keep it'
+        });
+        if (!ok) return;
+        saveFolders(getFolders().filter(x => x.id !== id));
+        getSavedCharacters().filter(c => c.folderId === id).forEach(c => { c.folderId = null; saveCharacter(c); });
+        this.render();
+      });
+    });
+
+    document.querySelectorAll('.move-folder-select').forEach(sel => {
+      sel.addEventListener('change', () => {
+        const character = getSavedCharacters().find(c => c.id === sel.getAttribute('data-id'));
+        if (!character) return;
+        character.folderId = sel.value || null;
+        saveCharacter(character);
+        this.render();
+      });
+    });
+
+    document.querySelectorAll('.folder-open-char-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const character = getSavedCharacters().find(c => c.id === btn.getAttribute('data-id'));
+        if (!character) return;
+        this.activeCharacter = character;
+        this.currentView = 'sheet';
+        this.render();
+      });
+    });
+    document.querySelectorAll('.folder-delete-char-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const character = getSavedCharacters().find(c => c.id === btn.getAttribute('data-id'));
+        if (!character) return;
+        const ok = await this.ask({ title: 'Delete Character', message: `Delete <strong>${character.name}</strong>? This cannot be undone.`, confirmText: 'Delete', cancelText: 'Keep it' });
+        if (!ok) return;
+        deleteCharacter(character.id);
+        this.render();
+      });
+    });
+  }
+
+  // 📤 Import page -------------------------------------------------------
+  renderImportPage(container) {
+    container.innerHTML = this.pageShell('Import Characters',
+      'Bring heroes back from a JSON backup file.',
+      `
+      <div class="p-6 rounded-2xl bg-stone-900 border border-stone-800 space-y-3 max-w-xl">
+        <p class="text-sm text-stone-300 leading-relaxed">Import a character backup you exported earlier (single character or a full roster backup). Imported heroes are added to your roster — nothing is overwritten.</p>
+        <label class="inline-flex px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 text-sm font-bold cursor-pointer transition items-center gap-2">
+          <i data-lucide="upload" class="w-4 h-4"></i> Choose JSON file…
+          <input type="file" id="import-json-input" accept=".json" class="hidden">
+        </label>
+        <p class="text-[11px] text-stone-500">Tip: Export tab → "Backup All" creates a full roster backup. Each character card also has its own JSON export.</p>
+      </div>
+      `);
+
+    document.getElementById('import-json-input')?.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (evt) => {
+        try {
+          const count = importCharactersFromJSON(evt.target.result);
+          await this.ask({ title: 'Import Complete', message: `Successfully imported ${count} character(s)! They're waiting on the Home roster.`, confirmText: 'OK' });
+          this.currentView = 'roster';
+          this.render();
+        } catch (err) {
+          await this.ask({ title: 'Import Error', message: 'Import error: ' + err.message, confirmText: 'OK' });
+        }
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  // 📥 Export page -------------------------------------------------------
+  renderExportPage(container) {
+    const saved = getSavedCharacters();
+    container.innerHTML = this.pageShell('Export & Backup',
+      'Keep your heroes safe — download a backup you can re-import anywhere.',
+      `
+      <div class="p-6 rounded-2xl bg-stone-900 border border-stone-800 space-y-3 max-w-xl">
+        <div class="text-sm text-stone-300">You have <strong class="text-amber-400">${saved.length}</strong> saved character${saved.length === 1 ? '' : 's'}.</div>
+        <button id="export-all-json-btn" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 text-sm font-bold transition flex items-center gap-2 ${saved.length ? '' : 'opacity-50 pointer-events-none'}">
+          <i data-lucide="download" class="w-4 h-4"></i> Backup All Characters (JSON)
+        </button>
+        <p class="text-[11px] text-stone-500 leading-relaxed">Individual exports: open the Home roster — every character card has its own JSON backup and PDF sheet export. Cloud save (profile menu, top-right) backs everything up to a Google account when set up.</p>
+      </div>
+      `);
+    document.getElementById('export-all-json-btn')?.addEventListener('click', () => {
+      exportAllCharactersToJSON();
+    });
   }
 
   // In-app modal — themed parchment dialog used instead of native Chrome

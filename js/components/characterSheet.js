@@ -6,6 +6,7 @@ import { SPELLS, bySpellName, spellBadgeClass, renderSpellRoleLegend, getSpellsF
 import { openBackgroundDetailModal } from './backgroundDetailModal.js';
 import { calculateDerivedStats, formatModifier } from '../services/characterModel.js';
 import { ARMOR, WEAPONS } from '../data/equipment.js';
+import { isFavorite } from '../services/favoritesService.js';
 import { saveCharacter, exportCharacterToJSON } from '../services/storageService.js';
 import { generateCharacterPDF } from '../services/pdfExportService.js';
 import { openLevelUpModal } from './levelUpModal.js';
@@ -736,7 +737,9 @@ export class CharacterSheet {
             <div class="pt-2">
               <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold mb-1.5">${groupLabels[g]}</div>
               <div class="space-y-1.5">
-                ${Object.entries(ARMOR).filter(([, a]) => a.type === g).map(([key, a]) => armorRow(key, a)).join('')}
+                ${Object.entries(ARMOR).filter(([, a]) => a.type === g)
+                  .sort(([ka, a], [kb, b]) => (Number(isFavorite('item', kb)) - Number(isFavorite('item', ka))) || a.name.localeCompare(b.name))
+                  .map(([key, a]) => armorRow(key, a)).join('')}
               </div>
             </div>
           `).join('')}
@@ -815,7 +818,9 @@ export class CharacterSheet {
           </div>
           <div class="p-5 overflow-y-auto flex-1 space-y-4">
             ${groups.map(g => {
-              const list = Object.values(WEAPONS).filter(w => w.category === g.cat && w.type === g.type);
+              const list = Object.values(WEAPONS)
+                .filter(w => w.category === g.cat && w.type === g.type)
+                .sort((a, b) => (Number(isFavorite('item', b.name)) - Number(isFavorite('item', a.name))) || a.name.localeCompare(b.name));
               const prof = isProficientGroup(g.cat);
               return `
                 <div>
@@ -829,7 +834,7 @@ export class CharacterSheet {
                       return `
                         <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${isOwned ? 'border-emerald-600/60 bg-emerald-500/10' : 'border-stone-800 bg-stone-900 hover:border-stone-700'}">
                           <div class="min-w-0 flex-1">
-                            <span class="font-bold text-xs text-stone-100">${w.name}</span>
+                            <span class="font-bold text-xs text-stone-100">${isFavorite('item', w.name) ? '★ ' : ''}${w.name}</span>
                             <div class="text-[11px] text-stone-400 mt-0.5">
                               ${w.damage ? `Damage: <strong class="text-amber-700">${w.damage} ${w.damageType}</strong>` : '<strong class="text-rose-700">No damage — restrains on hit</strong>'}
                               ${(w.properties || []).length ? ` • ${w.properties.join(', ')}` : ''}

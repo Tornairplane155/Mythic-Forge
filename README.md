@@ -136,6 +136,17 @@ Tabbed play interface:
 
 GitHub Pages caches files for up to **10 minutes** after each deploy. If the site looks outdated right after a push (missing spells, old buttons), do a hard refresh — **Ctrl+F5** (or Cmd+Shift+R on Mac) — and the fresh code appears. Asset URLs in `index.html` carry a `?v=` stamp; bump it when you change `css/`/`vendor/` files so visitors always load the newest version on their next visit.
 
+### 10. Top Tabs: Home, Equipment, Spells, Notes, Folders, Import & Export
+
+A tab bar under the header (Home opens by default) makes the whole app navigable without a character:
+
+- **Home** — the roster of your heroes (and the create flow).
+- **Equipment** — every armor, shield, weapon, and adventuring gear item from the PHB equipment chapter, with a live search. **★ favorite any item**; favorites pin to the top of the list and to the weapon/armor pickers during character creation.
+- **Spells** — all 360+ spells with search, grouped cantrips-first by level. **★ favorite any spell**; favorited spells sort to the top of their level in the creation spell picker.
+- **Notes** — a journal with optional per-character tagging; sort by **Recent** or **By Character**, edit and delete freely.
+- **Folders** — group heroes into collapsible folders (create with any custom name, rename inline, delete safely).
+- **Import / Export** — JSON restore and full-roster backups live on their own pages.
+
 ---
 
 ## Tech Stack

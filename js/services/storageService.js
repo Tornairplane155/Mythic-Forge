@@ -1,5 +1,6 @@
 // LocalStorage and JSON Import/Export Persistence Service
 const STORAGE_KEY = 'dnd5e_characters_roster';
+const FOLDERS_KEY = 'dnd5e_folders';
 
 export function getSavedCharacters() {
   try {
@@ -100,5 +101,30 @@ export function importCharactersFromJSON(jsonText) {
   } catch (err) {
     console.error('Failed to parse imported JSON:', err);
     throw new Error('Invalid JSON character file format');
+  }
+}
+
+// --- Character folders -------------------------------------------------
+// Folders are a display grouping only: each is { id, name, collapsed }
+// and characters join one via their own `folderId` property.
+
+export function getFolders() {
+  try {
+    const raw = localStorage.getItem(FOLDERS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter(f => f && f.id) : [];
+  } catch (err) {
+    console.error('Failed to load folders:', err);
+    return [];
+  }
+}
+
+export function saveFolders(folders) {
+  try {
+    localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders || []));
+    return true;
+  } catch (err) {
+    console.error('Failed to save folders:', err);
+    return false;
   }
 }

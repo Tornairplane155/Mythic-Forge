@@ -15,6 +15,7 @@ import { WEAPONS, findArmorKeyByName } from '../data/equipment.js';
 import { calculateDerivedStats, SKILL_LIST } from '../services/characterModel.js';
 import { generateWittyHeroName } from '../services/heroNameGenerator.js';
 import { openSpellDetailModal } from './spellDetailModal.js';
+import { isFavorite } from '../services/favoritesService.js';
 import { openBackgroundDetailModal } from './backgroundDetailModal.js';
 
 let onCreateCallback = null;
@@ -546,9 +547,12 @@ function getSpellCandidates(char) {
   const merged = [...book];
   patronSpellObjs.forEach(s => { if (!merged.some(m => m.id === s.id)) merged.push(s); });
   const levels = [...new Set(merged.map(s => s.level))].sort((a, b) => a - b);
+  // Favorited spells (from the Spells browser tab) pin to the top of
+  // their level group so the player sees them first.
+  const favRank = (s) => (isFavorite('spell', s.id) ? 0 : 1);
   return levels.map(lvl => ({
     level: lvl,
-    spells: merged.filter(s => s.level === lvl).sort(bySpellName)
+    spells: merged.filter(s => s.level === lvl).sort((a, b) => favRank(a) - favRank(b) || bySpellName(a, b))
   }));
 }
 
@@ -596,7 +600,7 @@ function spellPickHtml(char) {
         <input type="checkbox" class="qc-spell-check mt-0.5" data-spell-id="${s.id}" data-spell-level="${s.level}">
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2">
-            <span class="text-sm text-stone-100 font-semibold truncate">${s.name}</span>
+            <span class="text-sm text-stone-100 font-semibold truncate">${isFavorite('spell', s.id) ? '★ ' : ''}${s.name}</span>
             <button type="button" class="qc-spell-book-btn p-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-stone-100 transition shrink-0" data-spell-id="${s.id}" title="Read the full spell explanation">
               <i data-lucide="book-open" class="w-4 h-4"></i>
             </button>

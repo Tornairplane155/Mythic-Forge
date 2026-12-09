@@ -71,6 +71,23 @@ export const WEAPONS = {
   'Net': { name: 'Net', category: 'martial', type: 'ranged', damage: null, damageType: 'none', properties: ['Special', 'Thrown (range 5/15)'], weight: 3 }
 };
 
+// Adventuring gear, ammunition, and throwables from the Armor & Weapons
+// reference (PHB equipment chapter).
+export const GEAR = {
+  'Arrows (20)': { name: 'Arrows (20)', cost: '1 gp', weight: 1, effect: 'Ammunition for shortbows and longbows.' },
+  'Crossbow Bolts (20)': { name: 'Crossbow Bolts (20)', cost: '1 gp', weight: 1.5, effect: 'Ammunition for crossbows.' },
+  'Sling Bullets (20)': { name: 'Sling Bullets (20)', cost: '4 cp', weight: 1.5, effect: 'Ammunition for slings.' },
+  'Blowgun Needles (50)': { name: 'Blowgun Needles (50)', cost: '1 gp', weight: 1, effect: 'Ammunition for blowguns.' },
+  'Acid (vial)': { name: 'Acid (vial)', cost: '25 gp', weight: 1, effect: 'Splash within 5 ft or throw up to 20 ft: 2d6 acid damage on hit.' },
+  "Alchemist's Fire (flask)": { name: "Alchemist's Fire (flask)", cost: '50 gp', weight: 1, effect: 'Throw up to 20 ft. On hit, 1d4 fire damage at the start of each of its turns; DC 10 Dex check (action) to extinguish.' },
+  'Holy Water (flask)': { name: 'Holy Water (flask)', cost: '25 gp', weight: 1, effect: 'Splash or throw up to 20 ft: 2d6 radiant damage to fiends or undead on hit.' },
+  'Caltrops (20)': { name: 'Caltrops (20)', cost: '1 gp', weight: 2, effect: 'Covers a 5-ft square: DC 15 Dex save or stop, take 1 piercing, lose 10 ft speed until healed.' },
+  'Hunting Trap': { name: 'Hunting Trap', cost: '5 gp', weight: 25, effect: 'DC 13 Dex save or 1d4 piercing and movement stops. DC 13 Str check (action) frees the creature.' },
+  'Oil (flask)': { name: 'Oil (flask)', cost: '1 sp', weight: 1, effect: 'Throw up to 20 ft, or coat a target: +5 fire damage if it takes fire damage within 1 minute.' },
+  'Basic Poison (vial)': { name: 'Basic Poison (vial)', cost: '100 gp', weight: null, effect: 'Coat one weapon (action): on hit, DC 10 Con save or +1d4 poison damage. Lasts 1 minute.' },
+  'Torch': { name: 'Torch', cost: '1 cp', weight: 1, effect: 'Bright light 20 ft, dim light 20 more. 1 fire damage on a melee hit. Burns 1 hour.' }
+};
+
 // Maps a free-text equipment string ("Chain Mail", "Leather armor &
 // Longbow (20 arrows)", "Scale mail (AC 14+DEX max 2)") to the matching
 // ARMOR key, or null. Longest names are tested first so "Studded
