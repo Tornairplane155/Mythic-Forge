@@ -2,6 +2,8 @@ import { PDF_TEMPLATE_BASE64 } from '../data/pdfTemplateBase64.js';
 import { RACES } from '../data/races.js';
 import { CLASSES } from '../data/classes.js';
 import { BACKGROUNDS } from '../data/backgrounds.js';
+import { SPELLS } from '../data/spells.js';
+import { SUBCLASSES, PACT_BOONS, ELDRITCH_INVOCATIONS } from '../data/subclasses.js';
 import { calculateDerivedStats, formatModifier } from './characterModel.js';
 
 function base64ToUint8Array(base64) {
@@ -11,6 +13,51 @@ function base64ToUint8Array(base64) {
     bytes[i] = binaryString.charCodeAt(i);
   }
   return bytes;
+}
+
+// Map the official sheet's spell-entry fields to spell levels using the
+// template's own layout: the spell pages have three columns of rows, and
+// each level's slot box sits at the top of that level's band. Anything
+// above the first slot box in a column is the cantrip row.
+function buildSpellFieldMap(form) {
+  const slotNames = {
+    'SlotsTotal 19': 1, 'SlotsTotal 20': 2, 'SlotsTotal 21': 3,
+    'SlotsTotal 22': 4, 'SlotsTotal 23': 5, 'SlotsTotal 24': 6,
+    'SlotsTotal 25': 7, 'SlotsTotal 26': 8, 'SlotsTotal 27': 9
+  };
+  const slots = [];
+  for (const [name, level] of Object.entries(slotNames)) {
+    try {
+      const r = form.getTextField(name).acroField.getWidgets()[0].getRectangle();
+      slots.push({ level, x: r.x, y: r.y });
+    } catch (e) { /* field missing */ }
+  }
+  const columns = [];
+  for (const s of slots) {
+    let col = columns.find(c => Math.abs(c.x - s.x) < 60);
+    if (!col) { col = { x: s.x, slots: [] }; columns.push(col); }
+    col.slots.push(s);
+  }
+  columns.forEach(c => c.slots.sort((a, b) => b.y - a.y));
+
+  const cantrips = [];
+  const byLevel = {};
+  for (const f of form.getFields()) {
+    if (!/^Spells \d+$/.test(f.getName())) continue;
+    let r;
+    try { r = f.acroField.getWidgets()[0].getRectangle(); } catch (e) { continue; }
+    const col = columns.find(c => Math.abs(c.x - r.x) < 60);
+    if (!col) continue;
+    const slotAbove = col.slots.filter(s => s.y >= r.y).sort((a, b) => a.y - b.y)[0];
+    if (!slotAbove) { cantrips.push({ name: f.getName(), y: r.y }); continue; }
+    (byLevel[slotAbove.level] = byLevel[slotAbove.level] || []).push({ name: f.getName(), y: r.y });
+  }
+  cantrips.sort((a, b) => b.y - a.y);
+  for (const lvl of Object.keys(byLevel)) byLevel[lvl].sort((a, b) => b.y - a.y);
+  return {
+    cantrips: cantrips.map(x => x.name),
+    byLevel: Object.fromEntries(Object.entries(byLevel).map(([lvl, arr]) => [lvl, arr.map(x => x.name)]))
+  };
 }
 
 export async function generateCharacterPDF(character) {
@@ -72,9 +119,9 @@ export async function generateCharacterPDF(character) {
   setText('INT', derived.finalAbilities.int);
   setText('INTmod', formatModifier(derived.abilityMods.int));
   setText('WIS', derived.finalAbilities.wis);
-  setText('WISmod ', formatModifier(derived.abilityMods.wis));
+  setText('WISmod', formatModifier(derived.abilityMods.wis));
   setText('CHA', derived.finalAbilities.cha);
-  setText('CHAMod', formatModifier(derived.abilityMods.cha));
+  setText('CHamod', formatModifier(derived.abilityMods.cha));
 
   // 3. Vitals & Combat
   setText('ProfBonus', `+${derived.profBonus}`);
@@ -107,6 +154,7 @@ export async function generateCharacterPDF(character) {
   const skillFieldMap = {
     'Acrobatics': 'Acrobatics',
     'Animal Handling': 'Animal',
+    'Arcana': 'Arcana',
     'Athletics': 'Athletics',
     'Deception': 'Deception ',
     'History': 'History ',
@@ -170,7 +218,7 @@ export async function generateCharacterPDF(character) {
     if (derived.attacks[2]) {
       setText('Wpn Name 3', derived.attacks[2].name);
       setText('Wpn3 AtkBonus  ', formatModifier(derived.attacks[2].atkBonus));
-      setText('Wpn3 Damage  ', derived.attacks[2].damage);
+      setText('Wpn3 Damage ', derived.attacks[2].damage);
     }
   }
 
@@ -222,6 +270,31 @@ export async function generateCharacterPDF(character) {
   if (bg.feature) {
     featuresText += `\n=== BACKGROUND FEATURE (${bg.name}) ===\n• ${bg.feature.name}: ${bg.feature.description}\n`;
   }
+  // Subclass features (domain/oath/patron/school features up to level)
+  const sub = character.subclassId && SUBCLASSES[character.classId]
+    ? SUBCLASSES[character.classId].find(s => s.id === character.subclassId)
+    : null;
+  if (sub) {
+    featuresText += `\n=== ${(charClass.subclassTitle || 'Subclass').toUpperCase()} (${sub.name}) ===\n`;
+    for (let lvl = 1; lvl <= character.level; lvl++) {
+      const lvlSubs = [...(sub['featuresLevel' + lvl] || []), ...((sub.featuresByLevel && sub.featuresByLevel[lvl]) || [])];
+      for (const feat of lvlSubs) {
+        featuresText += `• [Lvl ${lvl}] ${feat.name}: ${feat.description}\n`;
+      }
+    }
+  }
+  // Pact Boon + Eldritch Invocations (Warlock features)
+  if (character.pactBoon) {
+    const boon = PACT_BOONS.find(b => b.id === character.pactBoon);
+    if (boon) featuresText += `\n=== PACT BOON: ${boon.name} ===\n• ${boon.description}\n`;
+  }
+  if ((character.invocations || []).length) {
+    featuresText += `\n=== ELDRITCH INVOCATIONS ===\n`;
+    for (const invId of character.invocations) {
+      const inv = ELDRITCH_INVOCATIONS.find(i => i.id === invId);
+      if (inv) featuresText += `• ${inv.name}: ${inv.description}\n`;
+    }
+  }
   setText('Features and Traits', featuresText);
 
   // 9. Other Proficiencies & Languages
@@ -243,26 +316,74 @@ export async function generateCharacterPDF(character) {
   setText('Bonds', character.bonds || '');
   setText('Flaws', character.flaws || '');
 
-  // 11. Spell Sheet (Page 3)
+  // 11. Spell Sheet (Page 3) — header, slots, and the actual spell list
+  // in each level's row.
   if (derived.spellcastingAbility) {
     setText('Spellcasting Class 2', charClass.name);
     setText('SpellcastingAbility 2', derived.spellcastingAbility.toUpperCase());
     setText('SpellSaveDC  2', String(derived.spellSaveDC));
     setText('SpellAtkBonus 2', formatModifier(derived.spellAttackBonus));
 
-    // Slots
-    if (charClass.spellcasting && charClass.spellcasting.spellSlots) {
-      const slotsForLevel = charClass.spellcasting.spellSlots[character.level];
-      if (slotsForLevel && slotsForLevel[1]) {
-        setText('SlotsTotal 19', String(slotsForLevel[1]));
-        const remaining = Math.max(0, slotsForLevel[1] - ((character.spells?.expendedSlots && character.spells.expendedSlots[1]) || 0));
-        setText('SlotsRemaining 19', String(remaining));
+    // Slots: field numbers map 1:1 to spell levels (19 = 1st ... 27 = 9th).
+    // Warlocks cast from Pact Magic instead, at a single slot level.
+    const slotFieldNum = (spellLevel) => 18 + spellLevel;
+    const expended = character.spells?.expendedSlots || {};
+    const slotsForLevel = charClass.spellcasting?.spellSlots?.[character.level] || {};
+    for (let lvl = 1; lvl <= 9; lvl++) {
+      const total = slotsForLevel[lvl] || 0;
+      if (total > 0) {
+        setText('SlotsTotal ' + slotFieldNum(lvl), String(total));
+        setText('SlotsRemaining ' + slotFieldNum(lvl), String(Math.max(0, total - (expended[lvl] || 0))));
       }
-      if (slotsForLevel && slotsForLevel[2]) {
-        setText('SlotsTotal 20', String(slotsForLevel[2]));
-        const remaining = Math.max(0, slotsForLevel[2] - ((character.spells?.expendedSlots && character.spells.expendedSlots[2]) || 0));
-        setText('SlotsRemaining 20', String(remaining));
+    }
+    const pact = charClass.spellcasting?.pactSlots?.[character.level];
+    if (pact && pact.slots && pact.slotLevel) {
+      setText('SlotsTotal ' + slotFieldNum(pact.slotLevel), String(pact.slots));
+      setText('SlotsRemaining ' + slotFieldNum(pact.slotLevel), String(Math.max(0, pact.slots - (expended['pact'] || 0))));
+    }
+
+    // Spell entries: cantrips first, then each level's row. Prepared
+    // casters show what they have PREPARED; known casters show what they
+    // know. Domain/oath/patron and invocation-granted spells are appended
+    // with a short tag so their source is visible on the printed sheet.
+    const fieldMap = buildSpellFieldMap(form);
+    const spellName = (id) => (SPELLS[id] && SPELLS[id].name) || null;
+    const isWiz = character.classId === 'wizard';
+
+    (character.spells?.cantrips || []).map(spellName).filter(Boolean).forEach((name, i) => {
+      if (fieldMap.cantrips[i]) setText(fieldMap.cantrips[i], name);
+    });
+
+    const subSpells = {};
+    if (sub) {
+      const tag = sub.domainSpells ? 'Domain' : sub.oathSpells ? 'Oath' : sub.patronSpells ? 'Patron' : null;
+      const names = sub.domainSpells || sub.oathSpells || sub.patronSpells || [];
+      if (tag) {
+        for (const n of names) {
+          const entry = Object.values(SPELLS).find(s => s.name.toLowerCase() === n.toLowerCase());
+          if (entry) (subSpells[entry.level] = subSpells[entry.level] || []).push(`${entry.name} (${tag})`);
+        }
       }
+    }
+    const invocationSpellsByLevel = {};
+    for (const invId of (character.invocations || [])) {
+      const inv = ELDRITCH_INVOCATIONS.find(i => i.id === invId);
+      const entry = inv && inv.grantsSpell ? SPELLS[inv.grantsSpell] : null;
+      if (entry) (invocationSpellsByLevel[entry.level] = invocationSpellsByLevel[entry.level] || []).push(`${entry.name} (Invoc.)`);
+    }
+
+    for (let lvl = 1; lvl <= 9; lvl++) {
+      const baseIds = isWiz
+        ? Object.keys(character.spells?.prepared || {}).filter(id => SPELLS[id] && SPELLS[id].level === lvl && character.spells.prepared[id])
+        : (character.spells?.['level' + lvl] || []);
+      const baseNames = baseIds.map(spellName).filter(Boolean);
+      const extraNames = [...(subSpells[lvl] || []), ...(invocationSpellsByLevel[lvl] || [])]
+        .filter(tagged => !baseNames.some(n => tagged.toLowerCase().startsWith(n.toLowerCase())));
+      const allNames = [...baseNames, ...extraNames];
+      const fields = fieldMap.byLevel[lvl] || [];
+      allNames.forEach((name, i) => {
+        if (fields[i]) setText(fields[i], name);
+      });
     }
   }
 
