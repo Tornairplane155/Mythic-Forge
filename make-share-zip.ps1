@@ -20,6 +20,7 @@ Get-ChildItem -LiteralPath $root -Force | Where-Object {
   -not ($_.PSIsContainer -and $excludeDirs -contains $_.Name) -and
   $_.Name -notlike '_check*'          -and
   $_.Name -notlike 'make-share-zip*'  -and
+  $_.Name -ne '.git'                 -and
   $_.Extension -ne '.zip'             -and
   $_.Name -ne 'node_modules'
 } | ForEach-Object {

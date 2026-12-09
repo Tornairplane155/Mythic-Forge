@@ -45,7 +45,7 @@ function loadModule(key) {
   if (!fs.existsSync(file)) throw new Error(`Module not found: ${key}`);
   const raw = fs.readFileSync(file, 'utf8');
   const imports = [];
-  for (const line of raw.split('\n')) {
+  for (const line of raw.split(/\r?\n/)) {
     if (IMPORT_LINE_RE.test(line)) {
       imports.push(resolveSpec(key, line.match(IMPORT_LINE_RE)[1]));
     } else if (/^[ \t]*import\s/.test(line)) {
@@ -77,7 +77,7 @@ for (const key of MODULES.keys()) {
 // ---------- 3. transform each module ----------
 function transformModule(key, raw) {
   const exportNames = [];
-  const out = raw.split('\n').map((line) => {
+  const out = raw.split(/\r?\n/).map((line) => {
     const im = line.match(/^[ \t]*import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"];?[ \t]*$/);
     if (im) {
       const pairs = im[1].split(',').map((s) => s.trim()).filter(Boolean).map((spec) => {
