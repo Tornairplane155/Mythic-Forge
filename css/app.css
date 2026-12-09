@@ -49,6 +49,35 @@ body::before {
    the next line instead of splitting mid-token. */
 .rounded-full, span.rounded, [class*="badge"] { white-space: nowrap; }
 
+/* Old-book page surface for the Notes and Folders tabs: aged paper
+   with warm stains, a soft vignette, and (on wide screens) a center
+   fold so it reads as an open tome. */
+.book-page {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 18% 12%, rgba(120, 80, 30, 0.10), transparent 55%),
+    radial-gradient(ellipse at 88% 85%, rgba(120, 80, 30, 0.12), transparent 52%),
+    radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(110, 75, 30, 0.10) 100%),
+    linear-gradient(180deg, #f9f1da 0%, #f3e6c6 55%, #e9d9b2 100%);
+  border: 1px solid #cbb489;
+  border-radius: 8px;
+  box-shadow: inset 0 0 70px rgba(110, 75, 30, 0.16), 0 10px 26px rgba(62, 40, 18, 0.16);
+}
+@media (min-width: 1024px) {
+  .book-page::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: 8px;
+    background: linear-gradient(90deg, transparent 49.5%, rgba(110, 75, 30, 0.16) 50%, rgba(255, 253, 245, 0.35) 50.4%, transparent 50.9%);
+  }
+}
+.book-title { font-family: var(--font-medieval); letter-spacing: 0.04em; color: #3e2812; }
+.book-rule { height: 1px; background: linear-gradient(90deg, transparent, rgba(92, 58, 33, 0.35), transparent); }
+.book-note { border-bottom: 1px dotted rgba(92, 58, 33, 0.35); }
+.book-leader { flex: 1; border-bottom: 1px dotted rgba(92, 58, 33, 0.35); margin: 0 8px 4px; min-width: 24px; }
+
 /* Parchment surfaces -------------------------------------------------- */
 .parchment-header {
   border-bottom: 2px solid rgba(185,52,42,0.55);

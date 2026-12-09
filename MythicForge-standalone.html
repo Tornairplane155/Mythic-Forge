@@ -23238,6 +23238,35 @@ body::before {
    the next line instead of splitting mid-token. */
 .rounded-full, span.rounded, [class*="badge"] { white-space: nowrap; }
 
+/* Old-book page surface for the Notes and Folders tabs: aged paper
+   with warm stains, a soft vignette, and (on wide screens) a center
+   fold so it reads as an open tome. */
+.book-page {
+  position: relative;
+  background:
+    radial-gradient(ellipse at 18% 12%, rgba(120, 80, 30, 0.10), transparent 55%),
+    radial-gradient(ellipse at 88% 85%, rgba(120, 80, 30, 0.12), transparent 52%),
+    radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(110, 75, 30, 0.10) 100%),
+    linear-gradient(180deg, #f9f1da 0%, #f3e6c6 55%, #e9d9b2 100%);
+  border: 1px solid #cbb489;
+  border-radius: 8px;
+  box-shadow: inset 0 0 70px rgba(110, 75, 30, 0.16), 0 10px 26px rgba(62, 40, 18, 0.16);
+}
+@media (min-width: 1024px) {
+  .book-page::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: 8px;
+    background: linear-gradient(90deg, transparent 49.5%, rgba(110, 75, 30, 0.16) 50%, rgba(255, 253, 245, 0.35) 50.4%, transparent 50.9%);
+  }
+}
+.book-title { font-family: var(--font-medieval); letter-spacing: 0.04em; color: #3e2812; }
+.book-rule { height: 1px; background: linear-gradient(90deg, transparent, rgba(92, 58, 33, 0.35), transparent); }
+.book-note { border-bottom: 1px dotted rgba(92, 58, 33, 0.35); }
+.book-leader { flex: 1; border-bottom: 1px dotted rgba(92, 58, 33, 0.35); margin: 0 8px 4px; min-width: 24px; }
+
 /* Parchment surfaces -------------------------------------------------- */
 .parchment-header {
   border-bottom: 2px solid rgba(185,52,42,0.55);
@@ -43401,17 +43430,16 @@ class App {
     const noteCard = (n) => {
       const accent = accentFor(n.characterId || n.id || '');
       return `
-      <div class="break-inside-avoid mb-3 rounded-xl overflow-hidden shadow-md hover:shadow-lg hover:-translate-y-0.5 transition" style="background:linear-gradient(180deg,#fffdf5,#f8f1dc); border:1px solid rgba(92,58,33,0.25); border-top:4px solid ${accent}">
-        <div class="p-4 space-y-1.5">
-          <div class="flex flex-wrap items-center gap-2">
-            ${n.title ? `<span class="font-bold text-sm font-medieval" style="color:#3e2812">${n.title}</span>` : `<span class="font-bold text-sm italic" style="color:#8b6f3a">Untitled note</span>`}
-            <span class="text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap" style="background:${accent}1f; border:1px solid ${accent}55; color:${accent}">${n.characterId ? charName(n.characterId) : 'General'}</span>
-            <span class="text-[10px] ml-auto whitespace-nowrap" style="color:#8b6f3a">${fmt(n.updatedAt)}</span>
-            <button class="note-edit-btn p-1.5 rounded-lg transition hover:bg-black/10" style="color:#5c3a21" data-note-id="${n.id}" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-            <button class="note-delete-btn p-1.5 rounded-lg transition hover:bg-red-900/10 hover:text-red-700" style="color:#5c3a21" data-note-id="${n.id}" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-          </div>
-          <p class="text-xs whitespace-pre-wrap leading-relaxed" style="color:#4a2f18">${n.text}</p>
+      <div class="book-note break-inside-avoid pb-2.5 mb-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="w-2 h-2 rounded-full shrink-0" style="background:${accent}"></span>
+          ${n.title ? `<span class="font-bold text-sm font-medieval" style="color:#3e2812">${n.title}</span>` : `<span class="font-bold text-sm italic" style="color:#8b6f3a">Untitled entry</span>`}
+          <span class="text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap" style="background:${accent}1f; border:1px solid ${accent}55; color:${accent}">${n.characterId ? charName(n.characterId) : 'General'}</span>
+          <span class="text-[10px] ml-auto whitespace-nowrap italic" style="color:#8b6f3a">${fmt(n.updatedAt)}</span>
+          <button class="note-edit-btn p-1 rounded-lg transition hover:bg-black/10" style="color:#5c3a21" data-note-id="${n.id}" title="Edit"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+          <button class="note-delete-btn p-1 rounded-lg transition hover:bg-red-900/10 hover:text-red-700" style="color:#5c3a21" data-note-id="${n.id}" title="Delete"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
         </div>
+        <p class="text-xs mt-1 whitespace-pre-wrap leading-relaxed" style="color:#4a2f18; font-family: Georgia, serif; font-style: italic;">${n.text}</p>
       </div>
     `;
     };
@@ -43435,9 +43463,9 @@ class App {
       });
       notesBody = groups.map(g => `
         <section>
-          <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5">
+          <h3 class="book-title text-sm font-bold mb-2 flex items-center gap-1.5">
             <i data-lucide="${g.key ? 'user' : 'globe'}" class="w-3.5 h-3.5"></i> ${g.name}
-            <span class="text-stone-500 font-normal normal-case">(${g.notes.length})</span>
+            <span style="color:#8b6f3a" class="font-normal">(${g.notes.length})</span>
           </h3>
           <div class="columns-1 md:columns-2 gap-3">${g.notes.map(noteCard).join('')}</div>
         </section>
@@ -43449,11 +43477,11 @@ class App {
     container.innerHTML = this.pageShell('Notes',
       'Session notes, character ideas, and reminders — tag them to a hero or keep them general.',
       `
-      <div class="grid lg:grid-cols-[400px_1fr] gap-6 items-start">
+      <div class="book-page p-5 sm:p-8 grid lg:grid-cols-[380px_1fr] gap-7 items-start">
         <!-- Compose / edit panel -->
-        <div class="p-4 rounded-2xl space-y-2.5 lg:sticky lg:top-32 shadow-md" style="background:linear-gradient(180deg,#fffdf5,#f4ebd0); border:1px solid rgba(92,58,33,0.3); border-top:4px solid #d97706">
-          <div class="text-xs font-bold text-stone-400 uppercase tracking-wider flex items-center gap-1.5">
-            <i data-lucide="${editing ? 'pencil' : 'plus'}" class="w-3.5 h-3.5"></i> ${editing ? 'Editing note' : 'New note'}
+        <div class="p-4 rounded-xl space-y-2.5 lg:sticky lg:top-28" style="background:rgba(255,253,245,0.55); border:1px dashed rgba(92,58,33,0.45)">
+          <div class="book-title text-sm font-bold uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="feather" class="w-3.5 h-3.5"></i> ${editing ? 'Editing entry' : 'Quill & Ink'}
           </div>
           <input id="note-title" placeholder="Title (optional)" maxlength="80" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500" value="${editing ? (editing.title || '').replace(/"/g, '&quot;') : ''}">
           <textarea id="note-text" rows="5" placeholder="Write anything…" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500 resize-y"
@@ -43471,7 +43499,7 @@ class App {
         <!-- Notes list -->
         <div class="space-y-4">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs font-bold text-stone-400">Sort by</span>
+            <span class="book-title text-sm font-bold">Sort</span>
             <div class="inline-flex rounded-xl overflow-hidden border border-stone-700">
               <button id="notes-sort-recent" class="px-3 py-1.5 text-xs font-bold transition ${this.notesSort === 'recent' ? 'bg-amber-600 text-stone-950' : 'bg-stone-900 text-stone-300 hover:bg-stone-800'}">🕒 Recent</button>
               <button id="notes-sort-character" class="px-3 py-1.5 text-xs font-bold transition border-l border-stone-700 ${this.notesSort === 'character' ? 'bg-amber-600 text-stone-950' : 'bg-stone-900 text-stone-300 hover:bg-stone-800'}">👤 By Character</button>
@@ -43519,7 +43547,8 @@ class App {
     container.innerHTML = this.pageShell('Folders',
       'Group your heroes. Click a folder header to collapse it; nothing is ever deleted by accident.',
       `
-      <div class="p-4 rounded-2xl bg-stone-900 border border-stone-800 flex flex-wrap items-center gap-3">
+      <div class="book-page p-5 sm:p-8 space-y-5">
+      <div class="flex flex-wrap items-center gap-3">
         ${this.creatingFolder ? `
           <input id="new-folder-input" placeholder="Folder name…" maxlength="40" class="flex-1 min-w-[180px] bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500">
           <button id="new-folder-create-btn" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition">Create</button>
@@ -43542,7 +43571,7 @@ class App {
           <div class="text-sm font-bold text-stone-400">No folders yet</div>
           <div class="text-xs text-stone-500">Make one with "New Folder" to start grouping your heroes.</div>
         </div>
-      ` : `<div class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">${folders.map(f => {
+      ` : `<div class="space-y-3">${folders.map(f => {
         // Each folder gets its own stable accent color.
         const PALETTE = ['#b9342a', '#d97706', '#059669', '#0284c7', '#7c3aed', '#be185d'];
         let hh = 0;
@@ -43550,21 +43579,22 @@ class App {
         const color = PALETTE[hh % PALETTE.length];
         const chars = saved.filter(c => c.folderId === f.id);
         return `
-          <div class="rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition" style="border:1px solid ${color}44; background:linear-gradient(180deg,${color}0f,#fffdf5 38%)">
-            <div class="folder-header flex flex-wrap items-center gap-2 px-4 py-3 cursor-pointer select-none transition hover:brightness-[0.98]" style="border-left:5px solid ${color}; background:${color}0d" data-folder-id="${f.id}">
-              <i data-lucide="${f.collapsed ? 'chevron-right' : 'chevron-down'}" class="w-4 h-4 shrink-0" style="color:${color}"></i>
-              <i data-lucide="${f.collapsed ? 'folder' : 'folder-open'}" class="w-4 h-4 shrink-0" style="color:${color}"></i>
+          <div class="pb-1" style="border-bottom:1px solid rgba(92,58,33,0.2)">
+            <div class="folder-header flex flex-wrap items-center gap-2 py-2.5 cursor-pointer select-none" data-folder-id="${f.id}">
+              <i data-lucide="${f.collapsed ? 'chevron-right' : 'chevron-down'}" class="w-4 h-4 shrink-0" style="color:#5c3a21"></i>
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:${color}; box-shadow:0 0 0 2px ${color}33"></span>
               ${this.editingFolderId === f.id ? `
                 <input id="folder-rename-input" class="flex-1 min-w-[120px] bg-stone-900 border border-stone-700 rounded-lg px-2 py-1 text-sm font-bold text-stone-100 outline-none focus:border-amber-500" value="${(f.name || '').replace(/"/g, '&quot;')}" maxlength="40">
                 <button type="button" class="folder-rename-save-btn p-1.5 rounded-lg text-emerald-700 hover:bg-stone-800 transition" data-folder-id="${f.id}" title="Save name"><i data-lucide="check" class="w-4 h-4"></i></button>
               ` : `
-                <span class="font-bold text-sm font-medieval" style="color:#3e2812">${f.name}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold" style="background:${color}1f; border:1px solid ${color}55; color:${color}">${chars.length}</span>
-                <button type="button" class="folder-rename-btn p-1.5 rounded-lg transition hover:bg-black/10" style="color:${color}" data-folder-id="${f.id}" title="Rename folder"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <span class="book-title text-base font-bold">${f.name}</span>
+                <span class="book-leader"></span>
+                <span class="text-[10px] font-bold italic" style="color:#8b6f3a">${chars.length} hero${chars.length === 1 ? '' : 'es'}</span>
+                <button type="button" class="folder-rename-btn p-1.5 rounded-lg transition hover:bg-black/10" style="color:#8b6f3a" data-folder-id="${f.id}" title="Rename folder"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
               `}
-              <button type="button" class="folder-delete-btn ml-auto p-1.5 rounded-lg text-stone-400 hover:text-red-400 hover:bg-stone-800 transition" data-folder-id="${f.id}" title="Delete folder (characters move out, nothing is lost)"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+              <button type="button" class="folder-delete-btn p-1.5 rounded-lg transition hover:bg-red-900/10 hover:text-red-700" style="color:#8b6f3a" data-folder-id="${f.id}" title="Delete folder (characters move out, nothing is lost)"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
             </div>
-            <div class="p-4 ${f.collapsed ? 'hidden' : ''}">
+            <div class="pl-6 pb-2 ${f.collapsed ? 'hidden' : ''}">
               ${chars.length ? `
                 <div class="flex items-center gap-1 mb-2.5">
                   ${chars.slice(0, 6).map(c => `<div class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border" style="background:${color}1f; border-color:${color}55; color:${color}" title="${c.name}">${(c.name || '?').charAt(0).toUpperCase()}</div>`).join('')}
@@ -43575,7 +43605,7 @@ class App {
                   const charClass = CLASSES[c.classId] || { name: c.customClassName || 'Warrior' };
                   const derived = calculateDerivedStats(c);
                   return `
-                    <div class="flex flex-wrap items-center gap-2.5 p-2.5 rounded-xl bg-stone-900 border border-stone-800 hover:border-amber-600/40 transition">
+                    <div class="flex flex-wrap items-center gap-2.5 px-1 py-2" style="border-bottom:1px dotted rgba(92,58,33,0.3)">
                       <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${c.isDead ? 'bg-red-500/10 border border-red-700/50 text-red-500' : 'bg-amber-500/10 border border-amber-500/30 text-amber-400'}">
                         <i data-lucide="${c.isDead ? 'skull' : (c.avatarIcon || 'shield')}" class="w-4 h-4"></i>
                       </div>
@@ -43607,7 +43637,7 @@ class App {
               const charClass = CLASSES[c.classId] || { name: c.customClassName || 'Warrior' };
               const derived = calculateDerivedStats(c);
               return `
-                <div class="flex flex-wrap items-center gap-2.5 p-2.5 rounded-xl bg-stone-900 border border-stone-800">
+                <div class="flex flex-wrap items-center gap-2.5 px-1 py-2">
                   <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${c.isDead ? 'bg-red-500/10 border border-red-700/50 text-red-500' : 'bg-amber-500/10 border border-amber-500/30 text-amber-400'}">
                     <i data-lucide="${c.isDead ? 'skull' : (c.avatarIcon || 'shield')}" class="w-4 h-4"></i>
                   </div>
@@ -43629,6 +43659,7 @@ class App {
           </div>
         </div>
       ` : ''}
+      </div>
       `);
 
     this.bindFolderPageEvents();
