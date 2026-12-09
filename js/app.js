@@ -203,7 +203,7 @@ class App {
     nav.innerHTML = `
       <div class="max-w-6xl mx-auto px-4 flex gap-1 overflow-x-auto py-1.5">
         ${tabs.map(t => `
-          <button class="app-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shrink-0 ${current === t.id ? 'bg-crimson-600 text-white shadow' : 'text-amber-100/80 hover:bg-white/10'}" data-tab="${t.id}">
+          <button class="app-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shrink-0 ${current === t.id ? 'bg-crimson-600 text-white shadow' : 'text-saddle-800 hover:bg-black/5'}" data-tab="${t.id}">
             <i data-lucide="${t.icon}" class="w-3.5 h-3.5"></i> ${t.label}
           </button>
         `).join('')}
@@ -295,12 +295,12 @@ class App {
       <div class="flex flex-wrap items-center gap-3">
         <input id="equip-search" placeholder="Search equipment…" class="flex-1 min-w-[220px] bg-stone-900 border border-stone-700 rounded-xl px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500" value="${this.equipSearch.replace(/"/g, '&quot;')}">
         <select id="equip-view" class="bg-stone-900 border border-stone-700 rounded-xl px-2.5 py-2 text-xs font-bold text-stone-200 outline-none focus:border-amber-500" title="Sort and filter the equipment list">
-          <option value="category" ${typeFilter === 'all' && this.equipSort === 'category' ? 'selected' : ''}>View: All · Category</option>
-          <option value="name" ${typeFilter === 'all' && this.equipSort === 'name' ? 'selected' : ''}>View: All · Name A–Z</option>
-          <option value="name-desc" ${typeFilter === 'all' && this.equipSort === 'name-desc' ? 'selected' : ''}>View: All · Name Z–A</option>
-          <option value="armor" ${typeFilter === 'armor' ? 'selected' : ''}>View: Armor only</option>
-          <option value="weapon" ${typeFilter === 'weapon' ? 'selected' : ''}>View: Weapons only</option>
-          <option value="gear" ${typeFilter === 'gear' ? 'selected' : ''}>View: Gear only</option>
+          <option value="category" ${typeFilter === 'all' && this.equipSort === 'category' ? 'selected' : ''}>All · Category</option>
+          <option value="name" ${typeFilter === 'all' && this.equipSort === 'name' ? 'selected' : ''}>All · Name A–Z</option>
+          <option value="name-desc" ${typeFilter === 'all' && this.equipSort === 'name-desc' ? 'selected' : ''}>All · Name Z–A</option>
+          <option value="armor" ${typeFilter === 'armor' ? 'selected' : ''}>Armor only</option>
+          <option value="weapon" ${typeFilter === 'weapon' ? 'selected' : ''}>Weapons only</option>
+          <option value="gear" ${typeFilter === 'gear' ? 'selected' : ''}>Gear only</option>
         </select>
       </div>
       ${favCards ? `
@@ -411,11 +411,11 @@ class App {
       <div class="flex flex-wrap items-center gap-2">
         <input id="spell-search" placeholder="Search spells…" class="flex-1 min-w-[200px] bg-stone-900 border border-stone-700 rounded-xl px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500" value="${this.spellSearch.replace(/"/g, '&quot;')}">
         <select id="spell-sort" class="bg-stone-900 border border-stone-700 rounded-xl px-2.5 py-2 text-xs font-bold text-stone-200 outline-none focus:border-amber-500" title="Sort the spell list">
-          <option value="level" ${sort === 'level' ? 'selected' : ''}>Sort: Level (default)</option>
-          <option value="class" ${sort === 'class' ? 'selected' : ''}>Sort: Class</option>
-          <option value="class-level" ${sort === 'class-level' ? 'selected' : ''}>Sort: Class + Level</option>
-          <option value="name" ${sort === 'name' ? 'selected' : ''}>Sort: Name A–Z</option>
-          <option value="name-desc" ${sort === 'name-desc' ? 'selected' : ''}>Sort: Name Z–A</option>
+          <option value="level" ${sort === 'level' ? 'selected' : ''}>Level (default)</option>
+          <option value="class" ${sort === 'class' ? 'selected' : ''}>Class</option>
+          <option value="class-level" ${sort === 'class-level' ? 'selected' : ''}>Class + Level</option>
+          <option value="name" ${sort === 'name' ? 'selected' : ''}>Name A–Z</option>
+          <option value="name-desc" ${sort === 'name-desc' ? 'selected' : ''}>Name Z–A</option>
         </select>
       </div>
       ${favSection}
@@ -513,18 +513,32 @@ class App {
       try { return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
     };
 
-    const noteCard = (n) => `
-      <div class="p-4 rounded-xl bg-stone-900 border border-stone-800 hover:border-stone-700 transition space-y-1.5">
-        <div class="flex flex-wrap items-center gap-2">
-          ${n.title ? `<span class="font-bold text-sm text-stone-100">${n.title}</span>` : `<span class="font-bold text-sm text-stone-500 italic">Untitled note</span>`}
-          <span class="text-[10px] px-2 py-0.5 rounded-full ${n.characterId ? 'bg-amber-500/15 border border-amber-600/40 text-amber-800' : 'bg-stone-800 text-stone-400'} font-bold whitespace-nowrap">${n.characterId ? charName(n.characterId) : 'General'}</span>
-          <span class="text-[10px] text-stone-500 ml-auto whitespace-nowrap">${fmt(n.updatedAt)}</span>
-          <button class="note-edit-btn p-1.5 rounded-lg text-stone-400 hover:text-amber-400 hover:bg-stone-800 transition" data-note-id="${n.id}" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-          <button class="note-delete-btn p-1.5 rounded-lg text-stone-400 hover:text-red-400 hover:bg-stone-800 transition" data-note-id="${n.id}" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+    // Each hero gets a stable accent color so their notes are
+    // recognizable at a glance (same hash -> same color, always).
+    const PALETTE = ['#b9342a', '#d97706', '#059669', '#0284c7', '#7c3aed', '#be185d'];
+    const accentFor = (key) => {
+      let h = 0;
+      for (let i = 0; i < (key || '').length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+      return PALETTE[h % PALETTE.length];
+    };
+
+    const noteCard = (n) => {
+      const accent = accentFor(n.characterId || n.id || '');
+      return `
+      <div class="break-inside-avoid mb-3 rounded-xl overflow-hidden shadow-md hover:shadow-lg hover:-translate-y-0.5 transition" style="background:linear-gradient(180deg,#fffdf5,#f8f1dc); border:1px solid rgba(92,58,33,0.25); border-top:4px solid ${accent}">
+        <div class="p-4 space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            ${n.title ? `<span class="font-bold text-sm font-medieval" style="color:#3e2812">${n.title}</span>` : `<span class="font-bold text-sm italic" style="color:#8b6f3a">Untitled note</span>`}
+            <span class="text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap" style="background:${accent}1f; border:1px solid ${accent}55; color:${accent}">${n.characterId ? charName(n.characterId) : 'General'}</span>
+            <span class="text-[10px] ml-auto whitespace-nowrap" style="color:#8b6f3a">${fmt(n.updatedAt)}</span>
+            <button class="note-edit-btn p-1.5 rounded-lg transition hover:bg-black/10" style="color:#5c3a21" data-note-id="${n.id}" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+            <button class="note-delete-btn p-1.5 rounded-lg transition hover:bg-red-900/10 hover:text-red-700" style="color:#5c3a21" data-note-id="${n.id}" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+          <p class="text-xs whitespace-pre-wrap leading-relaxed" style="color:#4a2f18">${n.text}</p>
         </div>
-        <p class="text-xs text-stone-300 whitespace-pre-wrap leading-relaxed">${n.text}</p>
       </div>
     `;
+    };
 
     // When sorting by character, group the notes under one header each.
     let notesBody = '';
@@ -549,19 +563,30 @@ class App {
             <i data-lucide="${g.key ? 'user' : 'globe'}" class="w-3.5 h-3.5"></i> ${g.name}
             <span class="text-stone-500 font-normal normal-case">(${g.notes.length})</span>
           </h3>
-          <div class="space-y-2">${g.notes.map(noteCard).join('')}</div>
+          <div class="columns-1 md:columns-2 gap-3">${g.notes.map(noteCard).join('')}</div>
         </section>
       `).join('');
     } else {
-      notesBody = `<div class="space-y-2">${sorted.map(noteCard).join('')}</div>`;
+      notesBody = `<div class="columns-1 md:columns-2 gap-3">${sorted.map(noteCard).join('')}</div>`;
     }
 
     container.innerHTML = this.pageShell('Notes',
       'Session notes, character ideas, and reminders — tag them to a hero or keep them general.',
       `
+      <!-- Journal banner -->
+      <div class="p-5 rounded-2xl flex items-center gap-4 shadow-lg" style="background:linear-gradient(135deg,#5f2b1a,#482012)">
+        <div class="w-12 h-12 rounded-full flex items-center justify-center shrink-0" style="background:rgba(251,191,36,0.18); border:2px solid rgba(251,191,36,0.5)">
+          <i data-lucide="feather" class="w-6 h-6" style="color:#fbbf24"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="font-medieval font-bold text-xl" style="color:#f4ebd0">Adventurer's Journal</div>
+          <div class="text-xs" style="color:#e8d5a3">${notes.length} note${notes.length === 1 ? '' : 's'} written · ${saved.length} hero${saved.length === 1 ? '' : 'es'} to write for</div>
+        </div>
+      </div>
+
       <div class="grid lg:grid-cols-[400px_1fr] gap-6 items-start">
         <!-- Compose / edit panel -->
-        <div class="p-4 rounded-2xl bg-stone-900 border border-stone-800 space-y-2.5 lg:sticky lg:top-32">
+        <div class="p-4 rounded-2xl space-y-2.5 lg:sticky lg:top-32 shadow-md" style="background:linear-gradient(180deg,#fffdf5,#f4ebd0); border:1px solid rgba(92,58,33,0.3); border-top:4px solid #d97706">
           <div class="text-xs font-bold text-stone-400 uppercase tracking-wider flex items-center gap-1.5">
             <i data-lucide="${editing ? 'pencil' : 'plus'}" class="w-3.5 h-3.5"></i> ${editing ? 'Editing note' : 'New note'}
           </div>
@@ -629,6 +654,17 @@ class App {
     container.innerHTML = this.pageShell('Folders',
       'Group your heroes. Click a folder header to collapse it; nothing is ever deleted by accident.',
       `
+      <!-- Archive banner -->
+      <div class="p-5 rounded-2xl flex items-center gap-4 shadow-lg" style="background:linear-gradient(135deg,#5f2b1a,#482012)">
+        <div class="w-12 h-12 rounded-full flex items-center justify-center shrink-0" style="background:rgba(251,191,36,0.18); border:2px solid rgba(251,191,36,0.5)">
+          <i data-lucide="archive" class="w-6 h-6" style="color:#fbbf24"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="font-medieval font-bold text-xl" style="color:#f4ebd0">The Archive</div>
+          <div class="text-xs" style="color:#e8d5a3">Every hero has a shelf — ${folders.length} folder${folders.length === 1 ? '' : 's'}, ${saved.length} hero${saved.length === 1 ? '' : 'es'}</div>
+        </div>
+      </div>
+
       <div class="p-4 rounded-2xl bg-stone-900 border border-stone-800 flex flex-wrap items-center gap-3">
         ${this.creatingFolder ? `
           <input id="new-folder-input" placeholder="Folder name…" maxlength="40" class="flex-1 min-w-[180px] bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500">
@@ -653,24 +689,34 @@ class App {
           <div class="text-xs text-stone-500">Make one with "New Folder" to start grouping your heroes.</div>
         </div>
       ` : `<div class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">${folders.map(f => {
+        // Each folder gets its own stable accent color.
+        const PALETTE = ['#b9342a', '#d97706', '#059669', '#0284c7', '#7c3aed', '#be185d'];
+        let hh = 0;
+        for (let i = 0; i < (f.id || '').length; i++) hh = (hh * 31 + f.id.charCodeAt(i)) >>> 0;
+        const color = PALETTE[hh % PALETTE.length];
         const chars = saved.filter(c => c.folderId === f.id);
         return `
-          <div class="rounded-2xl border border-stone-800 overflow-hidden" style="background:rgba(62,40,18,0.05)">
-            <div class="folder-header flex flex-wrap items-center gap-2 px-4 py-3 cursor-pointer select-none hover:bg-black/5 transition" data-folder-id="${f.id}">
-              <i data-lucide="${f.collapsed ? 'chevron-right' : 'chevron-down'}" class="w-4 h-4 text-amber-400 shrink-0"></i>
-              <i data-lucide="${f.collapsed ? 'folder' : 'folder-open'}" class="w-4 h-4 text-amber-400 shrink-0"></i>
+          <div class="rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition" style="border:1px solid ${color}44; background:linear-gradient(180deg,${color}0f,#fffdf5 38%)">
+            <div class="folder-header flex flex-wrap items-center gap-2 px-4 py-3 cursor-pointer select-none transition hover:brightness-[0.98]" style="border-left:5px solid ${color}; background:${color}0d" data-folder-id="${f.id}">
+              <i data-lucide="${f.collapsed ? 'chevron-right' : 'chevron-down'}" class="w-4 h-4 shrink-0" style="color:${color}"></i>
+              <i data-lucide="${f.collapsed ? 'folder' : 'folder-open'}" class="w-4 h-4 shrink-0" style="color:${color}"></i>
               ${this.editingFolderId === f.id ? `
                 <input id="folder-rename-input" class="flex-1 min-w-[120px] bg-stone-900 border border-stone-700 rounded-lg px-2 py-1 text-sm font-bold text-stone-100 outline-none focus:border-amber-500" value="${(f.name || '').replace(/"/g, '&quot;')}" maxlength="40">
                 <button type="button" class="folder-rename-save-btn p-1.5 rounded-lg text-emerald-700 hover:bg-stone-800 transition" data-folder-id="${f.id}" title="Save name"><i data-lucide="check" class="w-4 h-4"></i></button>
               ` : `
-                <span class="font-bold text-sm text-stone-100">${f.name}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded-full bg-stone-800 text-stone-400 font-bold">${chars.length}</span>
-                <button type="button" class="folder-rename-btn p-1.5 rounded-lg text-stone-400 hover:text-amber-400 hover:bg-stone-800 transition" data-folder-id="${f.id}" title="Rename folder"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <span class="font-bold text-sm font-medieval" style="color:#3e2812">${f.name}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold" style="background:${color}1f; border:1px solid ${color}55; color:${color}">${chars.length}</span>
+                <button type="button" class="folder-rename-btn p-1.5 rounded-lg transition hover:bg-black/10" style="color:${color}" data-folder-id="${f.id}" title="Rename folder"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
               `}
               <button type="button" class="folder-delete-btn ml-auto p-1.5 rounded-lg text-stone-400 hover:text-red-400 hover:bg-stone-800 transition" data-folder-id="${f.id}" title="Delete folder (characters move out, nothing is lost)"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
             </div>
             <div class="p-4 ${f.collapsed ? 'hidden' : ''}">
-              ${chars.length ? `<div class="space-y-2">
+              ${chars.length ? `
+                <div class="flex items-center gap-1 mb-2.5">
+                  ${chars.slice(0, 6).map(c => `<div class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border" style="background:${color}1f; border-color:${color}55; color:${color}" title="${c.name}">${(c.name || '?').charAt(0).toUpperCase()}</div>`).join('')}
+                  ${chars.length > 6 ? `<span class="text-[10px] font-bold ml-1" style="color:${color}">+${chars.length - 6}</span>` : ''}
+                </div>
+                <div class="space-y-2">
                 ${chars.map(c => {
                   const charClass = CLASSES[c.classId] || { name: c.customClassName || 'Warrior' };
                   const derived = calculateDerivedStats(c);
@@ -700,7 +746,7 @@ class App {
       }).join('')}</div>`}
 
       ${saved.filter(c => !folders.some(f => f.id === c.folderId)).length ? `
-        <div>
+        <div class="p-4 rounded-2xl border-2 border-dashed border-stone-700">
           <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5"><i data-lucide="users" class="w-4 h-4"></i> Unfiled Heroes <span class="text-stone-500 font-normal normal-case">(${saved.filter(c => !folders.some(f => f.id === c.folderId)).length})</span></h2>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
             ${saved.filter(c => !folders.some(f => f.id === c.folderId)).map(c => {
