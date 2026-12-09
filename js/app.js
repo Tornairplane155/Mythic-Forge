@@ -30,9 +30,7 @@ class App {
     this.spellSearch = '';
     this.equipSort = 'category'; // 'category' | 'name' | 'name-desc'
     this.spellSort = 'level'; // 'level' | 'name' | 'name-desc'
-    this.notesSort = 'recent'; // 'recent' | 'character'
-    this.notesPageIdx = 0; // which note is open as a book page
-    this.foldersPageIdx = 0; // which folder is open as a book page
+    this.notesSort = 'newest'; // 'newest' | 'oldest' | 'character'
     this.editingNoteId = null;
     this.diceRoller = new DiceRoller('dice-tray-container');
 
@@ -507,6 +505,8 @@ class App {
         const bn = b.characterId ? charName(b.characterId) : '';
         return an.localeCompare(bn) || (b.updatedAt || '').localeCompare(a.updatedAt || '');
       });
+    } else if (this.notesSort === 'oldest') {
+      sorted = [...notes].sort((a, b) => (a.updatedAt || '').localeCompare(b.updatedAt || ''));
     } else {
       sorted = [...notes].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
     }
@@ -524,28 +524,51 @@ class App {
       return PALETTE[h % PALETTE.length];
     };
 
-    // The book shows ONE entry per page.
-    const totalPages = Math.max(1, sorted.length);
-    const pageIdx = Math.min(Math.max(0, this.notesPageIdx || 0), totalPages - 1);
-    const current = sorted[pageIdx] || null;
-    const currentAccent = current ? accentFor(current.characterId || current.id || '') : '#8b6f3a';
-    const entryPage = current ? `
-      <div class="flex flex-wrap items-center gap-2 pb-2" style="border-bottom:1px solid rgba(92,58,33,0.25)">
-        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${currentAccent}"></span>
-        ${current.title ? `<span class="book-title text-lg font-bold">${current.title}</span>` : `<span class="book-title text-lg font-bold italic" style="opacity:.6">Untitled entry</span>`}
-        <span class="text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap" style="background:${currentAccent}1f; border:1px solid ${currentAccent}55; color:${currentAccent}">${current.characterId ? charName(current.characterId) : 'General'}</span>
-        <span class="text-[10px] italic ml-auto whitespace-nowrap" style="color:#8b6f3a">${fmt(current.updatedAt)}</span>
-        <button class="note-edit-btn book-icon-btn" data-note-id="${current.id}" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-        <button class="note-delete-btn book-icon-btn book-icon-danger" data-note-id="${current.id}" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-      </div>
-      <p class="mt-4 text-sm leading-relaxed whitespace-pre-wrap" style="color:#4a2f18; font-family: Georgia, serif; font-style: italic;">${current.text}</p>
-    ` : `
-      <div class="py-12 text-center space-y-2">
-        <i data-lucide="feather" class="w-8 h-8 mx-auto" style="color:#b09a6e"></i>
-        <div class="book-title text-base font-bold">The pages are blank…</div>
-        <div class="text-xs italic" style="color:#8b6f3a">Dip your quill in the ink on the left and write your first entry.</div>
-      </div>
-    `;
+    // All entries share one continuous book page.
+    const entry = (n) => {
+      const accent = accentFor(n.characterId || n.id || '');
+      return `
+        <div class="book-note py-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${accent}"></span>
+            ${n.title ? `<span class="book-title text-base font-bold">${n.title}</span>` : `<span class="book-title text-base font-bold italic" style="opacity:.6">Untitled entry</span>`}
+            <span class="text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap" style="background:${accent}1f; border:1px solid ${accent}55; color:${accent}">${n.characterId ? charName(n.characterId) : 'General'}</span>
+            <span class="text-[10px] italic ml-auto whitespace-nowrap" style="color:#8b6f3a">${fmt(n.updatedAt)}</span>
+            <button class="note-edit-btn book-icon-btn" data-note-id="${n.id}" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+            <button class="note-delete-btn book-icon-btn book-icon-danger" data-note-id="${n.id}" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+          <p class="mt-1.5 text-sm leading-relaxed whitespace-pre-wrap" style="color:#4a2f18; font-family: Georgia, serif; font-style: italic;">${n.text}</p>
+        </div>
+      `;
+    };
+
+    let notesBody;
+    if (sorted.length === 0) {
+      notesBody = `
+        <div class="py-12 text-center space-y-2">
+          <i data-lucide="feather" class="w-8 h-8 mx-auto" style="color:#b09a6e"></i>
+          <div class="book-title text-base font-bold">The pages are blank…</div>
+          <div class="text-xs italic" style="color:#8b6f3a">Dip your quill in the ink on the left and write your first entry.</div>
+        </div>`;
+    } else if (this.notesSort === 'character') {
+      const groups = [];
+      sorted.forEach(n => {
+        const key = n.characterId || '';
+        let g = groups.find(x => x.key === key);
+        if (!g) { g = { key, name: key ? charName(key) : 'General', notes: [] }; groups.push(g); }
+        g.notes.push(n);
+      });
+      notesBody = groups.map(g => `
+        <section class="mb-4">
+          <h3 class="book-title text-sm font-bold mb-1 flex items-center gap-1.5">
+            <i data-lucide="${g.key ? 'user' : 'globe'}" class="w-3.5 h-3.5"></i> ${g.name}
+            <span style="color:#8b6f3a" class="font-normal">(${g.notes.length})</span>
+          </h3>
+          ${g.notes.map(entry).join('')}
+        </section>`).join('');
+    } else {
+      notesBody = sorted.map(entry).join('');
+    }
 
     container.innerHTML = this.pageShell('Notes',
       'Session notes, character ideas, and reminders — tag them to a hero or keep them general.',
@@ -573,18 +596,13 @@ class App {
         <div class="space-y-3">
           <div class="flex flex-wrap items-center gap-2">
             <span class="book-title text-sm font-bold">Sort</span>
-            <button id="notes-sort-recent" class="book-btn ${this.notesSort === 'recent' ? 'book-btn-active' : ''}">🕒 Recent</button>
+            <button id="notes-sort-newest" class="book-btn ${this.notesSort === 'newest' ? 'book-btn-active' : ''}">🕒 Newest</button>
+            <button id="notes-sort-oldest" class="book-btn ${this.notesSort === 'oldest' ? 'book-btn-active' : ''}">⏳ Oldest</button>
             <button id="notes-sort-character" class="book-btn ${this.notesSort === 'character' ? 'book-btn-active' : ''}">👤 By Character</button>
             <span class="text-xs italic ml-auto" style="color:#8b6f3a">${sorted.length} entr${sorted.length === 1 ? 'y' : 'ies'}</span>
           </div>
-          <div class="book-page p-6 sm:p-8 pl-10 relative flex flex-col min-h-[420px]">
-            <div class="flex-1">${entryPage}</div>
-            <div class="book-rule mt-4 mb-3"></div>
-            <div class="flex items-center justify-between gap-2">
-              <button id="notes-prev-page" class="book-btn" ${pageIdx <= 0 ? 'disabled' : ''}>‹ Prev</button>
-              <span class="book-title text-xs font-bold">Page ${pageIdx + 1} of ${totalPages}</span>
-              <button id="notes-next-page" class="book-btn" ${pageIdx >= totalPages - 1 ? 'disabled' : ''}>Next ›</button>
-            </div>
+          <div class="book-page p-6 sm:p-8 pl-10 relative min-h-[420px]">
+            ${notesBody}
           </div>
         </div>
       </div>
@@ -603,10 +621,9 @@ class App {
       this.render();
     });
     document.getElementById('note-cancel-btn')?.addEventListener('click', () => { this.editingNoteId = null; this.render(); });
-    document.getElementById('notes-prev-page')?.addEventListener('click', () => { this.notesPageIdx = pageIdx - 1; this.render(); });
-    document.getElementById('notes-next-page')?.addEventListener('click', () => { this.notesPageIdx = pageIdx + 1; this.render(); });
-    document.getElementById('notes-sort-recent')?.addEventListener('click', () => { this.notesSort = 'recent'; this.notesPageIdx = 0; this.render(); });
-    document.getElementById('notes-sort-character')?.addEventListener('click', () => { this.notesSort = 'character'; this.notesPageIdx = 0; this.render(); });
+    document.getElementById('notes-sort-newest')?.addEventListener('click', () => { this.notesSort = 'newest'; this.render(); });
+    document.getElementById('notes-sort-oldest')?.addEventListener('click', () => { this.notesSort = 'oldest'; this.render(); });
+    document.getElementById('notes-sort-character')?.addEventListener('click', () => { this.notesSort = 'character'; this.render(); });
     container.querySelectorAll('.note-edit-btn').forEach(btn => {
       btn.addEventListener('click', () => { this.editingNoteId = btn.getAttribute('data-note-id'); this.render(); });
     });
@@ -624,17 +641,10 @@ class App {
   renderFoldersPage(container) {
     const saved = getSavedCharacters();
     const folders = getFolders();
-    // One page per folder, plus an Unsorted page for heroes outside any
-    // folder (always present when there are no folders at all).
     const unfiled = saved.filter(c => !folders.some(f => f.id === c.folderId));
-    const showsUnsorted = unfiled.length > 0 || folders.length === 0;
-    const pageCount = Math.max(1, folders.length + (showsUnsorted ? 1 : 0));
-    const pageIdx = Math.min(Math.max(0, this.foldersPageIdx || 0), pageCount - 1);
-    const pageFolder = pageIdx < folders.length ? folders[pageIdx] : null;
-    const showUnsorted = !pageFolder;
 
     container.innerHTML = this.pageShell('Folders',
-      'Each folder is a page of the book. Group your heroes; nothing is ever deleted by accident.',
+      'Each folder is a chapter of the book. Group your heroes; nothing is ever deleted by accident.',
       `
       <div class="book-page p-5 sm:p-8 space-y-5">
       <div class="flex flex-wrap items-center gap-3">
@@ -656,7 +666,7 @@ class App {
           <div class="text-sm font-bold text-stone-400">No folders yet</div>
           <div class="text-xs text-stone-500">Make one with "New Folder" to start grouping your heroes.</div>
         </div>
-      ` : `<div class="space-y-3">${folders.filter(f => f === pageFolder).map(f => {
+      ` : `<div class="space-y-3">${folders.map(f => {
         // Each folder gets its own stable accent color.
         const PALETTE = ['#b9342a', '#d97706', '#059669', '#0284c7', '#7c3aed', '#be185d'];
         let hh = 0;
@@ -714,7 +724,7 @@ class App {
         `;
       }).join('')}</div>`}
 
-      ${showUnsorted && unfiled.length ? `
+      ${unfiled.length ? `
         <div class="p-4 rounded-2xl border-2 border-dashed border-stone-700">
           <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5"><i data-lucide="users" class="w-4 h-4"></i> Unfiled Heroes <span class="text-stone-500 font-normal normal-case">(${saved.filter(c => !folders.some(f => f.id === c.folderId)).length})</span></h2>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
@@ -744,12 +754,6 @@ class App {
           </div>
         </div>
       ` : ''}
-      <div class="book-rule mt-4 mb-3"></div>
-      <div class="flex items-center justify-between gap-2">
-        <button id="folders-prev-page" class="book-btn" ${pageIdx <= 0 ? 'disabled' : ''}>‹ Prev</button>
-        <span class="book-title text-xs font-bold">Page ${pageIdx + 1} of ${pageCount}</span>
-        <button id="folders-next-page" class="book-btn" ${pageIdx >= pageCount - 1 ? 'disabled' : ''}>Next ›</button>
-      </div>
       </div>
       `);
 
@@ -778,16 +782,6 @@ class App {
       if (e.key === 'Enter') { e.preventDefault(); createFolder(); }
     });
     document.getElementById('new-folder-input')?.focus();
-
-    // Page navigation (one folder per page).
-    document.getElementById('folders-prev-page')?.addEventListener('click', () => {
-      this.foldersPageIdx = Math.max(0, (this.foldersPageIdx || 0) - 1);
-      this.render();
-    });
-    document.getElementById('folders-next-page')?.addEventListener('click', () => {
-      this.foldersPageIdx = (this.foldersPageIdx || 0) + 1;
-      this.render();
-    });
 
     document.querySelectorAll('.folder-header').forEach(header => {
       header.addEventListener('click', (e) => {
