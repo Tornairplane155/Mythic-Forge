@@ -160,10 +160,8 @@ class App {
       this.renderNotesPage(mainContainer);
     } else if (this.currentView === 'folders') {
       this.renderFoldersPage(mainContainer);
-    } else if (this.currentView === 'import') {
-      this.renderImportPage(mainContainer);
-    } else if (this.currentView === 'export') {
-      this.renderExportPage(mainContainer);
+    } else if (this.currentView === 'data') {
+      this.renderDataPage(mainContainer);
     } else if (this.currentView === 'quick') {
       mainContainer.innerHTML = `<div id="quick-create-page-container"></div>`;
       renderQuickCreatePage('quick-create-page-container',
@@ -198,8 +196,7 @@ class App {
       { id: 'spells', label: 'Spells', icon: 'sparkles' },
       { id: 'notes', label: 'Notes', icon: 'sticky-note' },
       { id: 'folders', label: 'Folders', icon: 'folder' },
-      { id: 'import', label: 'Import', icon: 'upload' },
-      { id: 'export', label: 'Export', icon: 'download' }
+      { id: 'data', label: 'Import/Export', icon: 'arrow-down-up' }
     ];
     const current = this.currentView === 'roster' ? 'home' : this.currentView;
     nav.innerHTML = `
@@ -673,6 +670,7 @@ class App {
                         ${folders.map(ff => `<option value="${ff.id}" ${c.folderId === ff.id ? 'selected' : ''}>${ff.name}</option>`).join('')}
                       </select>
                       <button class="folder-open-char-btn p-1.5 rounded-lg text-amber-400 hover:bg-stone-800 transition" data-id="${c.id}" title="Open Sheet"><i data-lucide="play" class="w-3.5 h-3.5"></i></button>
+                      <button class="folder-pdf-char-btn p-1.5 rounded-lg text-stone-400 hover:text-amber-400 hover:bg-stone-800 transition" data-id="${c.id}" title="Download Sheet PDF"><i data-lucide="file-down" class="w-3.5 h-3.5"></i></button>
                       <button class="folder-delete-char-btn p-1.5 rounded-lg text-stone-400 hover:text-red-400 hover:bg-stone-800 transition" data-id="${c.id}" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                     </div>
                   `;
@@ -705,6 +703,7 @@ class App {
                     ${folders.map(ff => `<option value="${ff.id}">${ff.name}</option>`).join('')}
                   </select>` : ''}
                   <button class="folder-open-char-btn p-1.5 rounded-lg text-amber-400 hover:bg-stone-800 transition" data-id="${c.id}" title="Open Sheet"><i data-lucide="play" class="w-3.5 h-3.5"></i></button>
+                  <button class="folder-pdf-char-btn p-1.5 rounded-lg text-stone-400 hover:text-amber-400 hover:bg-stone-800 transition" data-id="${c.id}" title="Download Sheet PDF"><i data-lucide="file-down" class="w-3.5 h-3.5"></i></button>
                   <button class="folder-delete-char-btn p-1.5 rounded-lg text-stone-400 hover:text-red-400 hover:bg-stone-800 transition" data-id="${c.id}" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                 </div>
               `;
@@ -815,6 +814,18 @@ class App {
         this.render();
       });
     });
+    // Download a hero's sheet PDF straight from the folders page.
+    document.querySelectorAll('.folder-pdf-char-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const character = getSavedCharacters().find(c => c.id === btn.getAttribute('data-id'));
+        if (!character) return;
+        try {
+          await generateCharacterPDF(character);
+        } catch (err) {
+          await this.ask({ title: 'Export Failed', message: 'Failed to export PDF: ' + err.message, confirmText: 'OK' });
+        }
+      });
+    });
     document.querySelectorAll('.folder-delete-char-btn').forEach(btn => {
       btn.addEventListener('click', async () => {
         const character = getSavedCharacters().find(c => c.id === btn.getAttribute('data-id'));
@@ -827,18 +838,32 @@ class App {
     });
   }
 
-  // 📤 Import page -------------------------------------------------------
-  renderImportPage(container) {
-    container.innerHTML = this.pageShell('Import Characters',
-      'Bring heroes back from a JSON backup file.',
+  // 📤📥 Import/Export page (one tab for both) ---------------------------
+  renderDataPage(container) {
+    const saved = getSavedCharacters();
+    container.innerHTML = this.pageShell('Import / Export',
+      'Move heroes between devices: restore a JSON backup, or download one.',
       `
-      <div class="p-6 rounded-2xl bg-stone-900 border border-stone-800 space-y-3 max-w-xl">
-        <p class="text-sm text-stone-300 leading-relaxed">Import a character backup you exported earlier (single character or a full roster backup). Imported heroes are added to your roster — nothing is overwritten.</p>
-        <label class="inline-flex px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 text-sm font-bold cursor-pointer transition items-center gap-2">
-          <i data-lucide="upload" class="w-4 h-4"></i> Choose JSON file…
-          <input type="file" id="import-json-input" accept=".json" class="hidden">
-        </label>
-        <p class="text-[11px] text-stone-500">Tip: Export tab → "Backup All" creates a full roster backup. Each character card also has its own JSON export.</p>
+      <div class="grid md:grid-cols-2 gap-4 items-start">
+        <!-- Import -->
+        <div class="p-6 rounded-2xl bg-stone-900 border border-stone-800 space-y-3">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5"><i data-lucide="upload" class="w-4 h-4"></i> Import</h2>
+          <p class="text-sm text-stone-300 leading-relaxed">Bring heroes back from a JSON backup you exported earlier (single character or a full roster backup). Imported heroes are added to your roster — nothing is overwritten.</p>
+          <label class="inline-flex px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 text-sm font-bold cursor-pointer transition items-center gap-2">
+            <i data-lucide="upload" class="w-4 h-4"></i> Choose JSON file…
+            <input type="file" id="import-json-input" accept=".json" class="hidden">
+          </label>
+        </div>
+
+        <!-- Export -->
+        <div class="p-6 rounded-2xl bg-stone-900 border border-stone-800 space-y-3">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5"><i data-lucide="download" class="w-4 h-4"></i> Export</h2>
+          <p class="text-sm text-stone-300">You have <strong class="text-amber-400">${saved.length}</strong> saved character${saved.length === 1 ? '' : 's'}. Download a full backup you can re-import anywhere.</p>
+          <button id="export-all-json-btn" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 text-sm font-bold transition flex items-center gap-2 ${saved.length ? '' : 'opacity-50 pointer-events-none'}">
+            <i data-lucide="download" class="w-4 h-4"></i> Backup All Characters (JSON)
+          </button>
+          <p class="text-[11px] text-stone-500 leading-relaxed">Per-character downloads live on the Home roster: each card has a <strong>Sheet</strong> button (PDF character sheet) and a JSON backup icon. Cloud save is in the profile menu (top-right) when set up.</p>
+        </div>
       </div>
       `);
 
@@ -858,22 +883,6 @@ class App {
       };
       reader.readAsText(file);
     });
-  }
-
-  // 📥 Export page -------------------------------------------------------
-  renderExportPage(container) {
-    const saved = getSavedCharacters();
-    container.innerHTML = this.pageShell('Export & Backup',
-      'Keep your heroes safe — download a backup you can re-import anywhere.',
-      `
-      <div class="p-6 rounded-2xl bg-stone-900 border border-stone-800 space-y-3 max-w-xl">
-        <div class="text-sm text-stone-300">You have <strong class="text-amber-400">${saved.length}</strong> saved character${saved.length === 1 ? '' : 's'}.</div>
-        <button id="export-all-json-btn" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 text-sm font-bold transition flex items-center gap-2 ${saved.length ? '' : 'opacity-50 pointer-events-none'}">
-          <i data-lucide="download" class="w-4 h-4"></i> Backup All Characters (JSON)
-        </button>
-        <p class="text-[11px] text-stone-500 leading-relaxed">Individual exports: open the Home roster — every character card has its own JSON backup and PDF sheet export. Cloud save (profile menu, top-right) backs everything up to a Google account when set up.</p>
-      </div>
-      `);
     document.getElementById('export-all-json-btn')?.addEventListener('click', () => {
       exportAllCharactersToJSON();
     });
@@ -1063,8 +1072,8 @@ class App {
                       </button>
 
                       <div class="flex items-center gap-1">
-                        <button class="export-pdf-btn p-2 rounded-lg text-stone-400 hover:text-amber-400 hover:bg-stone-800 transition" data-id="${c.id}" title="Export Official PDF">
-                          <i data-lucide="file-down" class="w-4 h-4"></i>
+                        <button class="export-pdf-btn px-2.5 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-300 text-[10px] font-bold border border-stone-700 transition flex items-center gap-1" data-id="${c.id}" title="Download this character's sheet as PDF">
+                          <i data-lucide="file-down" class="w-3.5 h-3.5"></i> Sheet
                         </button>
                         <button class="duplicate-char-btn p-2 rounded-lg text-stone-400 hover:text-stone-200 hover:bg-stone-800 transition" data-id="${c.id}" title="Duplicate / Clone">
                           <i data-lucide="copy" class="w-4 h-4"></i>
