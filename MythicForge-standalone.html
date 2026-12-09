@@ -42902,6 +42902,7 @@ class App {
     this.creatingFolder = false; // inline "New Folder" input is showing
     this.editingFolderId = null; // folder being renamed inline
     this.equipSearch = '';
+    this.equipType = 'all'; // 'all' | 'armor' | 'weapon' | 'gear'
     this.spellSearch = '';
     this.equipSort = 'category'; // 'category' | 'name' | 'name-desc'
     this.spellSort = 'level'; // 'level' | 'name' | 'name-desc'
@@ -43158,11 +43159,22 @@ class App {
       return '';
     }).filter(Boolean).join('');
 
+    // Type filter: show only armor, only weapons, only gear, or everything.
+    const typeFilter = this.equipType || 'all';
+    const showArmor = typeFilter === 'all' || typeFilter === 'armor';
+    const showWeapon = typeFilter === 'all' || typeFilter === 'weapon';
+    const showGear = typeFilter === 'all' || typeFilter === 'gear';
+
     container.innerHTML = this.pageShell('Equipment',
       'Browse armor, weapons, and gear without a character. Star anything to favorite it.',
       `
       <div class="flex flex-wrap items-center gap-3">
         <input id="equip-search" placeholder="Search equipment…" class="flex-1 min-w-[220px] bg-stone-900 border border-stone-700 rounded-xl px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500" value="${this.equipSearch.replace(/"/g, '&quot;')}">
+        <div class="inline-flex rounded-xl overflow-hidden border border-stone-700" title="Show only one kind of equipment">
+          ${[['all', 'All'], ['armor', 'Armor'], ['weapon', 'Weapons'], ['gear', 'Gear']].map(([id, label]) => `
+            <button class="equip-type-btn px-3 py-2 text-xs font-bold transition ${typeFilter === id ? 'bg-amber-600 text-stone-950' : 'bg-stone-900 text-stone-300 hover:bg-stone-800'}" data-type="${id}">${label}</button>
+          `).join('')}
+        </div>
         <select id="equip-sort" class="bg-stone-900 border border-stone-700 rounded-xl px-2.5 py-2 text-xs font-bold text-stone-200 outline-none focus:border-amber-500" title="Sort the equipment list">
           <option value="category" ${this.equipSort === 'category' ? 'selected' : ''}>Sort: Category (default)</option>
           <option value="name" ${this.equipSort === 'name' ? 'selected' : ''}>Sort: Name A–Z</option>
@@ -43176,11 +43188,11 @@ class App {
         </section>
       ` : ''}
       ${this.equipSort !== 'category' ? (() => {
-        // Flat alphabetical view across every category.
+        // Flat alphabetical view across the selected type(s).
         const entries = [
-          ...Object.keys(ARMOR).map(id => ({ name: ARMOR[id].name, html: armorCard(id, ARMOR[id]) })),
-          ...Object.keys(WEAPONS).map(id => ({ name: WEAPONS[id].name, html: weaponCard(id, WEAPONS[id]) })),
-          ...Object.keys(GEAR).map(id => ({ name: GEAR[id].name, html: gearCard(id, GEAR[id]) }))
+          ...(showArmor ? Object.keys(ARMOR).map(id => ({ name: ARMOR[id].name, html: armorCard(id, ARMOR[id]) })) : []),
+          ...(showWeapon ? Object.keys(WEAPONS).map(id => ({ name: WEAPONS[id].name, html: weaponCard(id, WEAPONS[id]) })) : []),
+          ...(showGear ? Object.keys(GEAR).map(id => ({ name: GEAR[id].name, html: gearCard(id, GEAR[id]) })) : [])
         ].sort((a, b) => this.equipSort === 'name-desc' ? b.name.localeCompare(a.name) : a.name.localeCompare(b.name));
         return `
           <section>
@@ -43189,28 +43201,35 @@ class App {
           </section>
         `;
       })() : `
-      ${armorGroups.map(g => g.items.length ? `
+      ${showArmor ? armorGroups.map(g => g.items.length ? `
         <section>
           <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5"><i data-lucide="shield" class="w-4 h-4"></i> ${g.label}</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${g.items.map(([id, a]) => armorCard(id, a)).join('')}</div>
         </section>
-      ` : '').join('')}
-      ${weaponGroups.map(g => g.items.length ? `
+      ` : '').join('') : ''}
+      ${showWeapon ? weaponGroups.map(g => g.items.length ? `
         <section>
           <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5"><i data-lucide="sword" class="w-4 h-4"></i> ${g.label}</h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${g.items.map(([id, w]) => weaponCard(id, w)).join('')}</div>
         </section>
-      ` : '').join('')}
+      ` : '').join('') : ''}
+      ${showGear ? `
       <section>
         <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5"><i data-lucide="backpack" class="w-4 h-4"></i> Adventuring Gear</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${Object.entries(GEAR).map(([id, g]) => gearCard(id, g)).join('')}</div>
-      </section>
+      </section>` : ''}
       `}
       `);
 
     document.getElementById('equip-sort')?.addEventListener('change', (e) => {
       this.equipSort = e.target.value;
       this.render();
+    });
+    container.querySelectorAll('.equip-type-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.equipType = btn.getAttribute('data-type');
+        this.render();
+      });
     });
     this.bindFavoritesAndSearch(container, 'equip-search', (v) => { this.equipSearch = v; });
   }
