@@ -43640,10 +43640,6 @@ class App {
             </div>
             <div class="pl-6 pb-2 ${f.collapsed ? 'hidden' : ''}">
               ${chars.length ? `
-                <div class="flex items-center gap-1 mb-2.5">
-                  ${chars.slice(0, 6).map(c => `<div class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold border" style="background:${color}1f; border-color:${color}55; color:${color}" title="${c.name}">${(c.name || '?').charAt(0).toUpperCase()}</div>`).join('')}
-                  ${chars.length > 6 ? `<span class="text-[10px] font-bold ml-1" style="color:${color}">+${chars.length - 6}</span>` : ''}
-                </div>
                 <div class="space-y-2">
                 ${chars.map(c => {
                   const charClass = CLASSES[c.classId] || { name: c.customClassName || 'Warrior' };
