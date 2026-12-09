@@ -27,6 +27,8 @@ class App {
     this.editingFolderId = null; // folder being renamed inline
     this.equipSearch = '';
     this.spellSearch = '';
+    this.equipSort = 'category'; // 'category' | 'name' | 'name-desc'
+    this.spellSort = 'level'; // 'level' | 'name' | 'name-desc'
     this.notesSort = 'recent'; // 'recent' | 'character'
     this.editingNoteId = null;
     this.diceRoller = new DiceRoller('dice-tray-container');
@@ -288,6 +290,11 @@ class App {
       `
       <div class="flex flex-wrap items-center gap-3">
         <input id="equip-search" placeholder="Search equipment…" class="flex-1 min-w-[220px] bg-stone-900 border border-stone-700 rounded-xl px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500" value="${this.equipSearch.replace(/"/g, '&quot;')}">
+        <select id="equip-sort" class="bg-stone-900 border border-stone-700 rounded-xl px-2.5 py-2 text-xs font-bold text-stone-200 outline-none focus:border-amber-500" title="Sort the equipment list">
+          <option value="category" ${this.equipSort === 'category' ? 'selected' : ''}>Sort: Category (default)</option>
+          <option value="name" ${this.equipSort === 'name' ? 'selected' : ''}>Sort: Name A–Z</option>
+          <option value="name-desc" ${this.equipSort === 'name-desc' ? 'selected' : ''}>Sort: Name Z–A</option>
+        </select>
       </div>
       ${favCards ? `
         <section class="p-4 rounded-2xl bg-amber-500/10 border border-amber-600/40">
@@ -295,6 +302,20 @@ class App {
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${favCards}</div>
         </section>
       ` : ''}
+      ${this.equipSort !== 'category' ? (() => {
+        // Flat alphabetical view across every category.
+        const entries = [
+          ...Object.keys(ARMOR).map(id => ({ name: ARMOR[id].name, html: armorCard(id, ARMOR[id]) })),
+          ...Object.keys(WEAPONS).map(id => ({ name: WEAPONS[id].name, html: weaponCard(id, WEAPONS[id]) })),
+          ...Object.keys(GEAR).map(id => ({ name: GEAR[id].name, html: gearCard(id, GEAR[id]) }))
+        ].sort((a, b) => this.equipSort === 'name-desc' ? b.name.localeCompare(a.name) : a.name.localeCompare(b.name));
+        return `
+          <section>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2">All Equipment <span class="text-stone-500 font-normal normal-case">(${entries.length} · A–Z${this.equipSort === 'name-desc' ? ' reversed' : ''})</span></h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${entries.map(x => x.html).join('')}</div>
+          </section>
+        `;
+      })() : `
       ${armorGroups.map(g => g.items.length ? `
         <section>
           <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5"><i data-lucide="shield" class="w-4 h-4"></i> ${g.label}</h2>
@@ -311,8 +332,13 @@ class App {
         <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5"><i data-lucide="backpack" class="w-4 h-4"></i> Adventuring Gear</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${Object.entries(GEAR).map(([id, g]) => gearCard(id, g)).join('')}</div>
       </section>
+      `}
       `);
 
+    document.getElementById('equip-sort')?.addEventListener('change', (e) => {
+      this.equipSort = e.target.value;
+      this.render();
+    });
     this.bindFavoritesAndSearch(container, 'equip-search', (v) => { this.equipSearch = v; });
   }
 
@@ -348,25 +374,73 @@ class App {
       </section>` : '';
 
     const levels = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-    const ordinal = (l) => l === 0 ? 'Cantrips' : l === 1 ? '1st-Level Spells' : l === 2 ? '2nd-Level Spells' : l === 3 ? '3rd-Level Spells' : `${l}th-Level Spells`;
+    const ordinal = (l) => l === 0 ? 'Cantrips' : l === 1 ? '1st Level' : l === 2 ? '2nd Level' : l === 3 ? '3rd Level' : `${l}th Level`;
+    const sort = this.spellSort || 'level';
+    const flatSorted = (sort === 'name' || sort === 'name-desc')
+      ? (sort === 'name-desc' ? [...all].sort(bySpellName).reverse() : [...all].sort(bySpellName))
+      : null;
+    // Class views: a spell appears under EVERY class that can cast it
+    // (its classes list can name several), so this doubles as a
+    // "what can my class cast?" reference.
+    const classGroups = (sort === 'class' || sort === 'class-level')
+      ? Object.keys(CLASSES).map(cid => ({
+          id: cid,
+          name: CLASSES[cid].name,
+          spells: all.filter(s => (s.classes || []).includes(cid)).sort(bySpellName)
+        })).filter(g => g.spells.length)
+      : [];
 
     container.innerHTML = this.pageShell('Spells',
       'Every spell in the game, no character needed. Star your favorites to see them first when creating a hero.',
       `
-      <input id="spell-search" placeholder="Search spells…" class="w-full bg-stone-900 border border-stone-700 rounded-xl px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500" value="${this.spellSearch.replace(/"/g, '&quot;')}">
+      <div class="flex flex-wrap items-center gap-2">
+        <input id="spell-search" placeholder="Search spells…" class="flex-1 min-w-[200px] bg-stone-900 border border-stone-700 rounded-xl px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500" value="${this.spellSearch.replace(/"/g, '&quot;')}">
+        <select id="spell-sort" class="bg-stone-900 border border-stone-700 rounded-xl px-2.5 py-2 text-xs font-bold text-stone-200 outline-none focus:border-amber-500" title="Sort the spell list">
+          <option value="level" ${sort === 'level' ? 'selected' : ''}>Sort: Level (default)</option>
+          <option value="class" ${sort === 'class' ? 'selected' : ''}>Sort: Class</option>
+          <option value="class-level" ${sort === 'class-level' ? 'selected' : ''}>Sort: Class + Level</option>
+          <option value="name" ${sort === 'name' ? 'selected' : ''}>Sort: Name A–Z</option>
+          <option value="name-desc" ${sort === 'name-desc' ? 'selected' : ''}>Sort: Name Z–A</option>
+        </select>
+      </div>
       ${favSection}
-      ${levels.map(l => {
+      ${flatSorted ? `
+        <section>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2">All Spells <span class="text-stone-500 font-normal normal-case">(${flatSorted.length} · A–Z${sort === 'name-desc' ? ' reversed' : ''})</span></h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${flatSorted.map(card).join('')}</div>
+        </section>
+      ` : classGroups.length ? classGroups.map(g => `
+        <section>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2">${g.name} Spells <span class="text-stone-500 font-normal normal-case">(${g.spells.length})</span></h2>
+          ${sort === 'class-level'
+            ? levels.map(l => {
+                const grp = g.spells.filter(s => s.level === l);
+                if (!grp.length) return '';
+                return `
+                  <div class="mb-3">
+                    <h3 class="text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1.5 pl-1">${ordinal(l)} <span class="normal-case font-normal">(${grp.length})</span></h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${grp.map(card).join('')}</div>
+                  </div>
+                `;
+              }).join('')
+            : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${g.spells.map(card).join('')}</div>`}
+        </section>
+      `).join('') : levels.map(l => {
         const group = all.filter(s => s.level === l);
         if (!group.length) return '';
         return `
           <section>
-            <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2">${ordinal(l)} <span class="text-stone-500 font-normal normal-case">(${group.length})</span></h2>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2">${l === 0 ? 'Cantrips' : ordinal(l) + ' Spells'} <span class="text-stone-500 font-normal normal-case">(${group.length})</span></h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${group.map(card).join('')}</div>
           </section>
         `;
       }).join('')}
       `);
 
+    document.getElementById('spell-sort')?.addEventListener('change', (e) => {
+      this.spellSort = e.target.value;
+      this.render();
+    });
     this.bindFavoritesAndSearch(container, 'spell-search', (v) => { this.spellSearch = v; });
     container.querySelectorAll('.spell-card').forEach(el => {
       el.addEventListener('click', (e) => {
@@ -410,8 +484,10 @@ class App {
     let sorted;
     if (this.notesSort === 'character') {
       sorted = [...notes].sort((a, b) => {
-        const an = a.characterId ? charName(a.characterId) : '~ General';
-        const bn = b.characterId ? charName(b.characterId) : '~ General';
+        // Real characters alphabetically, General always last.
+        if (!a.characterId !== !b.characterId) return a.characterId ? -1 : 1;
+        const an = a.characterId ? charName(a.characterId) : '';
+        const bn = b.characterId ? charName(b.characterId) : '';
         return an.localeCompare(bn) || (b.updatedAt || '').localeCompare(a.updatedAt || '');
       });
     } else {
@@ -422,42 +498,84 @@ class App {
       try { return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
     };
 
+    const noteCard = (n) => `
+      <div class="p-4 rounded-xl bg-stone-900 border border-stone-800 hover:border-stone-700 transition space-y-1.5">
+        <div class="flex flex-wrap items-center gap-2">
+          ${n.title ? `<span class="font-bold text-sm text-stone-100">${n.title}</span>` : `<span class="font-bold text-sm text-stone-500 italic">Untitled note</span>`}
+          <span class="text-[10px] px-2 py-0.5 rounded-full ${n.characterId ? 'bg-amber-500/15 border border-amber-600/40 text-amber-800' : 'bg-stone-800 text-stone-400'} font-bold whitespace-nowrap">${n.characterId ? charName(n.characterId) : 'General'}</span>
+          <span class="text-[10px] text-stone-500 ml-auto whitespace-nowrap">${fmt(n.updatedAt)}</span>
+          <button class="note-edit-btn p-1.5 rounded-lg text-stone-400 hover:text-amber-400 hover:bg-stone-800 transition" data-note-id="${n.id}" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+          <button class="note-delete-btn p-1.5 rounded-lg text-stone-400 hover:text-red-400 hover:bg-stone-800 transition" data-note-id="${n.id}" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+        </div>
+        <p class="text-xs text-stone-300 whitespace-pre-wrap leading-relaxed">${n.text}</p>
+      </div>
+    `;
+
+    // When sorting by character, group the notes under one header each.
+    let notesBody = '';
+    if (sorted.length === 0) {
+      notesBody = `
+        <div class="py-14 px-6 rounded-2xl bg-stone-900/40 border border-dashed border-stone-800 text-center space-y-2">
+          <i data-lucide="sticky-note" class="w-8 h-8 mx-auto text-stone-600"></i>
+          <div class="text-sm font-bold text-stone-400">No notes yet</div>
+          <div class="text-xs text-stone-500">Jot down your first session note with the form on the left.</div>
+        </div>`;
+    } else if (this.notesSort === 'character') {
+      const groups = [];
+      sorted.forEach(n => {
+        const key = n.characterId || '';
+        let g = groups.find(x => x.key === key);
+        if (!g) { g = { key, name: key ? charName(key) : 'General', notes: [] }; groups.push(g); }
+        g.notes.push(n);
+      });
+      notesBody = groups.map(g => `
+        <section>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5">
+            <i data-lucide="${g.key ? 'user' : 'globe'}" class="w-3.5 h-3.5"></i> ${g.name}
+            <span class="text-stone-500 font-normal normal-case">(${g.notes.length})</span>
+          </h3>
+          <div class="space-y-2">${g.notes.map(noteCard).join('')}</div>
+        </section>
+      `).join('');
+    } else {
+      notesBody = `<div class="space-y-2">${sorted.map(noteCard).join('')}</div>`;
+    }
+
     container.innerHTML = this.pageShell('Notes',
       'Session notes, character ideas, and reminders — tag them to a hero or keep them general.',
       `
-      <div class="p-4 rounded-2xl bg-stone-900 border border-stone-800 space-y-2">
-        <div class="text-xs font-bold text-stone-400">${editing ? 'Editing note' : 'New note'}</div>
-        <input id="note-title" placeholder="Title (optional)" maxlength="80" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500" value="${editing ? (editing.title || '').replace(/"/g, '&quot;') : ''}">
-        <textarea id="note-text" rows="3" placeholder="Write anything…" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500 resize-y"
-        >${editing ? (editing.text || '') : ''}</textarea>
-        <div class="flex flex-wrap items-center gap-2">
-          <select id="note-character" class="bg-stone-950 border border-stone-700 rounded-lg px-2 py-1.5 text-xs text-stone-200 outline-none focus:border-amber-500">
+      <div class="grid lg:grid-cols-[400px_1fr] gap-6 items-start">
+        <!-- Compose / edit panel -->
+        <div class="p-4 rounded-2xl bg-stone-900 border border-stone-800 space-y-2.5 lg:sticky lg:top-32">
+          <div class="text-xs font-bold text-stone-400 uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="${editing ? 'pencil' : 'plus'}" class="w-3.5 h-3.5"></i> ${editing ? 'Editing note' : 'New note'}
+          </div>
+          <input id="note-title" placeholder="Title (optional)" maxlength="80" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500" value="${editing ? (editing.title || '').replace(/"/g, '&quot;') : ''}">
+          <textarea id="note-text" rows="5" placeholder="Write anything…" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500 resize-y"
+          >${editing ? (editing.text || '') : ''}</textarea>
+          <select id="note-character" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-2 py-2 text-xs text-stone-200 outline-none focus:border-amber-500">
             <option value="">General (no character)</option>
             ${saved.map(c => `<option value="${c.id}" ${editing && editing.characterId === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
           </select>
-          <button id="note-save-btn" class="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition">${editing ? 'Save Changes' : 'Add Note'}</button>
-          ${editing ? `<button id="note-cancel-btn" class="px-3 py-1.5 rounded-lg bg-stone-800 text-stone-400 text-xs transition">Cancel</button>` : ''}
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <span class="text-xs font-bold text-stone-400">Sort by:</span>
-        <button id="notes-sort-recent" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${this.notesSort === 'recent' ? 'bg-amber-600 text-stone-950' : 'bg-stone-900 text-stone-300 border border-stone-700'}">Recent</button>
-        <button id="notes-sort-character" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${this.notesSort === 'character' ? 'bg-amber-600 text-stone-950' : 'bg-stone-900 text-stone-300 border border-stone-700'}">By Character</button>
-      </div>
-
-      ${sorted.length === 0 ? `<div class="py-10 text-center text-sm text-stone-500">No notes yet — write your first one above!</div>` : sorted.map(n => `
-        <div class="p-4 rounded-xl bg-stone-900 border border-stone-800 space-y-1.5">
-          <div class="flex flex-wrap items-center gap-2">
-            ${n.title ? `<span class="font-bold text-sm text-stone-100">${n.title}</span>` : ''}
-            <span class="text-[10px] px-2 py-0.5 rounded-full ${n.characterId ? 'bg-amber-500/15 border border-amber-600/40 text-amber-800' : 'bg-stone-800 text-stone-400'} font-bold whitespace-nowrap">${n.characterId ? charName(n.characterId) : 'General'}</span>
-            <span class="text-[10px] text-stone-500 ml-auto whitespace-nowrap">${fmt(n.updatedAt)}</span>
-            <button class="note-edit-btn p-1.5 rounded-lg text-stone-400 hover:text-amber-400 hover:bg-stone-800 transition" data-note-id="${n.id}" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-            <button class="note-delete-btn p-1.5 rounded-lg text-stone-400 hover:text-red-400 hover:bg-stone-800 transition" data-note-id="${n.id}" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          <div class="flex items-center gap-2">
+            <button id="note-save-btn" class="flex-1 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition">${editing ? 'Save Changes' : 'Add Note'}</button>
+            ${editing ? `<button id="note-cancel-btn" class="px-3 py-2 rounded-lg bg-stone-800 text-stone-400 text-xs transition">Cancel</button>` : ''}
           </div>
-          <p class="text-xs text-stone-300 whitespace-pre-wrap leading-relaxed">${n.text}</p>
         </div>
-      `).join('')}
+
+        <!-- Notes list -->
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold text-stone-400">Sort by</span>
+            <div class="inline-flex rounded-xl overflow-hidden border border-stone-700">
+              <button id="notes-sort-recent" class="px-3 py-1.5 text-xs font-bold transition ${this.notesSort === 'recent' ? 'bg-amber-600 text-stone-950' : 'bg-stone-900 text-stone-300 hover:bg-stone-800'}">🕒 Recent</button>
+              <button id="notes-sort-character" class="px-3 py-1.5 text-xs font-bold transition border-l border-stone-700 ${this.notesSort === 'character' ? 'bg-amber-600 text-stone-950' : 'bg-stone-900 text-stone-300 hover:bg-stone-800'}">👤 By Character</button>
+            </div>
+            <span class="text-xs text-stone-500 ml-auto">${sorted.length} note${sorted.length === 1 ? '' : 's'}</span>
+          </div>
+          ${notesBody}
+        </div>
+      </div>
       `);
 
     document.getElementById('note-save-btn')?.addEventListener('click', () => {
@@ -496,22 +614,30 @@ class App {
     container.innerHTML = this.pageShell('Folders',
       'Group your heroes. Click a folder header to collapse it; nothing is ever deleted by accident.',
       `
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="p-4 rounded-2xl bg-stone-900 border border-stone-800 flex flex-wrap items-center gap-3">
         ${this.creatingFolder ? `
-          <input id="new-folder-input" placeholder="Folder name…" maxlength="40" class="flex-1 min-w-[180px] bg-stone-900 border border-stone-700 rounded-lg px-2.5 py-1.5 text-sm text-stone-100 outline-none focus:border-amber-500">
-          <button id="new-folder-create-btn" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition">Create</button>
-          <button id="new-folder-cancel-btn" class="px-2.5 py-1.5 rounded-lg bg-stone-800 text-stone-400 text-xs transition">Cancel</button>
+          <input id="new-folder-input" placeholder="Folder name…" maxlength="40" class="flex-1 min-w-[180px] bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500">
+          <button id="new-folder-create-btn" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition">Create</button>
+          <button id="new-folder-cancel-btn" class="px-3 py-2 rounded-lg bg-stone-800 text-stone-400 text-xs transition">Cancel</button>
         ` : `
-          <button id="new-folder-btn" class="px-3 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-stone-800 text-amber-400 text-xs font-semibold transition flex items-center gap-1.5">
-            <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> New Folder
+          <button id="new-folder-btn" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow">
+            <i data-lucide="folder-plus" class="w-4 h-4"></i> New Folder
           </button>
-          <span class="text-xs text-stone-500">${folders.length} folder${folders.length === 1 ? '' : 's'} • ${saved.length} hero${saved.length === 1 ? '' : 'es'} saved</span>
+          <div class="flex items-center gap-2 text-xs text-stone-400">
+            <span class="px-2.5 py-1 rounded-full bg-stone-800 font-bold">${folders.length} folder${folders.length === 1 ? '' : 's'}</span>
+            <span class="px-2.5 py-1 rounded-full bg-stone-800 font-bold">${saved.length} hero${saved.length === 1 ? '' : 'es'}</span>
+          </div>
+          <span class="text-[11px] text-stone-500 ml-auto hidden sm:block">Click a folder header to collapse it</span>
         `}
       </div>
 
       ${folders.length === 0 ? `
-        <div class="py-10 text-center text-sm text-stone-500">No folders yet — make one to start grouping your heroes.</div>
-      ` : folders.map(f => {
+        <div class="py-14 px-6 rounded-2xl bg-stone-900/40 border border-dashed border-stone-800 text-center space-y-2">
+          <i data-lucide="folder" class="w-8 h-8 mx-auto text-stone-600"></i>
+          <div class="text-sm font-bold text-stone-400">No folders yet</div>
+          <div class="text-xs text-stone-500">Make one with "New Folder" to start grouping your heroes.</div>
+        </div>
+      ` : `<div class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">${folders.map(f => {
         const chars = saved.filter(c => c.folderId === f.id);
         return `
           <div class="rounded-2xl border border-stone-800 overflow-hidden" style="background:rgba(62,40,18,0.05)">
@@ -555,12 +681,12 @@ class App {
             </div>
           </div>
         `;
-      }).join('')}
+      }).join('')}</div>`}
 
       ${saved.filter(c => !folders.some(f => f.id === c.folderId)).length ? `
         <div>
-          <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2">Unfiled Heroes</h2>
-          <div class="space-y-2">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5"><i data-lucide="users" class="w-4 h-4"></i> Unfiled Heroes <span class="text-stone-500 font-normal normal-case">(${saved.filter(c => !folders.some(f => f.id === c.folderId)).length})</span></h2>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
             ${saved.filter(c => !folders.some(f => f.id === c.folderId)).map(c => {
               const charClass = CLASSES[c.classId] || { name: c.customClassName || 'Warrior' };
               const derived = calculateDerivedStats(c);
@@ -579,6 +705,7 @@ class App {
                     ${folders.map(ff => `<option value="${ff.id}">${ff.name}</option>`).join('')}
                   </select>` : ''}
                   <button class="folder-open-char-btn p-1.5 rounded-lg text-amber-400 hover:bg-stone-800 transition" data-id="${c.id}" title="Open Sheet"><i data-lucide="play" class="w-3.5 h-3.5"></i></button>
+                  <button class="folder-delete-char-btn p-1.5 rounded-lg text-stone-400 hover:text-red-400 hover:bg-stone-800 transition" data-id="${c.id}" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                 </div>
               `;
             }).join('')}

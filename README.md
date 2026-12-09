@@ -143,8 +143,8 @@ A tab bar under the header (Home opens by default) makes the whole app navigable
 - **Home** — the roster of your heroes (and the create flow).
 - **Equipment** — every armor, shield, weapon, and adventuring gear item from the PHB equipment chapter, with a live search. **★ favorite any item**; favorites pin to the top of the list and to the weapon/armor pickers during character creation.
 - **Spells** — all 360+ spells with search, grouped cantrips-first by level. **★ favorite any spell**; favorited spells sort to the top of their level in the creation spell picker.
-- **Notes** — a journal with optional per-character tagging; sort by **Recent** or **By Character**, edit and delete freely.
-- **Folders** — group heroes into collapsible folders (create with any custom name, rename inline, delete safely).
+- **Notes** — a journal with optional per-character tagging, laid out as a composer panel beside the note list; sort by **Recent** or **By Character** (grouped headers, General last), edit and delete freely.
+- **Folders** — group heroes into collapsible folder cards in a two-column grid (create with any custom name, rename inline, delete safely).
 - **Import / Export** — JSON restore and full-roster backups live on their own pages.
 
 ---
