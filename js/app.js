@@ -201,9 +201,9 @@ class App {
     ];
     const current = this.currentView === 'roster' ? 'home' : this.currentView;
     nav.innerHTML = `
-      <div class="max-w-6xl mx-auto px-4 flex gap-1 overflow-x-auto py-1.5">
+      <div class="flex gap-1 overflow-x-auto md:justify-center py-1">
         ${tabs.map(t => `
-          <button class="app-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shrink-0 ${current === t.id ? 'bg-crimson-600 text-white shadow' : 'text-saddle-800 hover:bg-black/5'}" data-tab="${t.id}">
+          <button class="app-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shrink-0 ${current === t.id ? 'bg-crimson-600 text-white shadow' : 'text-amber-100/80 hover:bg-white/10'}" data-tab="${t.id}">
             <i data-lucide="${t.icon}" class="w-3.5 h-3.5"></i> ${t.label}
           </button>
         `).join('')}
@@ -573,17 +573,6 @@ class App {
     container.innerHTML = this.pageShell('Notes',
       'Session notes, character ideas, and reminders — tag them to a hero or keep them general.',
       `
-      <!-- Journal banner -->
-      <div class="p-5 rounded-2xl flex items-center gap-4 shadow-lg" style="background:linear-gradient(135deg,#5f2b1a,#482012)">
-        <div class="w-12 h-12 rounded-full flex items-center justify-center shrink-0" style="background:rgba(251,191,36,0.18); border:2px solid rgba(251,191,36,0.5)">
-          <i data-lucide="feather" class="w-6 h-6" style="color:#fbbf24"></i>
-        </div>
-        <div class="min-w-0">
-          <div class="font-medieval font-bold text-xl" style="color:#f4ebd0">Adventurer's Journal</div>
-          <div class="text-xs" style="color:#e8d5a3">${notes.length} note${notes.length === 1 ? '' : 's'} written · ${saved.length} hero${saved.length === 1 ? '' : 'es'} to write for</div>
-        </div>
-      </div>
-
       <div class="grid lg:grid-cols-[400px_1fr] gap-6 items-start">
         <!-- Compose / edit panel -->
         <div class="p-4 rounded-2xl space-y-2.5 lg:sticky lg:top-32 shadow-md" style="background:linear-gradient(180deg,#fffdf5,#f4ebd0); border:1px solid rgba(92,58,33,0.3); border-top:4px solid #d97706">
@@ -654,17 +643,6 @@ class App {
     container.innerHTML = this.pageShell('Folders',
       'Group your heroes. Click a folder header to collapse it; nothing is ever deleted by accident.',
       `
-      <!-- Archive banner -->
-      <div class="p-5 rounded-2xl flex items-center gap-4 shadow-lg" style="background:linear-gradient(135deg,#5f2b1a,#482012)">
-        <div class="w-12 h-12 rounded-full flex items-center justify-center shrink-0" style="background:rgba(251,191,36,0.18); border:2px solid rgba(251,191,36,0.5)">
-          <i data-lucide="archive" class="w-6 h-6" style="color:#fbbf24"></i>
-        </div>
-        <div class="min-w-0">
-          <div class="font-medieval font-bold text-xl" style="color:#f4ebd0">The Archive</div>
-          <div class="text-xs" style="color:#e8d5a3">Every hero has a shelf — ${folders.length} folder${folders.length === 1 ? '' : 's'}, ${saved.length} hero${saved.length === 1 ? '' : 'es'}</div>
-        </div>
-      </div>
-
       <div class="p-4 rounded-2xl bg-stone-900 border border-stone-800 flex flex-wrap items-center gap-3">
         ${this.creatingFolder ? `
           <input id="new-folder-input" placeholder="Folder name…" maxlength="40" class="flex-1 min-w-[180px] bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500">
