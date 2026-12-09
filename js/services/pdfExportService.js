@@ -78,12 +78,67 @@ export async function generateCharacterPDF(character) {
   const pdfDoc = await PDFLib.PDFDocument.load(pdfBytes);
   const form = pdfDoc.getForm();
 
+  // Helvetica is the sheet's base font; used to MEASURE text so each
+  // field's font size can shrink until the text fits its box exactly.
+  const measureFont = await pdfDoc.embedFont(PDFLib.StandardFonts.Helvetica);
+
+  // Smallest font size that lets `text` fit inside a field's widget
+  // rectangle: word-wrapped line count x line height must fit the box
+  // height, and each wrapped line must fit its width. Works for both
+  // single-line and multiline fields (a one-line field simply has less
+  // height to play with).
+  function fitFontSize(fieldName, text, max = 9, min = 4) {
+    let rect;
+    try {
+      rect = form.getTextField(fieldName).acroField.getWidgets()[0].getRectangle();
+    } catch (e) {
+      return max;
+    }
+    const boxW = Math.max(8, rect.width - 4);
+    const boxH = Math.max(6, rect.height - 2);
+    const lines = String(text).split('\n');
+    for (let size = max; size >= min; size -= 0.5) {
+      let totalLines = 0;
+      for (const line of lines) {
+        const lineWidth = measureFont.widthOfTextAtSize(line, size);
+        totalLines += Math.max(1, Math.ceil(lineWidth / boxW));
+      }
+      if (totalLines * size * 1.18 <= boxH) return size;
+    }
+    return min;
+  }
+
+  // The field's default appearance (font + size) with our size swapped in.
+  // Fields in this template carry no DA of their own; the AcroForm-level
+  // one (/Helv 0 Tf) applies, so we read it and rewrite the size.
+  function daWithSize(field, size) {
+    let da = null;
+    try { da = field.acroField.getDefaultAppearance(); } catch (e) { da = null; }
+    if (!da) {
+      try {
+        const formDa = form.acroForm.dict.lookup(PDFLib.PDFName.of('DA'));
+        if (formDa) da = String(formDa).replace(/^\(/, '').replace(/\)\s*$/, '');
+      } catch (e) { da = null; }
+    }
+    if (da && /\/[A-Za-z0-9.#+-]+\s+[\d.]+\s+Tf/.test(da)) {
+      return da.replace(/(\/[A-Za-z0-9.#+-]+)\s+[\d.]+(\s+Tf)/, '$1 ' + size + '$2');
+    }
+    return null;
+  }
+
   // Safe field setter helper
   function setText(fieldName, value) {
     try {
       const field = form.getTextField(fieldName);
       if (field && value !== undefined && value !== null) {
-        field.setText(String(value));
+        const str = String(value);
+        // Shrink the font until it fits the box (long features text,
+        // equipment lists, and spell names all stay inside their fields).
+        // The size goes into the field's default appearance because this
+        // template's fields have no DA of their own.
+        const da = daWithSize(field, fitFontSize(fieldName, str));
+        if (da) field.acroField.setDefaultAppearance(da);
+        field.setText(str);
       }
     } catch {
       // Field might not exist or be a different type, safely ignore
