@@ -43479,7 +43479,6 @@ class App {
       return `
         <div class="book-note py-3">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${accent}"></span>
             ${n.title ? `<span class="book-title text-base font-bold">${n.title}</span>` : `<span class="book-title text-base font-bold italic" style="opacity:.6">Untitled entry</span>`}
             <span class="text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap" style="background:${accent}1f; border:1px solid ${accent}55; color:${accent}">${n.characterId ? charName(n.characterId) : 'General'}</span>
             <span class="text-[10px] italic ml-auto whitespace-nowrap" style="color:#8b6f3a">${fmt(n.updatedAt)}</span>
@@ -43616,17 +43615,11 @@ class App {
           <div class="text-xs text-stone-500">Make one with "New Folder" to start grouping your heroes.</div>
         </div>
       ` : `<div class="space-y-3">${folders.map(f => {
-        // Each folder gets its own stable accent color.
-        const PALETTE = ['#b9342a', '#d97706', '#059669', '#0284c7', '#7c3aed', '#be185d'];
-        let hh = 0;
-        for (let i = 0; i < (f.id || '').length; i++) hh = (hh * 31 + f.id.charCodeAt(i)) >>> 0;
-        const color = PALETTE[hh % PALETTE.length];
         const chars = saved.filter(c => c.folderId === f.id);
         return `
           <div class="pb-1" style="border-bottom:1px solid rgba(92,58,33,0.2)">
             <div class="folder-header flex flex-wrap items-center gap-2 py-2.5 cursor-pointer select-none" data-folder-id="${f.id}">
               <i data-lucide="${f.collapsed ? 'chevron-right' : 'chevron-down'}" class="w-4 h-4 shrink-0" style="color:#5c3a21"></i>
-              <span class="w-3 h-3 rounded-full shrink-0" style="background:${color}; box-shadow:0 0 0 2px ${color}33"></span>
               ${this.editingFolderId === f.id ? `
                 <input id="folder-rename-input" class="flex-1 min-w-[120px] bg-stone-900 border border-stone-700 rounded-lg px-2 py-1 text-sm font-bold text-stone-100 outline-none focus:border-amber-500" value="${(f.name || '').replace(/"/g, '&quot;')}" maxlength="40">
                 <button type="button" class="folder-rename-save-btn book-icon-btn" data-folder-id="${f.id}" title="Save name"><i data-lucide="check" class="w-4 h-4"></i></button>
