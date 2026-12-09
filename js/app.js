@@ -31,6 +31,7 @@ class App {
     this.equipSort = 'category'; // 'category' | 'name' | 'name-desc'
     this.spellSort = 'level'; // 'level' | 'name' | 'name-desc'
     this.notesSort = 'newest'; // 'newest' | 'oldest' | 'character'
+    this.noteBadgeColor = null; // composer's picked badge ink (null = auto per hero)
     this.editingNoteId = null;
     this.diceRoller = new DiceRoller('dice-tray-container');
 
@@ -495,6 +496,8 @@ class App {
       return c ? c.name : 'Deleted character';
     };
     const editing = this.editingNoteId ? notes.find(n => n.id === this.editingNoteId) : null;
+    // Seed the composer's ink picker with the note being edited.
+    if (editing) this.noteBadgeColor = editing.badgeColor || null;
 
     let sorted;
     if (this.notesSort === 'character') {
@@ -517,7 +520,10 @@ class App {
 
     // Each hero gets a stable accent color so their notes are
     // recognizable at a glance (same hash -> same color, always).
+    // A note may carry a hand-picked badgeColor that overrides it.
     const PALETTE = ['#b9342a', '#d97706', '#059669', '#0284c7', '#7c3aed', '#be185d'];
+    const PALETTE_NAMES = { '#b9342a': 'Crimson', '#d97706': 'Ember', '#059669': 'Verdant', '#0284c7': 'Azure', '#7c3aed': 'Violet', '#be185d': 'Rose' };
+    const isHexColor = (v) => /^#[0-9a-f]{6}$/i.test(v || '');
     const accentFor = (key) => {
       let h = 0;
       for (let i = 0; i < (key || '').length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
@@ -526,7 +532,7 @@ class App {
 
     // All entries share one continuous book page.
     const entry = (n) => {
-      const accent = accentFor(n.characterId || n.id || '');
+      const accent = isHexColor(n.badgeColor) ? n.badgeColor : accentFor(n.characterId || n.id || '');
       return `
         <div class="book-note py-3">
           <div class="flex flex-wrap items-center gap-2">
@@ -585,6 +591,11 @@ class App {
             <option value="">General (no character)</option>
             ${saved.map(c => `<option value="${c.id}" ${editing && editing.characterId === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
           </select>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[10px] font-bold uppercase tracking-wider" style="color:#8b6f3a">Badge ink</span>
+            <button type="button" class="note-color-btn note-color-auto ${this.noteBadgeColor ? '' : 'selected'}" data-color="" title="Auto — each hero keeps their usual ink color">Auto</button>
+            ${PALETTE.map(c => `<button type="button" class="note-color-btn ${this.noteBadgeColor === c ? 'selected' : ''}" data-color="${c}" style="background:${c}" title="${PALETTE_NAMES[c]} ink"></button>`).join('')}
+          </div>
           <div class="flex items-center gap-2">
             <button id="note-save-btn" class="book-btn book-btn-primary flex-1">${editing ? 'Save Changes' : 'Add Note'}</button>
             ${editing ? `<button id="note-cancel-btn" class="book-btn">Cancel</button>` : ''}
@@ -614,7 +625,8 @@ class App {
         id: this.editingNoteId || undefined,
         title: (document.getElementById('note-title')?.value || '').trim(),
         text,
-        characterId: document.getElementById('note-character')?.value || null
+        characterId: document.getElementById('note-character')?.value || null,
+        badgeColor: this.noteBadgeColor || null
       });
       this.editingNoteId = null;
       this.render();
@@ -623,6 +635,15 @@ class App {
     document.getElementById('notes-sort-newest')?.addEventListener('click', () => { this.notesSort = 'newest'; this.render(); });
     document.getElementById('notes-sort-oldest')?.addEventListener('click', () => { this.notesSort = 'oldest'; this.render(); });
     document.getElementById('notes-sort-character')?.addEventListener('click', () => { this.notesSort = 'character'; this.render(); });
+    // Ink swatches: toggle in place so the draft text is never wiped by a re-render.
+    container.querySelectorAll('.note-color-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.noteBadgeColor = btn.getAttribute('data-color') || null;
+        container.querySelectorAll('.note-color-btn').forEach(b => {
+          b.classList.toggle('selected', (b.getAttribute('data-color') || '') === (this.noteBadgeColor || ''));
+        });
+      });
+    });
     container.querySelectorAll('.note-edit-btn').forEach(btn => {
       btn.addEventListener('click', () => { this.editingNoteId = btn.getAttribute('data-note-id'); this.render(); });
     });

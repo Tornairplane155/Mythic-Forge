@@ -1,5 +1,5 @@
 // Notes Journal persistence. Each note:
-// { id, title, text, characterId (null = general), createdAt, updatedAt }
+// { id, title, text, characterId (null = general), badgeColor (null = auto per hero), createdAt, updatedAt }
 const NOTES_KEY = 'dnd5e_notes';
 
 export function getNotes() {
@@ -36,6 +36,7 @@ export function saveNote(note) {
       title: note.title || '',
       text: note.text || '',
       characterId: note.characterId || null,
+      badgeColor: note.badgeColor || null,
       createdAt: now,
       updatedAt: now
     });
