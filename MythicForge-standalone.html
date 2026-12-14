@@ -40067,7 +40067,7 @@ class CharacterSheet {
             ${tile('spend', 'Stunning Strike', `After a melee hit: target makes a CON save (DC ${kiSaveDC}) or is stunned.`, 1, 'stunning', `When you hit with a melee weapon attack, spend 1 Ki: the target makes a Constitution saving throw (DC ${kiSaveDC}) or is stunned until the end of your next turn.`)}
             ${tile('spend', 'Patient Defense', 'Bonus action: take the Dodge action this round.', 1, '', 'Spend 1 Ki to take the Dodge action as a bonus action.')}
             ${tile('spend', 'Step of the Wind', 'Bonus action: Disengage or Dash for free movement.', 1, '', 'Spend 1 Ki to take the Disengage or Dash action as a bonus action.')}
-            ${char.level >= 3 ? tile('roll', 'Deflect Missiles', 'Reaction (free): reduce a ranged hit by 1d10 + DEX + level.', 0, 'deflect', 'Reaction — FREE, no Ki: reduce a ranged weapon hit by 1d10 + DEX mod + Monk level. If that drops the damage to 0, you may spend 1 Ki to throw the missile back.') : ''}
+            ${char.level >= 3 ? tile('roll', 'Deflect Missiles', `Reaction (free): reduce a ranged hit by 1d10 + ${d.abilityMods.dex + char.level} (DEX ${formatModifier(d.abilityMods.dex)} + level ${char.level}).`, 0, 'deflect', `Reaction — FREE, no Ki: reduce a ranged weapon hit by 1d10 + ${formatModifier(d.abilityMods.dex)} DEX mod + ${char.level} Monk level — a fixed +${d.abilityMods.dex + char.level} on the roll. If that drops the damage to 0, you may spend 1 Ki to throw the missile back.`) : ''}
             ${char.level >= 3 ? tile('spend', 'Throw the missile back', 'After Deflect drops the damage to 0: hurl it back at the attacker.', 1, '', 'Only after Deflect Missiles dropped the damage to 0: spend 1 Ki to hurl the missile back at the attacker (ranged attack, proficient).') : ''}
             ${char.level >= 14 ? tile('spend', 'Diamond Soul', 'Reroll one failed saving throw, use the new result.', 1, '', 'When you fail a saving throw, spend 1 Ki to reroll it and use the new result.') : ''}
             ${char.level >= 18 ? tile('spend', 'Empty Body', 'Invisible for 1 minute; resist all damage except force.', 4, '', 'Spend 4 Ki to become invisible for 1 minute and gain resistance to all damage except force. (Spend 8 Ki to cast Astral Projection.)') : ''}
@@ -41092,7 +41092,8 @@ class CharacterSheet {
         } else if (kind === 'unarmed-damage') {
           this.diceRoller.roll({ die: martialDie, count: 1, modifier: atkMod, label: 'Unarmed Strike Damage', damageType: 'bludgeoning' });
         } else if (kind === 'deflect') {
-          this.diceRoller.roll({ die: 10, count: 1, modifier: d.abilityMods.dex + this.character.level, label: 'Deflect Missiles — damage reduced by' });
+          const deflectMod = d.abilityMods.dex + this.character.level;
+          this.diceRoller.roll({ die: 10, count: 1, modifier: deflectMod, label: `Deflect Missiles — 1d10 + ${deflectMod} (DEX ${formatModifier(d.abilityMods.dex)} + level ${this.character.level})` });
         }
       });
     });
