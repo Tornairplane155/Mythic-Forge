@@ -898,7 +898,7 @@ export class CharacterSheet {
           </div>
         </div>
 
-        ${this.renderKiPanel()}
+        ${this.renderKiPanel(derived)}
 
         ${this.renderArmorSection(derived)}
 
@@ -947,59 +947,86 @@ export class CharacterSheet {
   }
 
   // ✦ Ki Points (Monk, level 2+): the pool equals the Monk level.
-  // Pips set exactly how many points are spent (click an available
-  // pip to spend down to it, a spent pip to regain back to it) and
-  // the feature buttons pay their cost in one tap. Everything is
-  // regained on a Short or Long Rest.
-  renderKiPanel() {
+  // A big numeric counter (−1 / +1, tracked like HP) sits in the
+  // header with a pip row mirroring it, the free Martial Arts
+  // unarmed strike gets real Attack/Damage roll buttons, and every
+  // PHB move that spends Ki is a one-tap button — Flurry of Blows
+  // even rolls its two strikes for you. All Ki returns on a rest.
+  renderKiPanel(derived) {
     const char = this.character;
     if (char.classId !== 'monk' || char.level < 2) return '';
+    const d = derived || calculateDerivedStats(char);
     const maxKi = char.level;
     const kiSpent = Math.min(char.kiSpent || 0, maxKi);
     const kiAvailable = maxKi - kiSpent;
-    const kiFeatures = [
-      { name: 'Flurry of Blows', cost: 1, level: 2, desc: 'Right after taking the Attack action, spend 1 Ki to make two unarmed strikes as a bonus action.' },
-      { name: 'Patient Defense', cost: 1, level: 2, desc: 'Spend 1 Ki to take the Dodge action as a bonus action.' },
-      { name: 'Step of the Wind', cost: 1, level: 2, desc: 'Spend 1 Ki to take the Disengage or Dash action as a bonus action.' },
-      { name: 'Deflect Missiles (throw back)', cost: 1, level: 3, desc: 'Reaction: reduce a ranged weapon hit by 1d10 + DEX mod + Monk level. If that drops the damage to 0, spend 1 Ki to catch the missile and hurl it back at the attacker.' },
-      { name: 'Stunning Strike', cost: 1, level: 5, desc: 'When you hit with a melee weapon attack, spend 1 Ki to force a Constitution save — on a failure the target is stunned until the end of your next turn.' },
-      { name: 'Diamond Soul (reroll a save)', cost: 1, level: 14, desc: 'When you fail a saving throw, spend 1 Ki to reroll it and use the new result.' },
-      { name: 'Empty Body (invisible)', cost: 4, level: 18, desc: 'Spend 4 Ki to become invisible for 1 minute and gain resistance to all damage except force. (Spend 8 Ki to cast Astral Projection on yourself.)' }
-    ].filter(f => char.level >= f.level);
+    // Martial Arts: unarmed strikes swing with DEX-or-STR and a die
+    // that grows with level (1d4 → 1d6 at 5 → 1d8 at 11 → 1d10 at 17).
+    const martialDie = char.level >= 17 ? 10 : char.level >= 11 ? 8 : char.level >= 5 ? 6 : 4;
+    const atkMod = Math.max(d.abilityMods.str, d.abilityMods.dex);
+    const unarmedAtk = d.profBonus + atkMod;
+    const kiSaveDC = 8 + d.profBonus + d.abilityMods.wis;
+
+    const rollCls = 'bg-amber-500/15 border-amber-600/50 text-amber-200 hover:bg-amber-500/25';
+    const spendCls = 'bg-purple-500/15 border-purple-500/50 text-purple-200 hover:bg-purple-500/25';
+    const offCls = 'bg-stone-900 border-stone-800 text-stone-600 cursor-not-allowed';
+    const spendBtn = (name, cost, action, desc) => {
+      const off = kiAvailable < cost;
+      return `
+        <button class="ki-spend-btn px-3 py-1.5 rounded-xl border transition flex items-center gap-1.5 font-bold text-xs ${off ? offCls : spendCls}" data-ki-cost="${cost}" data-ki-action="${action || ''}" title="${off ? `Not enough Ki (${cost} needed) — finish a Short or Long Rest to regain points. ` : ''}${desc}">
+          ${name} <span class="font-black ${off ? '' : 'text-purple-400'}">${cost} Ki</span>
+        </button>`;
+    };
 
     return `
       <div class="p-4 rounded-xl bg-stone-950 border border-purple-500/40 space-y-3 shadow">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Ki counter: as easy to track as HP -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <h4 class="font-bold text-sm font-medieval text-purple-300 flex items-center gap-1.5">
             <i data-lucide="sparkles" class="w-4 h-4"></i> Ki Points
           </h4>
-          <span class="text-xs text-stone-400">${kiAvailable} of ${maxKi} remaining <span class="text-stone-500">• pool = Monk level • all return on a Short or Long Rest</span></span>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] text-stone-500 hidden sm:block">pool = Monk level • all return on a rest</span>
+            <button class="ki-adjust-btn text-xs px-2.5 py-1 rounded-lg bg-red-950/60 hover:bg-red-900 border border-red-800/60 text-red-300 font-bold" data-ki-delta="1" title="Spend one Ki point">−1</button>
+            <span class="text-2xl font-black font-medieval ${kiAvailable === 0 ? 'text-red-500' : 'text-purple-200'}">${kiAvailable} <span class="text-stone-500 text-base font-normal">/ ${maxKi}</span></span>
+            <button class="ki-adjust-btn text-xs px-2.5 py-1 rounded-lg bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-800/60 text-emerald-300 font-bold" data-ki-delta="-1" title="Regain one Ki point">+1</button>
+          </div>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
           ${Array.from({ length: maxKi }).map((_, i) => {
             const isSpent = i < kiSpent;
             return `
-              <button class="ki-pip-btn w-7 h-7 rounded-full border-2 transition flex items-center justify-center font-bold text-[10px] ${isSpent ? 'bg-stone-900 border-stone-700 text-stone-600' : 'bg-purple-500/20 border-purple-500 text-purple-300 shadow'}" data-ki-index="${i}" title="${isSpent ? 'Spent — click to regain this point' : 'Available — click to spend down to this point'}">
+              <button class="ki-pip-btn w-6 h-6 rounded-full border-2 transition flex items-center justify-center font-bold text-[9px] ${isSpent ? 'bg-stone-900 border-stone-700 text-stone-600' : 'bg-purple-500/20 border-purple-500 text-purple-300 shadow'}" data-ki-index="${i}" title="${isSpent ? 'Spent — click to regain this point' : 'Available — click to spend down to this point'}">
                 ${isSpent ? '✕' : '✦'}
               </button>`;
           }).join('')}
         </div>
+
+        <!-- The monk's signature attack: free, no Ki needed -->
+        <div class="pt-2.5 border-t border-stone-800 flex flex-wrap items-center gap-2">
+          <span class="text-xs text-stone-300 font-bold">Unarmed Strike <span class="text-stone-500 font-normal">(Martial Arts — free)</span></span>
+          <button class="ki-roll-btn px-3 py-1.5 rounded-xl border transition flex items-center gap-1.5 font-bold text-xs ${rollCls}" data-ki-roll="unarmed-attack" title="Roll a d20 to hit with fist or foot. On a hit, tap Damage.">
+            <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> Attack (${formatModifier(unarmedAtk)})
+          </button>
+          <button class="ki-roll-btn px-3 py-1.5 rounded-xl border transition flex items-center gap-1.5 font-bold text-xs ${rollCls}" data-ki-roll="unarmed-damage" title="Martial arts die ${formatModifier(atkMod)} bludgeoning on every unarmed hit.">
+            <i data-lucide="sword" class="w-3.5 h-3.5"></i> Damage (1d${martialDie} ${formatModifier(atkMod)})
+          </button>
+        </div>
+
+        <!-- Ki attacks & moves -->
         <div class="space-y-1.5">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-stone-500">Spend Ki — tap a move to pay for it${char.isDead ? ' (dead heroes cannot draw on Ki)' : ''}</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-stone-500">Ki attacks &amp; moves — tap to spend${char.isDead ? ' (dead heroes cannot draw on Ki)' : ''}</div>
           <div class="flex flex-wrap gap-2">
-            ${kiFeatures.map(f => {
-              const cantAfford = kiAvailable < f.cost;
-              const cls = cantAfford
-                ? 'bg-stone-900 border-stone-800 text-stone-600 cursor-not-allowed'
-                : 'bg-purple-500/15 border-purple-500/50 text-purple-200 hover:bg-purple-500/25';
-              const tip = cantAfford
-                ? `Not enough Ki (${f.cost} needed) — finish a Short or Long Rest to regain points. Effect: ${f.desc}`
-                : f.desc;
-              return `
-                <button class="ki-spend-btn px-3 py-1.5 rounded-xl border transition flex items-center gap-1.5 font-bold text-xs ${cls}" data-ki-cost="${f.cost}" title="${tip}">
-                  ${f.name} <span class="font-black ${cantAfford ? '' : 'text-purple-400'}">${f.cost} Ki</span>
-                </button>`;
-            }).join('')}
+            ${spendBtn('Flurry of Blows (2 strikes roll!)', 1, 'flurry', 'Right after taking the Attack action, spend 1 Ki to make two unarmed strikes as a bonus action — both attack rolls fire automatically when you tap.')}
+            ${spendBtn(`Stunning Strike (CON save DC ${kiSaveDC})`, 1, 'stunning', `When you hit with a melee weapon attack, spend 1 Ki: the target makes a Constitution saving throw (DC ${kiSaveDC}) or is stunned until the end of your next turn.`)}
+            ${spendBtn('Patient Defense (Dodge)', 1, '', 'Spend 1 Ki to take the Dodge action as a bonus action.')}
+            ${spendBtn('Step of the Wind (Disengage/Dash)', 1, '', 'Spend 1 Ki to take the Disengage or Dash action as a bonus action.')}
+            ${char.level >= 3 ? `
+              <button class="ki-roll-btn px-3 py-1.5 rounded-xl border transition flex items-center gap-1.5 font-bold text-xs ${rollCls}" data-ki-roll="deflect" title="Reaction — FREE, no Ki: reduce a ranged weapon hit by 1d10 + DEX mod + Monk level. If that drops the damage to 0, you may spend 1 Ki to throw the missile back.">
+                <i data-lucide="shield" class="w-3.5 h-3.5"></i> Deflect Missiles (reaction — free)
+              </button>
+              ${spendBtn('Throw the missile back', 1, '', 'Only after Deflect Missiles dropped the damage to 0: spend 1 Ki to hurl the missile back at the attacker (ranged attack, proficient).')}` : ''}
+            ${char.level >= 14 ? spendBtn('Diamond Soul (reroll a save)', 1, '', 'When you fail a saving throw, spend 1 Ki to reroll it and use the new result.') : ''}
+            ${char.level >= 18 ? spendBtn('Empty Body (invisible)', 4, '', 'Spend 4 Ki to become invisible for 1 minute and gain resistance to all damage except force. (Spend 8 Ki to cast Astral Projection.)') : ''}
           </div>
         </div>
       </div>
@@ -1971,12 +1998,32 @@ export class CharacterSheet {
       });
     });
 
-    // Ki Points (Monk): pips set exactly how many points are spent;
-    // feature buttons pay their cost in one tap. The dead cannot
+    // Ki Points (Monk): the header counter adjusts by one like the HP
+    // buttons, pips set exactly how many points are spent, free rolls
+    // (unarmed strike, Deflect Missiles) hit the dice tray without
+    // touching the pool, and spend buttons pay their cost in one tap —
+    // Flurry of Blows even rolls its two strikes. The dead cannot
     // draw on Ki — gated with the same modal style as resting.
     const kiGate = async () => {
       await window.dndApp.ask({ title: 'Ki Points', message: `${this.character.name} is dead — the dead cannot draw on Ki. Revive them with "Mark as Alive (DM Revive)" first.`, confirmText: 'OK' });
     };
+    const kiDerived = () => {
+      const d = derived || calculateDerivedStats(this.character);
+      const martialDie = this.character.level >= 17 ? 10 : this.character.level >= 11 ? 8 : this.character.level >= 5 ? 6 : 4;
+      const atkMod = Math.max(d.abilityMods.str, d.abilityMods.dex);
+      return { d, martialDie, atkMod, unarmedAtk: d.profBonus + atkMod };
+    };
+    document.querySelectorAll('.ki-adjust-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (this.character.isDead) return kiGate();
+        const delta = parseInt(btn.getAttribute('data-ki-delta'), 10) || 0;
+        const maxKi = this.character.level;
+        const spent = Math.min(this.character.kiSpent || 0, maxKi);
+        this.character.kiSpent = Math.max(0, Math.min(maxKi, spent + delta));
+        this.save();
+        this.render();
+      });
+    });
     document.querySelectorAll('.ki-pip-btn').forEach(btn => {
       btn.addEventListener('click', async () => {
         if (this.character.isDead) return kiGate();
@@ -1991,10 +2038,25 @@ export class CharacterSheet {
         this.render();
       });
     });
+    document.querySelectorAll('.ki-roll-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (this.character.isDead) return kiGate();
+        const kind = btn.getAttribute('data-ki-roll');
+        const { d, martialDie, atkMod, unarmedAtk } = kiDerived();
+        if (kind === 'unarmed-attack') {
+          this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Unarmed Strike Attack' });
+        } else if (kind === 'unarmed-damage') {
+          this.diceRoller.roll({ die: martialDie, count: 1, modifier: atkMod, label: 'Unarmed Strike Damage', damageType: 'bludgeoning' });
+        } else if (kind === 'deflect') {
+          this.diceRoller.roll({ die: 10, count: 1, modifier: d.abilityMods.dex + this.character.level, label: 'Deflect Missiles — damage reduced by' });
+        }
+      });
+    });
     document.querySelectorAll('.ki-spend-btn').forEach(btn => {
       btn.addEventListener('click', async () => {
         if (this.character.isDead) return kiGate();
         const cost = parseInt(btn.getAttribute('data-ki-cost'), 10) || 1;
+        const action = btn.getAttribute('data-ki-action') || '';
         const maxKi = this.character.level;
         const spent = Math.min(this.character.kiSpent || 0, maxKi);
         if (maxKi - spent < cost) {
@@ -2007,6 +2069,13 @@ export class CharacterSheet {
         }
         this.character.kiSpent = spent + cost;
         this.save();
+        // Flurry of Blows pays its Ki up front and rolls its two
+        // unarmed strikes immediately — they ARE the bonus action.
+        if (action === 'flurry') {
+          const { unarmedAtk } = kiDerived();
+          this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Flurry of Blows — Strike 1 (unarmed)' });
+          this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Flurry of Blows — Strike 2 (unarmed)' });
+        }
         this.render();
       });
     });
