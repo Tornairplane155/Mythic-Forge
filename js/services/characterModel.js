@@ -225,6 +225,12 @@ export function calculateDerivedStats(character) {
     const isHeavy = equippedArmor && equippedArmor.type === 'heavy';
     if (!isHeavy) speed += 10;
   }
+  // Heavy armor you're not strong enough for slows you 10 feet (PHB) —
+  // dwarves shrug it off: their speed is never reduced by heavy armor.
+  if (equippedArmor && equippedArmor.type === 'heavy' && equippedArmor.minStr &&
+      (finalAbilities.str || 10) < equippedArmor.minStr && character.raceId !== 'dwarf') {
+    speed -= 10;
+  }
   if (character.customSpeed) speed = character.customSpeed;
 
   // Spellcasting stats

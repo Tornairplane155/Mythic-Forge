@@ -115,7 +115,7 @@ export const RACES = {
       },
       {
         name: 'Dwarven Combat Training',
-        description: 'Proficiency with the battleaxe, handaxe, throwing hammer, and warhammer.'
+        description: 'Proficiency with the battleaxe, handaxe, light hammer, and warhammer.'
       },
       {
         name: 'Tool Proficiency',

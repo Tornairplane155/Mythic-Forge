@@ -7,7 +7,7 @@
 //   Page 3: Race & Class Features — shown as a popup over page 2,
 //           with the Create button inside it.
 import { RACES } from '../data/races.js';
-import { CLASSES } from '../data/classes.js';
+import { CLASSES, canEquipArmor } from '../data/classes.js';
 import { BACKGROUNDS } from '../data/backgrounds.js';
 import { SUBCLASSES } from '../data/subclasses.js';
 import { SPELLS, getSpellBookForClass, bySpellName, isKnownOnlyClass, isPreparedClass } from '../data/spells.js';
@@ -91,10 +91,11 @@ function applyStarterKit(character, kit, classId) {
         character.inventory.push(item);
         // Match armor by name against the real ARMOR table (handles
         // "Leather Armor", "Chain Mail", Hide, Breastplate, and any
-        // descriptive variants).
+        // descriptive variants) — but only what the class is
+        // actually trained to wear.
         const armorKey = findArmorKeyByName(item);
-        if (armorKey) character.equippedArmor = armorKey;
-        if (item.includes('Shield')) character.hasShield = true;
+        if (armorKey && canEquipArmor(classId, armorKey, false, character.subraceId)) character.equippedArmor = armorKey;
+        if (item.includes('Shield') && canEquipArmor(classId, item.includes('Wooden') ? 'Wooden Shield' : 'Shield', true, character.subraceId)) character.hasShield = true;
         // Match against the real weapon list (avoids missing
         // "Longsword" and counting "Crossbow Bolts" as a weapon).
         const cleanName = item.split(' (')[0];

@@ -1,5 +1,5 @@
 import { RACES } from '../data/races.js';
-import { CLASSES } from '../data/classes.js';
+import { CLASSES, canEquipArmor, armorTrainingNote } from '../data/classes.js';
 import { SUBCLASSES, ELDRITCH_INVOCATIONS } from '../data/subclasses.js';
 import { BACKGROUNDS } from '../data/backgrounds.js';
 import { SPELLS, bySpellName, spellBadgeClass, renderSpellRoleLegend, getSpellsForClass, isPreparedClass, isKnownOnlyClass } from '../data/spells.js';
@@ -681,6 +681,15 @@ export class CharacterSheet {
     const equipped = char.equippedArmor ? ARMOR[char.equippedArmor] : null;
     const strMod = derived.abilityMods.str;
     const strScore = derived.finalAbilities.str || 10;
+    // PHB proficiency: each class is only trained with certain armor
+    // (Monk/Sorcerer/Wizard wear none; druids refuse metal). Locked
+    // rows can't be equipped, and shields follow the same rules.
+    // No 2014 race restricts armor — only class training matters.
+    const training = armorTrainingNote(char.classId);
+    const className = (CLASSES[char.classId] || {}).name || 'This class';
+    const illegalArmor = !!equipped && !canEquipArmor(char.classId, char.equippedArmor, false, char.subraceId);
+    const canShield = canEquipArmor(char.classId, char.classId === 'druid' ? 'Wooden Shield' : 'Shield', true, char.subraceId);
+    const shieldIllegal = char.hasShield && !canShield;
 
     const acFormulaText = (a) => {
       if (a.type === 'light') return `${a.baseAC} + DEX`;
@@ -689,9 +698,13 @@ export class CharacterSheet {
     };
     const armorRow = (key, a) => {
       const isEquipped = char.equippedArmor === key;
+      const allowed = canEquipArmor(char.classId, key, false, char.subraceId);
       const strWarning = a.minStr && strScore < a.minStr;
+      const lockNote = char.classId === 'druid' && (a.type === 'medium' || a.type === 'heavy') && a.name !== 'Hide'
+        ? '🔒 Druids refuse armor made of metal.'
+        : `🔒 ${className}s aren't trained with ${a.type} armor.`;
       return `
-        <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${isEquipped ? 'border-emerald-600/60 bg-emerald-500/10' : 'border-stone-800 bg-stone-950 hover:border-stone-700'}">
+        <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${isEquipped ? 'border-emerald-600/60 bg-emerald-500/10' : allowed ? 'border-stone-800 bg-stone-950 hover:border-stone-700' : 'border-stone-800 bg-stone-950 opacity-50'}">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
               <span class="font-bold text-xs text-stone-100">${a.name}</span>
@@ -703,10 +716,15 @@ export class CharacterSheet {
               ${a.minStr ? ` • STR ${a.minStr}+` : ''}
             </div>
             ${isEquipped && strWarning ? `<div class="text-[11px] text-rose-700 font-semibold mt-1">⚠ Below the Strength ${a.minStr} threshold — your speed drops by 10 feet.</div>` : ''}
+            ${!allowed ? `<div class="text-[11px] text-rose-700/80 font-semibold mt-1">${lockNote}</div>` : ''}
           </div>
+          ${allowed || isEquipped ? `
           <button type="button" class="armor-equip-btn px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${isEquipped ? 'bg-emerald-600 text-white' : 'bg-stone-800 text-stone-300 border border-stone-600/60 hover:bg-stone-700'}" data-armor-key="${key}">
             ${isEquipped ? '✓ Equipped' : 'Equip'}
           </button>
+          ` : `
+          <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 bg-stone-900 text-stone-500 border border-stone-800">🔒 Locked</span>
+          `}
         </div>
       `;
     };
@@ -722,10 +740,18 @@ export class CharacterSheet {
               <i data-lucide="shield" class="w-4 h-4 text-amber-400"></i> Armor &amp; Shield — tap to change
             </h4>
             <p class="text-xs text-stone-400 mt-0.5">Current: <strong class="text-stone-200">${equipped ? equipped.name : 'Unarmored (10 + DEX)'}</strong>${char.hasShield ? ' + <strong class="text-stone-200">Shield (+2)</strong>' : ''} — your AC is <strong class="text-amber-400">${derived.armorClass}</strong></p>
+            ${training ? `<p class="text-[10px] text-stone-500 mt-0.5">${training}</p>` : ''}
+            ${char.subraceId === 'mountain-dwarf' ? `<p class="text-[10px] text-amber-500/70 mt-0.5">Dwarven Armor Training: light &amp; medium armor are yours regardless of class.</p>` : ''}
           </div>
           <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${char.hasShield ? 'bg-amber-500/20 border border-amber-600/40 text-amber-800' : 'bg-stone-800 text-stone-300'}">${char.hasShield ? 'Shield ✓' : 'No Shield'}</span>
         </summary>
         <div class="px-4 pb-4 space-y-2">
+          ${illegalArmor ? `
+          <div class="p-2.5 rounded-lg bg-rose-950/40 border border-rose-800/60 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] text-rose-200 font-semibold">⚠ ${className}s can't wear ${equipped.name} — it slipped on before the training rules.</span>
+            <button type="button" id="remove-illegal-armor-btn" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-800 hover:bg-rose-700 text-white transition">Remove it</button>
+          </div>
+          ` : ''}
           <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold">Currently worn</div>
           <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${!char.equippedArmor ? 'border-emerald-600/60 bg-emerald-500/10' : 'border-stone-800 bg-stone-950'}">
             <div class="min-w-0 flex-1">
@@ -748,15 +774,20 @@ export class CharacterSheet {
             <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold mb-1.5">Shield</div>
             <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${char.hasShield ? 'border-emerald-600/60 bg-emerald-500/10' : 'border-stone-800 bg-stone-950'}">
               <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2"><span class="font-bold text-xs text-stone-100">Shield</span></div>
-                <div class="text-[11px] text-stone-400 mt-0.5">+2 AC • occupies one hand • 10 gp</div>
+                <div class="flex items-center gap-2"><span class="font-bold text-xs text-stone-100">${char.classId === 'druid' ? 'Wooden Shield' : 'Shield'}</span></div>
+                <div class="text-[11px] text-stone-400 mt-0.5">+2 AC • occupies one hand • 10 gp${char.classId === 'druid' ? ' — wood, so a druid will carry it' : ''}</div>
+                ${shieldIllegal ? `<div class="text-[11px] text-rose-700 font-semibold mt-1">⚠ ${className}s don't train with shields — tap to remove.</div>` : ''}
               </div>
+              ${canShield || char.hasShield ? `
               <button type="button" id="toggle-shield-btn" class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${char.hasShield ? 'bg-emerald-600 text-white' : 'bg-stone-800 text-stone-300 border border-stone-600/60 hover:bg-stone-700'}">
-                ${char.hasShield ? '✓ Equipped — tap to remove' : 'Equip Shield'}
+                ${char.hasShield ? (shieldIllegal ? '✕ Remove (not trained)' : '✓ Equipped — tap to remove') : 'Equip Shield'}
               </button>
+              ` : `
+              <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 bg-stone-900 text-stone-500 border border-stone-800" title="${training}">🔒 Locked</span>
+              `}
             </div>
           </div>
-          <p class="text-[10px] text-stone-500 leading-relaxed pt-1">Wearing armor you're not proficient with gives disadvantage on Str/Dex attacks, checks, and saves — and you can't cast spells in it. Stealth ⚠ means disadvantage on Dexterity (Stealth) checks.</p>
+          <p class="text-[10px] text-stone-500 leading-relaxed pt-1">Your class's training decides what you can equip — anything you aren't trained with is locked (no 2014 race restricts armor). Stealth ⚠ means disadvantage on Dexterity (Stealth) checks.</p>
         </div>
       </details>
     `;
@@ -1926,16 +1957,33 @@ export class CharacterSheet {
     });
 
     // Armor & shield changes from the Combat tab — one tap to equip,
-    // AC recalculates immediately.
+    // AC recalculates immediately. Anything the class isn't trained
+    // with is refused (the row is locked, and this guard backs it up).
     document.querySelectorAll('.armor-equip-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const key = btn.getAttribute('data-armor-key');
+        if (key && !canEquipArmor(this.character.classId, key, false, this.character.subraceId)) {
+          const name = (CLASSES[this.character.classId] || {}).name || 'This class';
+          await window.dndApp.ask({ title: 'Not Trained', message: `${name}s can't wear ${ARMOR[key] ? ARMOR[key].name : 'that armor'}. ${armorTrainingNote(this.character.classId)}`, confirmText: 'OK' });
+          return;
+        }
         this.character.equippedArmor = key || null;
         this.save();
         this.render();
       });
     });
-    document.getElementById('toggle-shield-btn')?.addEventListener('click', () => {
+    document.getElementById('remove-illegal-armor-btn')?.addEventListener('click', () => {
+      this.character.equippedArmor = null;
+      this.save();
+      this.render();
+    });
+    document.getElementById('toggle-shield-btn')?.addEventListener('click', async () => {
+      const shieldKey = this.character.classId === 'druid' ? 'Wooden Shield' : 'Shield';
+      if (!this.character.hasShield && !canEquipArmor(this.character.classId, shieldKey, true, this.character.subraceId)) {
+        const name = (CLASSES[this.character.classId] || {}).name || 'This class';
+        await window.dndApp.ask({ title: 'Not Trained', message: `${name}s don't train with shields. ${armorTrainingNote(this.character.classId)}`, confirmText: 'OK' });
+        return;
+      }
       this.character.hasShield = !this.character.hasShield;
       this.save();
       this.render();

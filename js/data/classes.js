@@ -1,6 +1,8 @@
 // D&D 5e Player's Handbook Core Classes Data (Complete Levels 1 to 20 Progression)
 // Updated according to the official D&D 5e Class Progression Guide
 
+import { ARMOR } from './equipment.js';
+
 export const FULL_CASTER_SPELL_SLOTS = {
   "1": {
     "1": 2
@@ -335,6 +337,70 @@ export const WARLOCK_PACT_SLOTS = {
     "slotLevel": 5
   }
 };
+
+// ── Armor proficiency (PHB) ────────────────────────────────────────
+// The protection each class is trained to use. `none` classes fight
+// unarmored (Monk Unarmored Defense, frail casters); druids
+// additionally refuse armor or shields made of metal.
+export const ARMOR_PROFICIENCY = {
+  fighter:   { light: true, medium: true, heavy: true, shields: true },
+  paladin:   { light: true, medium: true, heavy: true, shields: true },
+  barbarian: { light: true, medium: true, heavy: false, shields: true },
+  ranger:    { light: true, medium: true, heavy: false, shields: true },
+  cleric:    { light: true, medium: true, heavy: false, shields: true },
+  druid:     { light: true, medium: true, heavy: false, shields: true, noMetal: true },
+  bard:      { light: true, medium: false, heavy: false, shields: false },
+  rogue:     { light: true, medium: false, heavy: false, shields: false },
+  warlock:   { light: true, medium: false, heavy: false, shields: false },
+  monk:      { none: true },
+  sorcerer:  { none: true },
+  wizard:    { none: true }
+};
+
+// Armor (and the standard metal shield) a druid will not wear — PHB:
+// "druids will not wear armor or use shields made of metal." Studded
+// leather's studs are trim, not the armor, so it stays legal.
+const METAL_ARMOR = new Set(['Chain Shirt', 'Scale Mail', 'Breastplate', 'Half Plate', 'Ring Mail', 'Chain Mail', 'Splint', 'Plate', 'Shield']);
+
+// Can this class legally equip the given armor? armorKey is an ARMOR
+// key ('Chain Mail'…), or '' / null for unarmored (always allowed);
+// pass isShield=true for the shield slot. subraceId matters for
+// Mountain Dwarves, whose Dwarven Armor Training grants light &
+// medium proficiency to ANY class. Unknown keys and custom classes
+// pass — never brick a saved character over a lookup miss.
+export function canEquipArmor(classId, armorKey, isShield = false, subraceId = null) {
+  const prof = ARMOR_PROFICIENCY[classId];
+  if (!prof) return true;
+  // No 2014 race restricts armor — but Mountain Dwarf grants training.
+  const dwarfTrained = subraceId === 'mountain-dwarf';
+  if (isShield) {
+    if (!prof.shields) return false;
+    return !(prof.noMetal && METAL_ARMOR.has(armorKey || 'Shield'));
+  }
+  if (!armorKey) return true;
+  const armor = ARMOR[armorKey];
+  if (!armor) return true;
+  if (armor.type === 'shield') return canEquipArmor(classId, armorKey, true, subraceId);
+  const raciallyTrained = dwarfTrained && (armor.type === 'light' || armor.type === 'medium');
+  if (prof.none) return raciallyTrained;
+  if (!prof[armor.type] && !raciallyTrained) return false;
+  return !prof.noMetal || !METAL_ARMOR.has(armorKey);
+}
+
+// One-line training summary for the sheet, e.g. "Wizards train
+// without armor or shields." / "Druids are trained with light,
+// medium armor and shields. Druids refuse metal — wear Hide or a
+// wooden shield instead."
+export function armorTrainingNote(classId) {
+  const prof = ARMOR_PROFICIENCY[classId];
+  if (!prof) return '';
+  const name = (CLASSES[classId] && CLASSES[classId].name) || 'This class';
+  if (prof.none) return `${name}s train without armor or shields.`;
+  const tiers = [prof.light && 'light', prof.medium && 'medium', prof.heavy && 'heavy'].filter(Boolean);
+  let note = `${name}s are trained with ${tiers.join(', ') || 'no'} armor${prof.shields ? ' and shields' : ''}.`;
+  if (prof.noMetal) note += ' Druids refuse metal — wear Hide or a wooden shield instead.';
+  return note;
+}
 
 export const CLASSES = {
 fighter: {

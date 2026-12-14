@@ -24045,7 +24045,7 @@ const RACES = {
       },
       {
         name: 'Dwarven Combat Training',
-        description: 'Proficiency with the battleaxe, handaxe, throwing hammer, and warhammer.'
+        description: 'Proficiency with the battleaxe, handaxe, light hammer, and warhammer.'
       },
       {
         name: 'Tool Proficiency',
@@ -24395,11 +24395,123 @@ const RACES = {
 __MF["js/data/races.js"] = { RACES };
 })();
 
+/* ===== js/data/equipment.js ===== */
+(function () {
+"use strict";
+// D&D 5e Weapons, Armor, and Equipment Data
+const ARMOR = {
+  // Light Armor: 11-12 + DEX modifier (no cap)
+  'Padded': { name: 'Padded', type: 'light', baseAC: 11, dexMod: true, maxDex: null, stealthDisadv: true, cost: '5 gp', weight: 8 },
+  'Leather Armor': { name: 'Leather Armor', type: 'light', baseAC: 11, dexMod: true, maxDex: null, stealthDisadv: false, cost: '10 gp', weight: 10 },
+  'Studded Leather': { name: 'Studded Leather', type: 'light', baseAC: 12, dexMod: true, maxDex: null, stealthDisadv: false, cost: '45 gp', weight: 13 },
+
+  // Medium Armor: 12-15 + DEX modifier (max +2)
+  'Hide': { name: 'Hide', type: 'medium', baseAC: 12, dexMod: true, maxDex: 2, stealthDisadv: false, cost: '10 gp', weight: 12 },
+  'Chain Shirt': { name: 'Chain Shirt', type: 'medium', baseAC: 13, dexMod: true, maxDex: 2, stealthDisadv: false, cost: '50 gp', weight: 20 },
+  'Scale Mail': { name: 'Scale Mail', type: 'medium', baseAC: 14, dexMod: true, maxDex: 2, stealthDisadv: true, cost: '50 gp', weight: 45 },
+  'Breastplate': { name: 'Breastplate', type: 'medium', baseAC: 14, dexMod: true, maxDex: 2, stealthDisadv: false, cost: '400 gp', weight: 20 },
+  'Half Plate': { name: 'Half Plate', type: 'medium', baseAC: 15, dexMod: true, maxDex: 2, stealthDisadv: true, cost: '750 gp', weight: 40 },
+
+  // Heavy Armor: Flat AC (no DEX modifier)
+  'Ring Mail': { name: 'Ring Mail', type: 'heavy', baseAC: 14, dexMod: false, maxDex: 0, stealthDisadv: true, cost: '30 gp', weight: 40 },
+  'Chain Mail': { name: 'Chain Mail', type: 'heavy', baseAC: 16, dexMod: false, maxDex: 0, stealthDisadv: true, minStr: 13, cost: '75 gp', weight: 55 },
+  'Splint': { name: 'Splint', type: 'heavy', baseAC: 17, dexMod: false, maxDex: 0, stealthDisadv: true, minStr: 15, cost: '200 gp', weight: 60 },
+  'Plate': { name: 'Plate', type: 'heavy', baseAC: 18, dexMod: false, maxDex: 0, stealthDisadv: true, minStr: 15, cost: '1,500 gp', weight: 65 },
+
+  // Shields
+  'Shield': { name: 'Shield', type: 'shield', acBonus: 2, cost: '10 gp', weight: 6 },
+  'Wooden Shield': { name: 'Wooden Shield', type: 'shield', acBonus: 2, cost: '10 gp', weight: 6 }
+};
+
+const WEAPONS = {
+  // Simple Melee
+  'Club': { name: 'Club', category: 'simple', type: 'melee', damage: '1d4', damageType: 'bludgeoning', properties: ['Light'], weight: 2 },
+  'Dagger': { name: 'Dagger', category: 'simple', type: 'melee', damage: '1d4', damageType: 'piercing', properties: ['Finesse', 'Light', 'Thrown (range 20/60)'], weight: 1 },
+  'Greatclub': { name: 'Greatclub', category: 'simple', type: 'melee', damage: '1d8', damageType: 'bludgeoning', properties: ['Two-handed'], weight: 10 },
+  'Handaxe': { name: 'Handaxe', category: 'simple', type: 'melee', damage: '1d6', damageType: 'slashing', properties: ['Light', 'Thrown (range 20/60)'], weight: 2 },
+  'Javelin': { name: 'Javelin', category: 'simple', type: 'melee', damage: '1d6', damageType: 'piercing', properties: ['Thrown (range 30/120)'], weight: 2 },
+  'Light Hammer': { name: 'Light Hammer', category: 'simple', type: 'melee', damage: '1d4', damageType: 'bludgeoning', properties: ['Light', 'Thrown (range 20/60)'], weight: 2 },
+  'Mace': { name: 'Mace', category: 'simple', type: 'melee', damage: '1d6', damageType: 'bludgeoning', properties: [], weight: 4 },
+  'Quarterstaff': { name: 'Quarterstaff', category: 'simple', type: 'melee', damage: '1d6', damageType: 'bludgeoning', properties: ['Versatile (1d8)'], weight: 4 },
+  'Sickle': { name: 'Sickle', category: 'simple', type: 'melee', damage: '1d4', damageType: 'slashing', properties: ['Light'], weight: 2 },
+  'Spear': { name: 'Spear', category: 'simple', type: 'melee', damage: '1d6', damageType: 'piercing', properties: ['Thrown (range 20/60)', 'Versatile (1d8)'], weight: 3 },
+  'Unarmed Strike': { name: 'Unarmed Strike', category: 'simple', type: 'melee', damage: '1', damageType: 'bludgeoning', properties: [], weight: 0 },
+
+  // Simple Ranged
+  'Light Crossbow': { name: 'Light Crossbow', category: 'simple', type: 'ranged', damage: '1d8', damageType: 'piercing', properties: ['Ammunition (range 80/320)', 'Loading', 'Two-handed'], weight: 5 },
+  'Dart': { name: 'Dart', category: 'simple', type: 'ranged', damage: '1d4', damageType: 'piercing', properties: ['Finesse', 'Thrown (range 20/60)'], weight: 0.25 },
+  'Shortbow': { name: 'Shortbow', category: 'simple', type: 'ranged', damage: '1d6', damageType: 'piercing', properties: ['Ammunition (range 80/320)', 'Two-handed'], weight: 2 },
+  'Sling': { name: 'Sling', category: 'simple', type: 'ranged', damage: '1d4', damageType: 'bludgeoning', properties: ['Ammunition (range 30/120)'], weight: 0 },
+
+  // Martial Melee
+  'Battleaxe': { name: 'Battleaxe', category: 'martial', type: 'melee', damage: '1d8', damageType: 'slashing', properties: ['Versatile (1d10)'], weight: 4 },
+  'Flail': { name: 'Flail', category: 'martial', type: 'melee', damage: '1d8', damageType: 'bludgeoning', properties: [], weight: 2 },
+  'Glaive': { name: 'Glaive', category: 'martial', type: 'melee', damage: '1d10', damageType: 'slashing', properties: ['Heavy', 'Reach', 'Two-handed'], weight: 6 },
+  'Greataxe': { name: 'Greataxe', category: 'martial', type: 'melee', damage: '1d12', damageType: 'slashing', properties: ['Heavy', 'Two-handed'], weight: 7 },
+  'Greatsword': { name: 'Greatsword', category: 'martial', type: 'melee', damage: '2d6', damageType: 'slashing', properties: ['Heavy', 'Two-handed'], weight: 6 },
+  'Halberd': { name: 'Halberd', category: 'martial', type: 'melee', damage: '1d10', damageType: 'slashing', properties: ['Heavy', 'Reach', 'Two-handed'], weight: 6 },
+  'Lance': { name: 'Lance', category: 'martial', type: 'melee', damage: '1d12', damageType: 'piercing', properties: ['Reach', 'Special'], weight: 6 },
+  'Longsword': { name: 'Longsword', category: 'martial', type: 'melee', damage: '1d8', damageType: 'slashing', properties: ['Versatile (1d10)'], weight: 3 },
+  'Maul': { name: 'Maul', category: 'martial', type: 'melee', damage: '2d6', damageType: 'bludgeoning', properties: ['Heavy', 'Two-handed'], weight: 10 },
+  'Morningstar': { name: 'Morningstar', category: 'martial', type: 'melee', damage: '1d8', damageType: 'piercing', properties: [], weight: 4 },
+  'Pike': { name: 'Pike', category: 'martial', type: 'melee', damage: '1d10', damageType: 'piercing', properties: ['Heavy', 'Reach', 'Two-handed'], weight: 18 },
+  'Rapier': { name: 'Rapier', category: 'martial', type: 'melee', damage: '1d8', damageType: 'piercing', properties: ['Finesse'], weight: 2 },
+  'Scimitar': { name: 'Scimitar', category: 'martial', type: 'melee', damage: '1d6', damageType: 'slashing', properties: ['Finesse', 'Light'], weight: 3 },
+  'Shortsword': { name: 'Shortsword', category: 'martial', type: 'melee', damage: '1d6', damageType: 'piercing', properties: ['Finesse', 'Light'], weight: 2 },
+  'Trident': { name: 'Trident', category: 'martial', type: 'melee', damage: '1d6', damageType: 'piercing', properties: ['Thrown (range 20/60)', 'Versatile (1d8)'], weight: 4 },
+  'War Pick': { name: 'War Pick', category: 'martial', type: 'melee', damage: '1d8', damageType: 'piercing', properties: [], weight: 2 },
+  'Warhammer': { name: 'Warhammer', category: 'martial', type: 'melee', damage: '1d8', damageType: 'bludgeoning', properties: ['Versatile (1d10)'], weight: 2 },
+  'Whip': { name: 'Whip', category: 'martial', type: 'melee', damage: '1d4', damageType: 'slashing', properties: ['Finesse', 'Reach'], weight: 3 },
+
+  // Martial Ranged
+  'Hand Crossbow': { name: 'Hand Crossbow', category: 'martial', type: 'ranged', damage: '1d6', damageType: 'piercing', properties: ['Ammunition (range 30/120)', 'Light', 'Loading'], weight: 3 },
+  'Heavy Crossbow': { name: 'Heavy Crossbow', category: 'martial', type: 'ranged', damage: '1d10', damageType: 'piercing', properties: ['Ammunition (range 100/400)', 'Heavy', 'Loading', 'Two-handed'], weight: 18 },
+  'Longbow': { name: 'Longbow', category: 'martial', type: 'ranged', damage: '1d8', damageType: 'piercing', properties: ['Ammunition (range 150/600)', 'Heavy', 'Two-handed'], weight: 2 },
+  'Blowgun': { name: 'Blowgun', category: 'martial', type: 'ranged', damage: '1', damageType: 'piercing', properties: ['Ammunition (range 25/100)', 'Loading'], weight: 1 },
+  'Net': { name: 'Net', category: 'martial', type: 'ranged', damage: null, damageType: 'none', properties: ['Special', 'Thrown (range 5/15)'], weight: 3 }
+};
+
+// Adventuring gear, ammunition, and throwables from the Armor & Weapons
+// reference (PHB equipment chapter).
+const GEAR = {
+  'Arrows (20)': { name: 'Arrows (20)', cost: '1 gp', weight: 1, effect: 'Ammunition for shortbows and longbows.' },
+  'Crossbow Bolts (20)': { name: 'Crossbow Bolts (20)', cost: '1 gp', weight: 1.5, effect: 'Ammunition for crossbows.' },
+  'Sling Bullets (20)': { name: 'Sling Bullets (20)', cost: '4 cp', weight: 1.5, effect: 'Ammunition for slings.' },
+  'Blowgun Needles (50)': { name: 'Blowgun Needles (50)', cost: '1 gp', weight: 1, effect: 'Ammunition for blowguns.' },
+  'Acid (vial)': { name: 'Acid (vial)', cost: '25 gp', weight: 1, effect: 'Splash within 5 ft or throw up to 20 ft: 2d6 acid damage on hit.' },
+  "Alchemist's Fire (flask)": { name: "Alchemist's Fire (flask)", cost: '50 gp', weight: 1, effect: 'Throw up to 20 ft. On hit, 1d4 fire damage at the start of each of its turns; DC 10 Dex check (action) to extinguish.' },
+  'Holy Water (flask)': { name: 'Holy Water (flask)', cost: '25 gp', weight: 1, effect: 'Splash or throw up to 20 ft: 2d6 radiant damage to fiends or undead on hit.' },
+  'Caltrops (20)': { name: 'Caltrops (20)', cost: '1 gp', weight: 2, effect: 'Covers a 5-ft square: DC 15 Dex save or stop, take 1 piercing, lose 10 ft speed until healed.' },
+  'Hunting Trap': { name: 'Hunting Trap', cost: '5 gp', weight: 25, effect: 'DC 13 Dex save or 1d4 piercing and movement stops. DC 13 Str check (action) frees the creature.' },
+  'Oil (flask)': { name: 'Oil (flask)', cost: '1 sp', weight: 1, effect: 'Throw up to 20 ft, or coat a target: +5 fire damage if it takes fire damage within 1 minute.' },
+  'Basic Poison (vial)': { name: 'Basic Poison (vial)', cost: '100 gp', weight: null, effect: 'Coat one weapon (action): on hit, DC 10 Con save or +1d4 poison damage. Lasts 1 minute.' },
+  'Torch': { name: 'Torch', cost: '1 cp', weight: 1, effect: 'Bright light 20 ft, dim light 20 more. 1 fire damage on a melee hit. Burns 1 hour.' }
+};
+
+// Maps a free-text equipment string ("Chain Mail", "Leather armor &
+// Longbow (20 arrows)", "Scale mail (AC 14+DEX max 2)") to the matching
+// ARMOR key, or null. Longest names are tested first so "Studded
+// Leather Armor…" never matches plain "Leather Armor". Shields are
+// excluded — they belong on hasShield, not equippedArmor.
+function findArmorKeyByName(text) {
+  if (!text) return null;
+  const lower = String(text).toLowerCase();
+  const keys = Object.keys(ARMOR)
+    .filter(k => ARMOR[k].type !== 'shield')
+    .sort((a, b) => b.length - a.length);
+  return keys.find(k => lower.includes(k.toLowerCase())) || null;
+}
+
+__MF["js/data/equipment.js"] = { ARMOR, WEAPONS, GEAR, findArmorKeyByName };
+})();
+
 /* ===== js/data/classes.js ===== */
 (function () {
 "use strict";
 // D&D 5e Player's Handbook Core Classes Data (Complete Levels 1 to 20 Progression)
 // Updated according to the official D&D 5e Class Progression Guide
+
+const { ARMOR } = __MF["js/data/equipment.js"];
 
 const FULL_CASTER_SPELL_SLOTS = {
   "1": {
@@ -24735,6 +24847,70 @@ const WARLOCK_PACT_SLOTS = {
     "slotLevel": 5
   }
 };
+
+// ── Armor proficiency (PHB) ────────────────────────────────────────
+// The protection each class is trained to use. `none` classes fight
+// unarmored (Monk Unarmored Defense, frail casters); druids
+// additionally refuse armor or shields made of metal.
+const ARMOR_PROFICIENCY = {
+  fighter:   { light: true, medium: true, heavy: true, shields: true },
+  paladin:   { light: true, medium: true, heavy: true, shields: true },
+  barbarian: { light: true, medium: true, heavy: false, shields: true },
+  ranger:    { light: true, medium: true, heavy: false, shields: true },
+  cleric:    { light: true, medium: true, heavy: false, shields: true },
+  druid:     { light: true, medium: true, heavy: false, shields: true, noMetal: true },
+  bard:      { light: true, medium: false, heavy: false, shields: false },
+  rogue:     { light: true, medium: false, heavy: false, shields: false },
+  warlock:   { light: true, medium: false, heavy: false, shields: false },
+  monk:      { none: true },
+  sorcerer:  { none: true },
+  wizard:    { none: true }
+};
+
+// Armor (and the standard metal shield) a druid will not wear — PHB:
+// "druids will not wear armor or use shields made of metal." Studded
+// leather's studs are trim, not the armor, so it stays legal.
+const METAL_ARMOR = new Set(['Chain Shirt', 'Scale Mail', 'Breastplate', 'Half Plate', 'Ring Mail', 'Chain Mail', 'Splint', 'Plate', 'Shield']);
+
+// Can this class legally equip the given armor? armorKey is an ARMOR
+// key ('Chain Mail'…), or '' / null for unarmored (always allowed);
+// pass isShield=true for the shield slot. subraceId matters for
+// Mountain Dwarves, whose Dwarven Armor Training grants light &
+// medium proficiency to ANY class. Unknown keys and custom classes
+// pass — never brick a saved character over a lookup miss.
+function canEquipArmor(classId, armorKey, isShield = false, subraceId = null) {
+  const prof = ARMOR_PROFICIENCY[classId];
+  if (!prof) return true;
+  // No 2014 race restricts armor — but Mountain Dwarf grants training.
+  const dwarfTrained = subraceId === 'mountain-dwarf';
+  if (isShield) {
+    if (!prof.shields) return false;
+    return !(prof.noMetal && METAL_ARMOR.has(armorKey || 'Shield'));
+  }
+  if (!armorKey) return true;
+  const armor = ARMOR[armorKey];
+  if (!armor) return true;
+  if (armor.type === 'shield') return canEquipArmor(classId, armorKey, true, subraceId);
+  const raciallyTrained = dwarfTrained && (armor.type === 'light' || armor.type === 'medium');
+  if (prof.none) return raciallyTrained;
+  if (!prof[armor.type] && !raciallyTrained) return false;
+  return !prof.noMetal || !METAL_ARMOR.has(armorKey);
+}
+
+// One-line training summary for the sheet, e.g. "Wizards train
+// without armor or shields." / "Druids are trained with light,
+// medium armor and shields. Druids refuse metal — wear Hide or a
+// wooden shield instead."
+function armorTrainingNote(classId) {
+  const prof = ARMOR_PROFICIENCY[classId];
+  if (!prof) return '';
+  const name = (CLASSES[classId] && CLASSES[classId].name) || 'This class';
+  if (prof.none) return `${name}s train without armor or shields.`;
+  const tiers = [prof.light && 'light', prof.medium && 'medium', prof.heavy && 'heavy'].filter(Boolean);
+  let note = `${name}s are trained with ${tiers.join(', ') || 'no'} armor${prof.shields ? ' and shields' : ''}.`;
+  if (prof.noMetal) note += ' Druids refuse metal — wear Hide or a wooden shield instead.';
+  return note;
+}
 
 const CLASSES = {
 fighter: {
@@ -27677,7 +27853,7 @@ monk: {
   }
 };
 
-__MF["js/data/classes.js"] = { FULL_CASTER_SPELL_SLOTS, HALF_CASTER_SPELL_SLOTS, WARLOCK_PACT_SLOTS, CLASSES };
+__MF["js/data/classes.js"] = { FULL_CASTER_SPELL_SLOTS, HALF_CASTER_SPELL_SLOTS, WARLOCK_PACT_SLOTS, ARMOR_PROFICIENCY, canEquipArmor, armorTrainingNote, CLASSES };
 })();
 
 /* ===== js/data/backgrounds.js ===== */
@@ -27991,116 +28167,6 @@ const BACKGROUNDS = {
 };
 
 __MF["js/data/backgrounds.js"] = { BACKGROUNDS };
-})();
-
-/* ===== js/data/equipment.js ===== */
-(function () {
-"use strict";
-// D&D 5e Weapons, Armor, and Equipment Data
-const ARMOR = {
-  // Light Armor: 11-12 + DEX modifier (no cap)
-  'Padded': { name: 'Padded', type: 'light', baseAC: 11, dexMod: true, maxDex: null, stealthDisadv: true, cost: '5 gp', weight: 8 },
-  'Leather Armor': { name: 'Leather Armor', type: 'light', baseAC: 11, dexMod: true, maxDex: null, stealthDisadv: false, cost: '10 gp', weight: 10 },
-  'Studded Leather': { name: 'Studded Leather', type: 'light', baseAC: 12, dexMod: true, maxDex: null, stealthDisadv: false, cost: '45 gp', weight: 13 },
-
-  // Medium Armor: 12-15 + DEX modifier (max +2)
-  'Hide': { name: 'Hide', type: 'medium', baseAC: 12, dexMod: true, maxDex: 2, stealthDisadv: false, cost: '10 gp', weight: 12 },
-  'Chain Shirt': { name: 'Chain Shirt', type: 'medium', baseAC: 13, dexMod: true, maxDex: 2, stealthDisadv: false, cost: '50 gp', weight: 20 },
-  'Scale Mail': { name: 'Scale Mail', type: 'medium', baseAC: 14, dexMod: true, maxDex: 2, stealthDisadv: true, cost: '50 gp', weight: 45 },
-  'Breastplate': { name: 'Breastplate', type: 'medium', baseAC: 14, dexMod: true, maxDex: 2, stealthDisadv: false, cost: '400 gp', weight: 20 },
-  'Half Plate': { name: 'Half Plate', type: 'medium', baseAC: 15, dexMod: true, maxDex: 2, stealthDisadv: true, cost: '750 gp', weight: 40 },
-
-  // Heavy Armor: Flat AC (no DEX modifier)
-  'Ring Mail': { name: 'Ring Mail', type: 'heavy', baseAC: 14, dexMod: false, maxDex: 0, stealthDisadv: true, cost: '30 gp', weight: 40 },
-  'Chain Mail': { name: 'Chain Mail', type: 'heavy', baseAC: 16, dexMod: false, maxDex: 0, stealthDisadv: true, minStr: 13, cost: '75 gp', weight: 55 },
-  'Splint': { name: 'Splint', type: 'heavy', baseAC: 17, dexMod: false, maxDex: 0, stealthDisadv: true, minStr: 15, cost: '200 gp', weight: 60 },
-  'Plate': { name: 'Plate', type: 'heavy', baseAC: 18, dexMod: false, maxDex: 0, stealthDisadv: true, minStr: 15, cost: '1,500 gp', weight: 65 },
-
-  // Shields
-  'Shield': { name: 'Shield', type: 'shield', acBonus: 2, cost: '10 gp', weight: 6 },
-  'Wooden Shield': { name: 'Wooden Shield', type: 'shield', acBonus: 2, cost: '10 gp', weight: 6 }
-};
-
-const WEAPONS = {
-  // Simple Melee
-  'Club': { name: 'Club', category: 'simple', type: 'melee', damage: '1d4', damageType: 'bludgeoning', properties: ['Light'], weight: 2 },
-  'Dagger': { name: 'Dagger', category: 'simple', type: 'melee', damage: '1d4', damageType: 'piercing', properties: ['Finesse', 'Light', 'Thrown (range 20/60)'], weight: 1 },
-  'Greatclub': { name: 'Greatclub', category: 'simple', type: 'melee', damage: '1d8', damageType: 'bludgeoning', properties: ['Two-handed'], weight: 10 },
-  'Handaxe': { name: 'Handaxe', category: 'simple', type: 'melee', damage: '1d6', damageType: 'slashing', properties: ['Light', 'Thrown (range 20/60)'], weight: 2 },
-  'Javelin': { name: 'Javelin', category: 'simple', type: 'melee', damage: '1d6', damageType: 'piercing', properties: ['Thrown (range 30/120)'], weight: 2 },
-  'Light Hammer': { name: 'Light Hammer', category: 'simple', type: 'melee', damage: '1d4', damageType: 'bludgeoning', properties: ['Light', 'Thrown (range 20/60)'], weight: 2 },
-  'Mace': { name: 'Mace', category: 'simple', type: 'melee', damage: '1d6', damageType: 'bludgeoning', properties: [], weight: 4 },
-  'Quarterstaff': { name: 'Quarterstaff', category: 'simple', type: 'melee', damage: '1d6', damageType: 'bludgeoning', properties: ['Versatile (1d8)'], weight: 4 },
-  'Sickle': { name: 'Sickle', category: 'simple', type: 'melee', damage: '1d4', damageType: 'slashing', properties: ['Light'], weight: 2 },
-  'Spear': { name: 'Spear', category: 'simple', type: 'melee', damage: '1d6', damageType: 'piercing', properties: ['Thrown (range 20/60)', 'Versatile (1d8)'], weight: 3 },
-  'Unarmed Strike': { name: 'Unarmed Strike', category: 'simple', type: 'melee', damage: '1', damageType: 'bludgeoning', properties: [], weight: 0 },
-
-  // Simple Ranged
-  'Light Crossbow': { name: 'Light Crossbow', category: 'simple', type: 'ranged', damage: '1d8', damageType: 'piercing', properties: ['Ammunition (range 80/320)', 'Loading', 'Two-handed'], weight: 5 },
-  'Dart': { name: 'Dart', category: 'simple', type: 'ranged', damage: '1d4', damageType: 'piercing', properties: ['Finesse', 'Thrown (range 20/60)'], weight: 0.25 },
-  'Shortbow': { name: 'Shortbow', category: 'simple', type: 'ranged', damage: '1d6', damageType: 'piercing', properties: ['Ammunition (range 80/320)', 'Two-handed'], weight: 2 },
-  'Sling': { name: 'Sling', category: 'simple', type: 'ranged', damage: '1d4', damageType: 'bludgeoning', properties: ['Ammunition (range 30/120)'], weight: 0 },
-
-  // Martial Melee
-  'Battleaxe': { name: 'Battleaxe', category: 'martial', type: 'melee', damage: '1d8', damageType: 'slashing', properties: ['Versatile (1d10)'], weight: 4 },
-  'Flail': { name: 'Flail', category: 'martial', type: 'melee', damage: '1d8', damageType: 'bludgeoning', properties: [], weight: 2 },
-  'Glaive': { name: 'Glaive', category: 'martial', type: 'melee', damage: '1d10', damageType: 'slashing', properties: ['Heavy', 'Reach', 'Two-handed'], weight: 6 },
-  'Greataxe': { name: 'Greataxe', category: 'martial', type: 'melee', damage: '1d12', damageType: 'slashing', properties: ['Heavy', 'Two-handed'], weight: 7 },
-  'Greatsword': { name: 'Greatsword', category: 'martial', type: 'melee', damage: '2d6', damageType: 'slashing', properties: ['Heavy', 'Two-handed'], weight: 6 },
-  'Halberd': { name: 'Halberd', category: 'martial', type: 'melee', damage: '1d10', damageType: 'slashing', properties: ['Heavy', 'Reach', 'Two-handed'], weight: 6 },
-  'Lance': { name: 'Lance', category: 'martial', type: 'melee', damage: '1d12', damageType: 'piercing', properties: ['Reach', 'Special'], weight: 6 },
-  'Longsword': { name: 'Longsword', category: 'martial', type: 'melee', damage: '1d8', damageType: 'slashing', properties: ['Versatile (1d10)'], weight: 3 },
-  'Maul': { name: 'Maul', category: 'martial', type: 'melee', damage: '2d6', damageType: 'bludgeoning', properties: ['Heavy', 'Two-handed'], weight: 10 },
-  'Morningstar': { name: 'Morningstar', category: 'martial', type: 'melee', damage: '1d8', damageType: 'piercing', properties: [], weight: 4 },
-  'Pike': { name: 'Pike', category: 'martial', type: 'melee', damage: '1d10', damageType: 'piercing', properties: ['Heavy', 'Reach', 'Two-handed'], weight: 18 },
-  'Rapier': { name: 'Rapier', category: 'martial', type: 'melee', damage: '1d8', damageType: 'piercing', properties: ['Finesse'], weight: 2 },
-  'Scimitar': { name: 'Scimitar', category: 'martial', type: 'melee', damage: '1d6', damageType: 'slashing', properties: ['Finesse', 'Light'], weight: 3 },
-  'Shortsword': { name: 'Shortsword', category: 'martial', type: 'melee', damage: '1d6', damageType: 'piercing', properties: ['Finesse', 'Light'], weight: 2 },
-  'Trident': { name: 'Trident', category: 'martial', type: 'melee', damage: '1d6', damageType: 'piercing', properties: ['Thrown (range 20/60)', 'Versatile (1d8)'], weight: 4 },
-  'War Pick': { name: 'War Pick', category: 'martial', type: 'melee', damage: '1d8', damageType: 'piercing', properties: [], weight: 2 },
-  'Warhammer': { name: 'Warhammer', category: 'martial', type: 'melee', damage: '1d8', damageType: 'bludgeoning', properties: ['Versatile (1d10)'], weight: 2 },
-  'Whip': { name: 'Whip', category: 'martial', type: 'melee', damage: '1d4', damageType: 'slashing', properties: ['Finesse', 'Reach'], weight: 3 },
-
-  // Martial Ranged
-  'Hand Crossbow': { name: 'Hand Crossbow', category: 'martial', type: 'ranged', damage: '1d6', damageType: 'piercing', properties: ['Ammunition (range 30/120)', 'Light', 'Loading'], weight: 3 },
-  'Heavy Crossbow': { name: 'Heavy Crossbow', category: 'martial', type: 'ranged', damage: '1d10', damageType: 'piercing', properties: ['Ammunition (range 100/400)', 'Heavy', 'Loading', 'Two-handed'], weight: 18 },
-  'Longbow': { name: 'Longbow', category: 'martial', type: 'ranged', damage: '1d8', damageType: 'piercing', properties: ['Ammunition (range 150/600)', 'Heavy', 'Two-handed'], weight: 2 },
-  'Blowgun': { name: 'Blowgun', category: 'martial', type: 'ranged', damage: '1', damageType: 'piercing', properties: ['Ammunition (range 25/100)', 'Loading'], weight: 1 },
-  'Net': { name: 'Net', category: 'martial', type: 'ranged', damage: null, damageType: 'none', properties: ['Special', 'Thrown (range 5/15)'], weight: 3 }
-};
-
-// Adventuring gear, ammunition, and throwables from the Armor & Weapons
-// reference (PHB equipment chapter).
-const GEAR = {
-  'Arrows (20)': { name: 'Arrows (20)', cost: '1 gp', weight: 1, effect: 'Ammunition for shortbows and longbows.' },
-  'Crossbow Bolts (20)': { name: 'Crossbow Bolts (20)', cost: '1 gp', weight: 1.5, effect: 'Ammunition for crossbows.' },
-  'Sling Bullets (20)': { name: 'Sling Bullets (20)', cost: '4 cp', weight: 1.5, effect: 'Ammunition for slings.' },
-  'Blowgun Needles (50)': { name: 'Blowgun Needles (50)', cost: '1 gp', weight: 1, effect: 'Ammunition for blowguns.' },
-  'Acid (vial)': { name: 'Acid (vial)', cost: '25 gp', weight: 1, effect: 'Splash within 5 ft or throw up to 20 ft: 2d6 acid damage on hit.' },
-  "Alchemist's Fire (flask)": { name: "Alchemist's Fire (flask)", cost: '50 gp', weight: 1, effect: 'Throw up to 20 ft. On hit, 1d4 fire damage at the start of each of its turns; DC 10 Dex check (action) to extinguish.' },
-  'Holy Water (flask)': { name: 'Holy Water (flask)', cost: '25 gp', weight: 1, effect: 'Splash or throw up to 20 ft: 2d6 radiant damage to fiends or undead on hit.' },
-  'Caltrops (20)': { name: 'Caltrops (20)', cost: '1 gp', weight: 2, effect: 'Covers a 5-ft square: DC 15 Dex save or stop, take 1 piercing, lose 10 ft speed until healed.' },
-  'Hunting Trap': { name: 'Hunting Trap', cost: '5 gp', weight: 25, effect: 'DC 13 Dex save or 1d4 piercing and movement stops. DC 13 Str check (action) frees the creature.' },
-  'Oil (flask)': { name: 'Oil (flask)', cost: '1 sp', weight: 1, effect: 'Throw up to 20 ft, or coat a target: +5 fire damage if it takes fire damage within 1 minute.' },
-  'Basic Poison (vial)': { name: 'Basic Poison (vial)', cost: '100 gp', weight: null, effect: 'Coat one weapon (action): on hit, DC 10 Con save or +1d4 poison damage. Lasts 1 minute.' },
-  'Torch': { name: 'Torch', cost: '1 cp', weight: 1, effect: 'Bright light 20 ft, dim light 20 more. 1 fire damage on a melee hit. Burns 1 hour.' }
-};
-
-// Maps a free-text equipment string ("Chain Mail", "Leather armor &
-// Longbow (20 arrows)", "Scale mail (AC 14+DEX max 2)") to the matching
-// ARMOR key, or null. Longest names are tested first so "Studded
-// Leather Armor…" never matches plain "Leather Armor". Shields are
-// excluded — they belong on hasShield, not equippedArmor.
-function findArmorKeyByName(text) {
-  if (!text) return null;
-  const lower = String(text).toLowerCase();
-  const keys = Object.keys(ARMOR)
-    .filter(k => ARMOR[k].type !== 'shield')
-    .sort((a, b) => b.length - a.length);
-  return keys.find(k => lower.includes(k.toLowerCase())) || null;
-}
-
-__MF["js/data/equipment.js"] = { ARMOR, WEAPONS, GEAR, findArmorKeyByName };
 })();
 
 /* ===== js/data/spells.js ===== */
@@ -34734,6 +34800,12 @@ function calculateDerivedStats(character) {
     const isHeavy = equippedArmor && equippedArmor.type === 'heavy';
     if (!isHeavy) speed += 10;
   }
+  // Heavy armor you're not strong enough for slows you 10 feet (PHB) —
+  // dwarves shrug it off: their speed is never reduced by heavy armor.
+  if (equippedArmor && equippedArmor.type === 'heavy' && equippedArmor.minStr &&
+      (finalAbilities.str || 10) < equippedArmor.minStr && character.raceId !== 'dwarf') {
+    speed -= 10;
+  }
   if (character.customSpeed) speed = character.customSpeed;
 
   // Spellcasting stats
@@ -39037,7 +39109,7 @@ __MF["js/components/rulesModal.js"] = { renderRulesModal, openRulesModal };
 (function () {
 "use strict";
 const { RACES } = __MF["js/data/races.js"];
-const { CLASSES } = __MF["js/data/classes.js"];
+const { CLASSES, canEquipArmor, armorTrainingNote } = __MF["js/data/classes.js"];
 const { SUBCLASSES, ELDRITCH_INVOCATIONS } = __MF["js/data/subclasses.js"];
 const { BACKGROUNDS } = __MF["js/data/backgrounds.js"];
 const { SPELLS, bySpellName, spellBadgeClass, renderSpellRoleLegend, getSpellsForClass, isPreparedClass, isKnownOnlyClass } = __MF["js/data/spells.js"];
@@ -39719,6 +39791,15 @@ class CharacterSheet {
     const equipped = char.equippedArmor ? ARMOR[char.equippedArmor] : null;
     const strMod = derived.abilityMods.str;
     const strScore = derived.finalAbilities.str || 10;
+    // PHB proficiency: each class is only trained with certain armor
+    // (Monk/Sorcerer/Wizard wear none; druids refuse metal). Locked
+    // rows can't be equipped, and shields follow the same rules.
+    // No 2014 race restricts armor — only class training matters.
+    const training = armorTrainingNote(char.classId);
+    const className = (CLASSES[char.classId] || {}).name || 'This class';
+    const illegalArmor = !!equipped && !canEquipArmor(char.classId, char.equippedArmor, false, char.subraceId);
+    const canShield = canEquipArmor(char.classId, char.classId === 'druid' ? 'Wooden Shield' : 'Shield', true, char.subraceId);
+    const shieldIllegal = char.hasShield && !canShield;
 
     const acFormulaText = (a) => {
       if (a.type === 'light') return `${a.baseAC} + DEX`;
@@ -39727,9 +39808,13 @@ class CharacterSheet {
     };
     const armorRow = (key, a) => {
       const isEquipped = char.equippedArmor === key;
+      const allowed = canEquipArmor(char.classId, key, false, char.subraceId);
       const strWarning = a.minStr && strScore < a.minStr;
+      const lockNote = char.classId === 'druid' && (a.type === 'medium' || a.type === 'heavy') && a.name !== 'Hide'
+        ? '🔒 Druids refuse armor made of metal.'
+        : `🔒 ${className}s aren't trained with ${a.type} armor.`;
       return `
-        <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${isEquipped ? 'border-emerald-600/60 bg-emerald-500/10' : 'border-stone-800 bg-stone-950 hover:border-stone-700'}">
+        <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${isEquipped ? 'border-emerald-600/60 bg-emerald-500/10' : allowed ? 'border-stone-800 bg-stone-950 hover:border-stone-700' : 'border-stone-800 bg-stone-950 opacity-50'}">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
               <span class="font-bold text-xs text-stone-100">${a.name}</span>
@@ -39741,10 +39826,15 @@ class CharacterSheet {
               ${a.minStr ? ` • STR ${a.minStr}+` : ''}
             </div>
             ${isEquipped && strWarning ? `<div class="text-[11px] text-rose-700 font-semibold mt-1">⚠ Below the Strength ${a.minStr} threshold — your speed drops by 10 feet.</div>` : ''}
+            ${!allowed ? `<div class="text-[11px] text-rose-700/80 font-semibold mt-1">${lockNote}</div>` : ''}
           </div>
+          ${allowed || isEquipped ? `
           <button type="button" class="armor-equip-btn px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${isEquipped ? 'bg-emerald-600 text-white' : 'bg-stone-800 text-stone-300 border border-stone-600/60 hover:bg-stone-700'}" data-armor-key="${key}">
             ${isEquipped ? '✓ Equipped' : 'Equip'}
           </button>
+          ` : `
+          <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 bg-stone-900 text-stone-500 border border-stone-800">🔒 Locked</span>
+          `}
         </div>
       `;
     };
@@ -39760,10 +39850,18 @@ class CharacterSheet {
               <i data-lucide="shield" class="w-4 h-4 text-amber-400"></i> Armor &amp; Shield — tap to change
             </h4>
             <p class="text-xs text-stone-400 mt-0.5">Current: <strong class="text-stone-200">${equipped ? equipped.name : 'Unarmored (10 + DEX)'}</strong>${char.hasShield ? ' + <strong class="text-stone-200">Shield (+2)</strong>' : ''} — your AC is <strong class="text-amber-400">${derived.armorClass}</strong></p>
+            ${training ? `<p class="text-[10px] text-stone-500 mt-0.5">${training}</p>` : ''}
+            ${char.subraceId === 'mountain-dwarf' ? `<p class="text-[10px] text-amber-500/70 mt-0.5">Dwarven Armor Training: light &amp; medium armor are yours regardless of class.</p>` : ''}
           </div>
           <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${char.hasShield ? 'bg-amber-500/20 border border-amber-600/40 text-amber-800' : 'bg-stone-800 text-stone-300'}">${char.hasShield ? 'Shield ✓' : 'No Shield'}</span>
         </summary>
         <div class="px-4 pb-4 space-y-2">
+          ${illegalArmor ? `
+          <div class="p-2.5 rounded-lg bg-rose-950/40 border border-rose-800/60 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] text-rose-200 font-semibold">⚠ ${className}s can't wear ${equipped.name} — it slipped on before the training rules.</span>
+            <button type="button" id="remove-illegal-armor-btn" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-800 hover:bg-rose-700 text-white transition">Remove it</button>
+          </div>
+          ` : ''}
           <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold">Currently worn</div>
           <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${!char.equippedArmor ? 'border-emerald-600/60 bg-emerald-500/10' : 'border-stone-800 bg-stone-950'}">
             <div class="min-w-0 flex-1">
@@ -39786,15 +39884,20 @@ class CharacterSheet {
             <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold mb-1.5">Shield</div>
             <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${char.hasShield ? 'border-emerald-600/60 bg-emerald-500/10' : 'border-stone-800 bg-stone-950'}">
               <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2"><span class="font-bold text-xs text-stone-100">Shield</span></div>
-                <div class="text-[11px] text-stone-400 mt-0.5">+2 AC • occupies one hand • 10 gp</div>
+                <div class="flex items-center gap-2"><span class="font-bold text-xs text-stone-100">${char.classId === 'druid' ? 'Wooden Shield' : 'Shield'}</span></div>
+                <div class="text-[11px] text-stone-400 mt-0.5">+2 AC • occupies one hand • 10 gp${char.classId === 'druid' ? ' — wood, so a druid will carry it' : ''}</div>
+                ${shieldIllegal ? `<div class="text-[11px] text-rose-700 font-semibold mt-1">⚠ ${className}s don't train with shields — tap to remove.</div>` : ''}
               </div>
+              ${canShield || char.hasShield ? `
               <button type="button" id="toggle-shield-btn" class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${char.hasShield ? 'bg-emerald-600 text-white' : 'bg-stone-800 text-stone-300 border border-stone-600/60 hover:bg-stone-700'}">
-                ${char.hasShield ? '✓ Equipped — tap to remove' : 'Equip Shield'}
+                ${char.hasShield ? (shieldIllegal ? '✕ Remove (not trained)' : '✓ Equipped — tap to remove') : 'Equip Shield'}
               </button>
+              ` : `
+              <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 bg-stone-900 text-stone-500 border border-stone-800" title="${training}">🔒 Locked</span>
+              `}
             </div>
           </div>
-          <p class="text-[10px] text-stone-500 leading-relaxed pt-1">Wearing armor you're not proficient with gives disadvantage on Str/Dex attacks, checks, and saves — and you can't cast spells in it. Stealth ⚠ means disadvantage on Dexterity (Stealth) checks.</p>
+          <p class="text-[10px] text-stone-500 leading-relaxed pt-1">Your class's training decides what you can equip — anything you aren't trained with is locked (no 2014 race restricts armor). Stealth ⚠ means disadvantage on Dexterity (Stealth) checks.</p>
         </div>
       </details>
     `;
@@ -40964,16 +41067,33 @@ class CharacterSheet {
     });
 
     // Armor & shield changes from the Combat tab — one tap to equip,
-    // AC recalculates immediately.
+    // AC recalculates immediately. Anything the class isn't trained
+    // with is refused (the row is locked, and this guard backs it up).
     document.querySelectorAll('.armor-equip-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const key = btn.getAttribute('data-armor-key');
+        if (key && !canEquipArmor(this.character.classId, key, false, this.character.subraceId)) {
+          const name = (CLASSES[this.character.classId] || {}).name || 'This class';
+          await window.dndApp.ask({ title: 'Not Trained', message: `${name}s can't wear ${ARMOR[key] ? ARMOR[key].name : 'that armor'}. ${armorTrainingNote(this.character.classId)}`, confirmText: 'OK' });
+          return;
+        }
         this.character.equippedArmor = key || null;
         this.save();
         this.render();
       });
     });
-    document.getElementById('toggle-shield-btn')?.addEventListener('click', () => {
+    document.getElementById('remove-illegal-armor-btn')?.addEventListener('click', () => {
+      this.character.equippedArmor = null;
+      this.save();
+      this.render();
+    });
+    document.getElementById('toggle-shield-btn')?.addEventListener('click', async () => {
+      const shieldKey = this.character.classId === 'druid' ? 'Wooden Shield' : 'Shield';
+      if (!this.character.hasShield && !canEquipArmor(this.character.classId, shieldKey, true, this.character.subraceId)) {
+        const name = (CLASSES[this.character.classId] || {}).name || 'This class';
+        await window.dndApp.ask({ title: 'Not Trained', message: `${name}s don't train with shields. ${armorTrainingNote(this.character.classId)}`, confirmText: 'OK' });
+        return;
+      }
       this.character.hasShield = !this.character.hasShield;
       this.save();
       this.render();
@@ -41377,7 +41497,7 @@ __MF["js/components/featureIntroModal.js"] = { openFeatureIntroModal };
 //   Page 3: Race & Class Features — shown as a popup over page 2,
 //           with the Create button inside it.
 const { RACES } = __MF["js/data/races.js"];
-const { CLASSES } = __MF["js/data/classes.js"];
+const { CLASSES, canEquipArmor } = __MF["js/data/classes.js"];
 const { BACKGROUNDS } = __MF["js/data/backgrounds.js"];
 const { SUBCLASSES } = __MF["js/data/subclasses.js"];
 const { SPELLS, getSpellBookForClass, bySpellName, isKnownOnlyClass, isPreparedClass } = __MF["js/data/spells.js"];
@@ -41461,10 +41581,11 @@ function applyStarterKit(character, kit, classId) {
         character.inventory.push(item);
         // Match armor by name against the real ARMOR table (handles
         // "Leather Armor", "Chain Mail", Hide, Breastplate, and any
-        // descriptive variants).
+        // descriptive variants) — but only what the class is
+        // actually trained to wear.
         const armorKey = findArmorKeyByName(item);
-        if (armorKey) character.equippedArmor = armorKey;
-        if (item.includes('Shield')) character.hasShield = true;
+        if (armorKey && canEquipArmor(classId, armorKey, false, character.subraceId)) character.equippedArmor = armorKey;
+        if (item.includes('Shield') && canEquipArmor(classId, item.includes('Wooden') ? 'Wooden Shield' : 'Shield', true, character.subraceId)) character.hasShield = true;
         // Match against the real weapon list (avoids missing
         // "Longsword" and counting "Crossbow Bolts" as a weapon).
         const cleanName = item.split(' (')[0];
