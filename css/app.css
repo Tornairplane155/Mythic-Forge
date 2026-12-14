@@ -130,6 +130,23 @@ body::before {
 }
 .note-color-auto:hover { transform: none; border-color: rgba(92, 58, 33, 0.8); }
 .note-color-auto.selected { background: rgba(92, 58, 33, 0.12); border-style: solid; }
+/* Ki counter (Monk combat panel): deep violet fill with a dark
+   outline + soft glow so the big number reads clearly on the
+   near-black panel — the purple stays, the contrast doesn't wash. */
+.ki-counter {
+  color: #b18cf5;
+  text-shadow:
+    -1px -1px 0 #3b0764, 1px -1px 0 #3b0764,
+    -1px 1px 0 #3b0764, 1px 1px 0 #3b0764,
+    0 3px 8px rgba(0, 0, 0, 0.7);
+}
+.ki-counter-empty {
+  color: #fb7185;
+  text-shadow:
+    -1px -1px 0 #4c0519, 1px -1px 0 #4c0519,
+    -1px 1px 0 #4c0519, 1px 1px 0 #4c0519,
+    0 3px 8px rgba(0, 0, 0, 0.7);
+}
 .book-input {
   width: 100%; background: rgba(255, 253, 245, 0.7); border: 1px solid #c9b184;
   border-radius: 8px; padding: 8px 10px; font-size: 13px; color: #3e2812; outline: none;
