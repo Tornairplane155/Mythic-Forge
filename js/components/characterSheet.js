@@ -967,8 +967,8 @@ export class CharacterSheet {
     const unarmedAtk = d.profBonus + atkMod;
     const kiSaveDC = 8 + d.profBonus + d.abilityMods.wis;
 
-    const rollCls = 'bg-amber-500/15 border-amber-600/50 text-amber-200 hover:bg-amber-500/25';
-    const spendCls = 'bg-purple-500/15 border-purple-500/50 text-purple-200 hover:bg-purple-500/25';
+    const rollCls = 'bg-amber-500/15 border-amber-600/50 text-amber-300 hover:bg-amber-500/25';
+    const spendCls = 'bg-purple-500/15 border-purple-500/50 text-purple-300 hover:bg-purple-500/25';
     const offCls = 'bg-stone-900 border-stone-800 text-stone-500 cursor-not-allowed';
     // Two-line tile: bold name + plain-English effect beneath it.
     const tile = (kind, name, sub, cost, action, desc) => {
