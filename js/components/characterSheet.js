@@ -1026,11 +1026,13 @@ export class CharacterSheet {
                 <button class="roll-weapon-attack-btn px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-xs transition flex items-center justify-center gap-1 shadow" data-name="${atk.name} Attack" data-bonus="${atk.atkBonus}">
                   <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> Attack (${formatModifier(atk.atkBonus)})
                 </button>
-                ${atk.damage ? `
+                ${atk.damage ? (atk.damage.split(' ')[0].includes('d') ? `
                 <button class="roll-weapon-dmg-btn px-3 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-300 font-bold text-xs border border-stone-700 transition flex items-center justify-center gap-1" data-name="${atk.name} Damage" data-damage="${atk.damage}">
                   <i data-lucide="sword" class="w-3.5 h-3.5"></i> Damage
                 </button>
                 ` : `
+                <div class="px-3 py-2 rounded-lg bg-stone-800 text-stone-400 text-[10px] font-bold border border-stone-700 flex items-center justify-center" title="Flat damage — no dice, it is always the listed amount.">Damage is constant — no roll</div>
+                `) : `
                 <div class="px-3 py-2 rounded-lg bg-stone-800 text-stone-500 text-[10px] font-bold border border-stone-700 flex items-center justify-center">No damage roll (special)</div>
                 `}
               </div>
@@ -1927,6 +1929,10 @@ export class CharacterSheet {
         // Parse "1d8 + 3 slashing"
         const parts = dmgStr.split(' ');
         const dicePart = parts[0]; // "1d8"
+        // Flat damage (no die, e.g. Blowgun "1 +5") never reaches this
+        // button — the card shows a constant-damage box instead — but
+        // bail out anyway: the roller would fall back to a d20.
+        if (!dicePart.includes('d')) return;
         const [cnt, sides] = dicePart.split('d').map(n => parseInt(n, 10));
         let mod = 0;
         if (parts.length >= 3 && (parts[1] === '+' || parts[1] === '-')) {

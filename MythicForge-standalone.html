@@ -34822,16 +34822,26 @@ function calculateDerivedStats(character) {
   // Attacks list
   const attacks = (character.weapons || []).map(wName => {
     const weaponData = WEAPONS[wName] || { name: wName, damage: '1d6', damageType: 'slashing', properties: [] };
-    const isFinesse = (weaponData.properties || []).some(p => p.toLowerCase().includes('finesse'));
+    const props = weaponData.properties || [];
+    const isFinesse = props.some(p => p.toLowerCase().includes('finesse'));
     const isRanged = weaponData.type === 'ranged';
+    const isTwoHanded = props.some(p => p.toLowerCase().includes('two-handed'));
+    const isHeavy = props.some(p => p.toLowerCase().includes('heavy'));
+    // Monk weapons (PHB): shortswords and any simple MELEE weapon
+    // without the two-handed or heavy property. Simple RANGED gear
+    // (crossbows, slings) is NOT a monk weapon.
+    const isMonkWeapon = character.classId === 'monk' && weaponData.type === 'melee' && !isTwoHanded && !isHeavy &&
+      (weaponData.category === 'simple' || weaponData.name === 'Shortsword');
+    // Martial Arts die scales with Monk level (1d4 → 1d6 at 5 → 1d8 at 11 → 1d10 at 17).
+    const martialDie = character.classId === 'monk'
+      ? (level >= 17 ? 10 : level >= 11 ? 8 : level >= 5 ? 6 : 4)
+      : 0;
+
     let attackMod = abilityMods.str;
     if (isRanged) {
       attackMod = abilityMods.dex;
-    } else if (isFinesse) {
-      attackMod = Math.max(abilityMods.str, abilityMods.dex);
-    }
-    // Monk martial arts
-    if (character.classId === 'monk' && (weaponData.category === 'simple' || weaponData.name === 'Shortsword')) {
+    } else if (isFinesse || isMonkWeapon) {
+      // Finesse and Martial Arts both allow DEX-or-STR.
       attackMod = Math.max(abilityMods.str, abilityMods.dex);
     }
 
@@ -34840,15 +34850,28 @@ function calculateDerivedStats(character) {
       atkBonus += 2;
     }
     let dmgBonus = attackMod;
-    if (character.fightingStyle === 'Dueling' && !character.weapons.some(other => other !== wName && other.includes('Two-handed'))) {
+    // Dueling (PHB): +2 damage only while wielding a single one-handed
+    // melee weapon and no other weapons — two-weapon fighters miss out.
+    if (character.fightingStyle === 'Dueling' && weaponData.type === 'melee' && !isTwoHanded && (character.weapons || []).length === 1) {
       dmgBonus += 2;
+    }
+
+    // Damage: monks may substitute the Martial Arts die whenever it
+    // is bigger — unarmed (flat 1) becomes 1d4, a dagger's 1d4 becomes
+    // 1d6 at level 5, a quarterstaff's 1d6 becomes 1d8 at level 11…
+    let damageDie = weaponData.damage;
+    if (isMonkWeapon && weaponData.damage) {
+      const dmgStr = String(weaponData.damage).trim();
+      const parsed = /^(\d*)d(\d+)$/.exec(dmgStr);
+      const sides = parsed ? parseInt(parsed[2], 10) : (/^\d+$/.test(dmgStr) ? parseInt(dmgStr, 10) : 0);
+      if (martialDie > sides) damageDie = `1d${martialDie}`;
     }
 
     return {
       name: weaponData.name,
       atkBonus,
-      damage: weaponData.damage ? `${weaponData.damage} ${formatModifier(dmgBonus)} ${weaponData.damageType}` : null,
-      properties: (weaponData.properties || []).join(', ')
+      damage: damageDie ? `${damageDie} ${formatModifier(dmgBonus)} ${weaponData.damageType}` : null,
+      properties: props.join(', ')
     };
   });
 
@@ -40195,11 +40218,13 @@ class CharacterSheet {
                 <button class="roll-weapon-attack-btn px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-xs transition flex items-center justify-center gap-1 shadow" data-name="${atk.name} Attack" data-bonus="${atk.atkBonus}">
                   <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> Attack (${formatModifier(atk.atkBonus)})
                 </button>
-                ${atk.damage ? `
+                ${atk.damage ? (atk.damage.split(' ')[0].includes('d') ? `
                 <button class="roll-weapon-dmg-btn px-3 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-300 font-bold text-xs border border-stone-700 transition flex items-center justify-center gap-1" data-name="${atk.name} Damage" data-damage="${atk.damage}">
                   <i data-lucide="sword" class="w-3.5 h-3.5"></i> Damage
                 </button>
                 ` : `
+                <div class="px-3 py-2 rounded-lg bg-stone-800 text-stone-400 text-[10px] font-bold border border-stone-700 flex items-center justify-center" title="Flat damage — no dice, it is always the listed amount.">Damage is constant — no roll</div>
+                `) : `
                 <div class="px-3 py-2 rounded-lg bg-stone-800 text-stone-500 text-[10px] font-bold border border-stone-700 flex items-center justify-center">No damage roll (special)</div>
                 `}
               </div>
@@ -41096,6 +41121,10 @@ class CharacterSheet {
         // Parse "1d8 + 3 slashing"
         const parts = dmgStr.split(' ');
         const dicePart = parts[0]; // "1d8"
+        // Flat damage (no die, e.g. Blowgun "1 +5") never reaches this
+        // button — the card shows a constant-damage box instead — but
+        // bail out anyway: the roller would fall back to a d20.
+        if (!dicePart.includes('d')) return;
         const [cnt, sides] = dicePart.split('d').map(n => parseInt(n, 10));
         let mod = 0;
         if (parts.length >= 3 && (parts[1] === '+' || parts[1] === '-')) {
