@@ -36284,6 +36284,12 @@ async function generateCharacterPDF(character) {
   }
   // Class features
   featuresText += `\n=== CLASS FEATURES (${charClass.name}) ===\n`;
+  // Monks: Ki summary so the printed sheet carries the tracker too.
+  if (character.classId === 'monk' && character.level >= 2) {
+    const maxKi = character.level;
+    const kiSpent = Math.min(character.kiSpent || 0, maxKi);
+    featuresText += `• Ki Points: ${maxKi - kiSpent}/${maxKi} remaining — pool equals Monk level; spend on Flurry of Blows, Patient Defense, Step of the Wind, Stunning Strike & more; regain ALL on a Short or Long Rest.\n`;
+  }
   for (let lvl = 1; lvl <= character.level; lvl++) {
     const lvlFeatures = charClass.featuresByLevel ? charClass.featuresByLevel[lvl] : [];
     if (lvlFeatures) {
@@ -39561,6 +39567,7 @@ class CharacterSheet {
               </div>
               <p class="text-xs text-stone-400 leading-relaxed mb-4">
                 Short rest (1 hour) spends Hit Dice to heal. Long rest (8 hours) restores all HP and spell slots.
+                ${char.classId === 'monk' && char.level >= 2 ? `<span class="block mt-1 text-purple-300 font-bold">Ki: ${char.level - Math.min(char.kiSpent || 0, char.level)}/${char.level} — all points return on either rest.</span>` : ''}
               </p>
             </div>
 
@@ -39925,6 +39932,8 @@ class CharacterSheet {
           </div>
         </div>
 
+        ${this.renderKiPanel()}
+
         ${this.renderArmorSection(derived)}
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -39966,6 +39975,66 @@ class CharacterSheet {
           <button id="open-rules-from-combat-btn" class="px-3.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-400 text-xs font-semibold border border-stone-700 transition">
             View Actions
           </button>
+        </div>
+      </div>
+    `;
+  }
+
+  // ✦ Ki Points (Monk, level 2+): the pool equals the Monk level.
+  // Pips set exactly how many points are spent (click an available
+  // pip to spend down to it, a spent pip to regain back to it) and
+  // the feature buttons pay their cost in one tap. Everything is
+  // regained on a Short or Long Rest.
+  renderKiPanel() {
+    const char = this.character;
+    if (char.classId !== 'monk' || char.level < 2) return '';
+    const maxKi = char.level;
+    const kiSpent = Math.min(char.kiSpent || 0, maxKi);
+    const kiAvailable = maxKi - kiSpent;
+    const kiFeatures = [
+      { name: 'Flurry of Blows', cost: 1, level: 2, desc: 'Right after taking the Attack action, spend 1 Ki to make two unarmed strikes as a bonus action.' },
+      { name: 'Patient Defense', cost: 1, level: 2, desc: 'Spend 1 Ki to take the Dodge action as a bonus action.' },
+      { name: 'Step of the Wind', cost: 1, level: 2, desc: 'Spend 1 Ki to take the Disengage or Dash action as a bonus action.' },
+      { name: 'Deflect Missiles (throw back)', cost: 1, level: 3, desc: 'Reaction: reduce a ranged weapon hit by 1d10 + DEX mod + Monk level. If that drops the damage to 0, spend 1 Ki to catch the missile and hurl it back at the attacker.' },
+      { name: 'Stunning Strike', cost: 1, level: 5, desc: 'When you hit with a melee weapon attack, spend 1 Ki to force a Constitution save — on a failure the target is stunned until the end of your next turn.' },
+      { name: 'Diamond Soul (reroll a save)', cost: 1, level: 14, desc: 'When you fail a saving throw, spend 1 Ki to reroll it and use the new result.' },
+      { name: 'Empty Body (invisible)', cost: 4, level: 18, desc: 'Spend 4 Ki to become invisible for 1 minute and gain resistance to all damage except force. (Spend 8 Ki to cast Astral Projection on yourself.)' }
+    ].filter(f => char.level >= f.level);
+
+    return `
+      <div class="p-4 rounded-xl bg-stone-950 border border-purple-500/40 space-y-3 shadow">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 class="font-bold text-sm font-medieval text-purple-300 flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-4 h-4"></i> Ki Points
+          </h4>
+          <span class="text-xs text-stone-400">${kiAvailable} of ${maxKi} remaining <span class="text-stone-500">• pool = Monk level • all return on a Short or Long Rest</span></span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          ${Array.from({ length: maxKi }).map((_, i) => {
+            const isSpent = i < kiSpent;
+            return `
+              <button class="ki-pip-btn w-7 h-7 rounded-full border-2 transition flex items-center justify-center font-bold text-[10px] ${isSpent ? 'bg-stone-900 border-stone-700 text-stone-600' : 'bg-purple-500/20 border-purple-500 text-purple-300 shadow'}" data-ki-index="${i}" title="${isSpent ? 'Spent — click to regain this point' : 'Available — click to spend down to this point'}">
+                ${isSpent ? '✕' : '✦'}
+              </button>`;
+          }).join('')}
+        </div>
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-stone-500">Spend Ki — tap a move to pay for it${char.isDead ? ' (dead heroes cannot draw on Ki)' : ''}</div>
+          <div class="flex flex-wrap gap-2">
+            ${kiFeatures.map(f => {
+              const cantAfford = kiAvailable < f.cost;
+              const cls = cantAfford
+                ? 'bg-stone-900 border-stone-800 text-stone-600 cursor-not-allowed'
+                : 'bg-purple-500/15 border-purple-500/50 text-purple-200 hover:bg-purple-500/25';
+              const tip = cantAfford
+                ? `Not enough Ki (${f.cost} needed) — finish a Short or Long Rest to regain points. Effect: ${f.desc}`
+                : f.desc;
+              return `
+                <button class="ki-spend-btn px-3 py-1.5 rounded-xl border transition flex items-center gap-1.5 font-bold text-xs ${cls}" data-ki-cost="${f.cost}" title="${tip}">
+                  ${f.name} <span class="font-black ${cantAfford ? '' : 'text-purple-400'}">${f.cost} Ki</span>
+                </button>`;
+            }).join('')}
+          </div>
         </div>
       </div>
     `;
@@ -40593,12 +40662,20 @@ class CharacterSheet {
         }
       }
 
+      // Monks regain ALL Ki points on a short or long rest (PHB) —
+      // no Hit Die needed, so this applies even if healing is skipped.
+      let kiRestored = false;
+      if (this.character.classId === 'monk' && this.character.level >= 2 && (this.character.kiSpent || 0) > 0) {
+        this.character.kiSpent = 0;
+        kiRestored = true;
+      }
+
       // Offer the optional Hit Die heal — skipping it doesn't skip the rest.
       let healMessage = '';
       if (availableDice > 0) {
         const wantsHitDie = await window.dndApp.ask({
           title: 'Short Rest',
-          message: `Use a Hit Die (1d${charClass.hitDie} + CON mod) to heal during this Short Rest?${pactRestored ? '<br><br>Your Pact Magic slots are already restored.' : ''}`,
+          message: `Use a Hit Die (1d${charClass.hitDie} + CON mod) to heal during this Short Rest?${pactRestored ? '<br><br>Your Pact Magic slots are already restored.' : ''}${kiRestored ? '<br><br>Your Ki points are already restored.' : ''}`,
           confirmText: 'Use Hit Die',
           cancelText: 'Skip Healing'
         });
@@ -40615,7 +40692,8 @@ class CharacterSheet {
       const parts = ['Short Rest complete!'];
       if (healMessage) parts.push(healMessage.trim());
       if (pactRestored) parts.push('All Pact Magic spell slots are restored.');
-      if (!healMessage && !pactRestored) parts.push('Hit Dice remaining if you want to heal later.');
+      if (kiRestored) parts.push('All Ki points are restored.');
+      if (!healMessage && !pactRestored && !kiRestored) parts.push('Hit Dice remaining if you want to heal later.');
       await window.dndApp.ask({
         title: 'Short Rest',
         message: parts.join(' '),
@@ -40630,9 +40708,10 @@ class CharacterSheet {
         await window.dndApp.ask({ title: 'Long Rest', message: `${this.character.name} is dead — the dead cannot rest. Revive them with "Mark as Alive (DM Revive)" on the banner first.`, confirmText: 'OK' });
         return;
       }
+      const isKiMonk = this.character.classId === 'monk' && this.character.level >= 2;
       const ok = await window.dndApp.ask({
         title: 'Long Rest',
-        message: 'Take an 8-hour Long Rest? This will restore all HP, reset spell slots, and regain half of your maximum Hit Dice.',
+        message: `Take an 8-hour Long Rest? This will restore all HP, reset spell slots${isKiMonk ? ', regain all Ki points' : ''}, and regain half of your maximum Hit Dice.`,
         confirmText: 'Take Long Rest',
         cancelText: 'Cancel'
       });
@@ -40644,8 +40723,9 @@ class CharacterSheet {
         if (this.character.spells) {
           this.character.spells.expendedSlots = {};
         }
+        if (isKiMonk) this.character.kiSpent = 0;
         this.save();
-        await window.dndApp.ask({ title: 'Long Rest', message: 'Long Rest complete! Fully healed and spell slots refreshed.', confirmText: 'OK' });
+        await window.dndApp.ask({ title: 'Long Rest', message: `Long Rest complete! Fully healed and spell slots refreshed.${isKiMonk ? ' All Ki points are restored.' : ''}`, confirmText: 'OK' });
         this.render();
     });
 
@@ -40920,6 +41000,46 @@ class CharacterSheet {
         } else {
           this.character.spells.expendedSlots[slotLvl] = 0;
         }
+        this.save();
+        this.render();
+      });
+    });
+
+    // Ki Points (Monk): pips set exactly how many points are spent;
+    // feature buttons pay their cost in one tap. The dead cannot
+    // draw on Ki — gated with the same modal style as resting.
+    const kiGate = async () => {
+      await window.dndApp.ask({ title: 'Ki Points', message: `${this.character.name} is dead — the dead cannot draw on Ki. Revive them with "Mark as Alive (DM Revive)" first.`, confirmText: 'OK' });
+    };
+    document.querySelectorAll('.ki-pip-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (this.character.isDead) return kiGate();
+        const idx = parseInt(btn.getAttribute('data-ki-index'), 10) || 0;
+        const maxKi = this.character.level;
+        const spent = Math.min(this.character.kiSpent || 0, maxKi);
+        // Pip i is spent when i < kiSpent: clicking an available pip
+        // spends down to (and including) it; clicking a spent pip
+        // regains back to it.
+        this.character.kiSpent = idx < spent ? idx : idx + 1;
+        this.save();
+        this.render();
+      });
+    });
+    document.querySelectorAll('.ki-spend-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (this.character.isDead) return kiGate();
+        const cost = parseInt(btn.getAttribute('data-ki-cost'), 10) || 1;
+        const maxKi = this.character.level;
+        const spent = Math.min(this.character.kiSpent || 0, maxKi);
+        if (maxKi - spent < cost) {
+          await window.dndApp.ask({
+            title: 'Ki Points',
+            message: `Not enough Ki — that move costs ${cost}, and only ${maxKi - spent} remain. Finish a Short or Long Rest to regain all Ki points.`,
+            confirmText: 'OK'
+          });
+          return;
+        }
+        this.character.kiSpent = spent + cost;
         this.save();
         this.render();
       });

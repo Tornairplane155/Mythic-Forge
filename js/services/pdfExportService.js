@@ -313,6 +313,12 @@ export async function generateCharacterPDF(character) {
   }
   // Class features
   featuresText += `\n=== CLASS FEATURES (${charClass.name}) ===\n`;
+  // Monks: Ki summary so the printed sheet carries the tracker too.
+  if (character.classId === 'monk' && character.level >= 2) {
+    const maxKi = character.level;
+    const kiSpent = Math.min(character.kiSpent || 0, maxKi);
+    featuresText += `• Ki Points: ${maxKi - kiSpent}/${maxKi} remaining — pool equals Monk level; spend on Flurry of Blows, Patient Defense, Step of the Wind, Stunning Strike & more; regain ALL on a Short or Long Rest.\n`;
+  }
   for (let lvl = 1; lvl <= character.level; lvl++) {
     const lvlFeatures = charClass.featuresByLevel ? charClass.featuresByLevel[lvl] : [];
     if (lvlFeatures) {
