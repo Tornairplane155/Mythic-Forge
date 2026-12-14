@@ -8,6 +8,7 @@ import { calculateDerivedStats, formatModifier } from '../services/characterMode
 import { ARMOR, WEAPONS } from '../data/equipment.js';
 import { isFavorite } from '../services/favoritesService.js';
 import { saveCharacter, exportCharacterToJSON } from '../services/storageService.js';
+import { getNotes, saveNote, deleteNote } from '../services/notesService.js';
 import { generateCharacterPDF } from '../services/pdfExportService.js';
 import { openLevelUpModal } from './levelUpModal.js';
 import { openRulesModal } from './rulesModal.js';
@@ -35,7 +36,8 @@ export class CharacterSheet {
     this.character = character;
     this.diceRoller = diceRoller;
     this.onBack = options.onBack || (() => {});
-    this.activeTab = 'combat'; // 'combat', 'skills', 'spells', 'features', 'bio'
+    this.activeTab = 'combat'; // 'combat', 'skills', 'spells', 'features', 'notes', 'bio'
+    this.editingNoteId = null; // sheet Notes tab: note loaded into the composer
   }
 
   // Does this hero have access to spells right now? Casters keep their
@@ -387,6 +389,8 @@ export class CharacterSheet {
     // know, so their tab (and spellbook) is kept for the whole game.
     const hasSpellsNow = this.hasSpellcastingAccess(char);
     if (this.activeTab === 'spells' && !hasSpellsNow) this.activeTab = 'combat';
+    // Live count for the Notes tab label — mirrors "Skills (18)".
+    const myNotesCount = getNotes().filter(n => n.characterId === char.id).length;
 
     const hpPercent = Math.min(100, Math.max(0, (char.currentHp / derived.maxHp) * 100));
     let hpColor = 'bg-emerald-500';
@@ -642,6 +646,9 @@ export class CharacterSheet {
               <button class="sheet-tab-btn w-full text-left px-4 py-2.5 rounded-xl font-bold transition ${this.activeTab === 'features' ? 'bg-amber-600 text-stone-950 shadow' : 'bg-stone-900 text-stone-400 hover:text-stone-200'}" data-tab="features">
                 Features &amp; Traits
               </button>
+              <button class="sheet-tab-btn w-full text-left px-4 py-2.5 rounded-xl font-bold transition ${this.activeTab === 'notes' ? 'bg-amber-600 text-stone-950 shadow' : 'bg-stone-900 text-stone-400 hover:text-stone-200'}" data-tab="notes">
+                Notes (${myNotesCount})
+              </button>
               <button class="sheet-tab-btn w-full text-left px-4 py-2.5 rounded-xl font-bold transition ${this.activeTab === 'bio' ? 'bg-amber-600 text-stone-950 shadow' : 'bg-stone-900 text-stone-400 hover:text-stone-200'}" data-tab="bio">
                 Inventory &amp; Backstory
               </button>
@@ -667,9 +674,80 @@ export class CharacterSheet {
       case 'skills': return this.renderSkillsTab(derived);
       case 'spells': return this.renderSpellsTab(derived);
       case 'features': return this.renderFeaturesTab(derived);
+      case 'notes': return this.renderNotesTab();
       case 'bio': return this.renderBioTab(derived);
       default: return '';
     }
+  }
+
+  // ✎ Notes tab: this hero's private journal. Notes written here are
+  // tagged with the character automatically — they appear on the app's
+  // main Notes page under their name — and the tab lists ONLY notes
+  // tagged to this character.
+  renderNotesTab() {
+    const char = this.character;
+    const mine = getNotes()
+      .filter(n => n.characterId === char.id)
+      .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+    const editing = this.editingNoteId ? mine.find(n => n.id === this.editingNoteId) : null;
+    const fmt = (iso) => {
+      try { return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
+    };
+
+    return `
+      <div class="grid grid-cols-1 xl:grid-cols-[320px_1fr] gap-4">
+        <!-- Composer: every note is auto-tagged to this hero -->
+        <div class="p-4 rounded-xl bg-stone-900 border border-stone-800 space-y-2.5 xl:sticky xl:top-24 self-start">
+          <h3 class="text-base font-bold font-medieval text-amber-300 flex items-center gap-1.5">
+            <i data-lucide="feather" class="w-4 h-4"></i> ${editing ? 'Edit note' : 'Write a note'}
+          </h3>
+          <input id="sheet-note-title" placeholder="Title (optional)" maxlength="80" class="w-full bg-stone-950 border border-stone-700 rounded-xl px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500" value="${editing ? (editing.title || '').replace(/"/g, '&quot;') : ''}">
+          <textarea id="sheet-note-text" rows="5" placeholder="Session moments, loot, promises, secrets… saved to ${char.name}'s journal." class="w-full bg-stone-950 border border-stone-700 rounded-xl px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500 resize-y">${editing ? (editing.text || '') : ''}</textarea>
+          <div class="flex items-center gap-2">
+            <button id="sheet-note-save-btn" class="flex-1 px-3 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 font-bold text-xs transition flex items-center justify-center gap-1.5 shadow">
+              <i data-lucide="pen-line" class="w-3.5 h-3.5"></i> ${editing ? 'Save Changes' : 'Add Note'}
+            </button>
+            ${editing ? `<button id="sheet-note-cancel-btn" class="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs font-bold border border-stone-700 transition">Cancel</button>` : ''}
+          </div>
+          <p class="text-[10px] text-stone-500 leading-relaxed">Notes taken here are tagged to ${char.name} automatically and also show up on the main Notes page under their name.</p>
+        </div>
+
+        <!-- Only this hero's notes -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold font-medieval text-amber-300 flex items-center gap-1.5">
+              <i data-lucide="scroll-text" class="w-4 h-4"></i> ${char.name}'s Notes
+            </h3>
+            <span class="text-xs text-stone-500">${mine.length} note${mine.length === 1 ? '' : 's'}</span>
+          </div>
+          ${mine.length === 0 ? `
+          <div class="p-8 rounded-xl bg-stone-900 border border-dashed border-stone-700 text-center space-y-1.5">
+            <i data-lucide="feather" class="w-7 h-7 mx-auto text-stone-600"></i>
+            <div class="text-sm font-bold text-stone-300">No notes for ${char.name} yet.</div>
+            <div class="text-xs text-stone-500">Write the first one with the quill — it will also appear on the main Notes page under ${char.name}.</div>
+          </div>
+          ` : mine.map(n => `
+          <div class="p-3.5 rounded-xl bg-stone-900 border border-stone-800 flex items-start gap-2.5">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                ${n.title ? `<span class="font-bold text-sm text-stone-100">${n.title}</span>` : `<span class="font-bold text-sm text-stone-400 italic">Untitled note</span>`}
+                <span class="text-[10px] italic text-stone-500 whitespace-nowrap">${fmt(n.updatedAt)}</span>
+              </div>
+              <p class="mt-1 text-sm text-stone-300 leading-relaxed whitespace-pre-wrap">${n.text}</p>
+            </div>
+            <div class="flex flex-col gap-1 shrink-0">
+              <button class="sheet-note-edit-btn p-1.5 rounded-lg text-stone-500 hover:text-amber-300 hover:bg-stone-800 transition" data-note-id="${n.id}" title="Edit">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+              <button class="sheet-note-delete-btn p-1.5 rounded-lg text-stone-500 hover:text-red-400 hover:bg-stone-800 transition" data-note-id="${n.id}" title="Delete">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
   }
 
   // Collapsible Armor & Shield manager for the Combat tab — every PHB
@@ -2117,6 +2195,41 @@ export class CharacterSheet {
           this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Flurry of Blows — Strike 1 (unarmed)' });
           this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Flurry of Blows — Strike 2 (unarmed)' });
         }
+        this.render();
+      });
+    });
+
+    // Hero Notes tab: the composer writes to the shared journal auto-
+    // tagged with this character; edit and delete work per note.
+    document.getElementById('sheet-note-save-btn')?.addEventListener('click', () => {
+      const text = (document.getElementById('sheet-note-text')?.value || '').trim();
+      if (!text) return;
+      saveNote({
+        id: this.editingNoteId || undefined,
+        title: (document.getElementById('sheet-note-title')?.value || '').trim(),
+        text,
+        characterId: this.character.id
+      });
+      this.editingNoteId = null;
+      this.render();
+    });
+    document.getElementById('sheet-note-cancel-btn')?.addEventListener('click', () => {
+      this.editingNoteId = null;
+      this.render();
+    });
+    document.querySelectorAll('.sheet-note-edit-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.editingNoteId = btn.getAttribute('data-note-id');
+        this.render();
+      });
+    });
+    document.querySelectorAll('.sheet-note-delete-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-note-id');
+        const ok = await window.dndApp.ask({ title: 'Delete Note', message: 'Delete this note? This cannot be undone.', confirmText: 'Delete', cancelText: 'Keep it' });
+        if (!ok) return;
+        deleteNote(id);
+        if (this.editingNoteId === id) this.editingNoteId = null;
         this.render();
       });
     });
