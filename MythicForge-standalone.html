@@ -39985,12 +39985,11 @@ class CharacterSheet {
   }
 
   // ✦ Ki Points (Monk, level 2+): the pool equals the Monk level.
-  // A big numeric counter (−1 / +1, tracked like HP) sits in the
-  // header with a pip row mirroring it. Every tile carries its own
-  // plain-English description right under its name — nothing
-  // important hides in a hover tooltip — and one tap pays the Ki
-  // (Flurry of Blows even rolls its two strikes). All Ki returns
-  // on a rest.
+  // A big numeric counter sits in the header, with the pip row as
+  // the hands-on adjuster. Every tile carries its own plain-English
+  // description right under its name — nothing important hides in a
+  // hover tooltip — and one tap pays the Ki (Flurry of Blows even
+  // rolls its two strikes). All Ki returns on a rest.
   renderKiPanel(derived) {
     const char = this.character;
     if (char.classId !== 'monk' || char.level < 2) return '';
@@ -40027,12 +40026,10 @@ class CharacterSheet {
           </h4>
           <div class="flex items-center gap-2.5">
             <span class="text-xs text-stone-400 hidden sm:block">pool = Monk level • all return on a rest</span>
-            <button class="ki-adjust-btn text-sm px-3 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900 border border-red-800/60 text-red-300 font-bold" data-ki-delta="1" title="Spend one Ki point">−1</button>
             <span class="flex items-baseline gap-1.5">
               <span class="ki-counter ${kiAvailable === 0 ? 'ki-counter-empty' : ''} text-3xl font-black font-medieval">${kiAvailable}</span>
               <span class="text-stone-400 text-lg font-normal">/ ${maxKi}</span>
             </span>
-            <button class="ki-adjust-btn text-sm px-3 py-1.5 rounded-lg bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-800/60 text-emerald-300 font-bold" data-ki-delta="-1" title="Regain one Ki point">+1</button>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -41042,12 +41039,12 @@ class CharacterSheet {
       });
     });
 
-    // Ki Points (Monk): the header counter adjusts by one like the HP
-    // buttons, pips set exactly how many points are spent, free rolls
-    // (unarmed strike, Deflect Missiles) hit the dice tray without
-    // touching the pool, and spend buttons pay their cost in one tap —
-    // Flurry of Blows even rolls its two strikes. The dead cannot
-    // draw on Ki — gated with the same modal style as resting.
+    // Ki Points (Monk): the pips set exactly how many points are
+    // spent, free rolls (unarmed strike, Deflect Missiles) hit the
+    // dice tray without touching the pool, and spend buttons pay
+    // their cost in one tap — Flurry of Blows even rolls its two
+    // strikes. The dead cannot draw on Ki — gated with the same
+    // modal style as resting.
     const kiGate = async () => {
       await window.dndApp.ask({ title: 'Ki Points', message: `${this.character.name} is dead — the dead cannot draw on Ki. Revive them with "Mark as Alive (DM Revive)" first.`, confirmText: 'OK' });
     };
@@ -41057,17 +41054,6 @@ class CharacterSheet {
       const atkMod = Math.max(d.abilityMods.str, d.abilityMods.dex);
       return { d, martialDie, atkMod, unarmedAtk: d.profBonus + atkMod };
     };
-    document.querySelectorAll('.ki-adjust-btn').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        if (this.character.isDead) return kiGate();
-        const delta = parseInt(btn.getAttribute('data-ki-delta'), 10) || 0;
-        const maxKi = this.character.level;
-        const spent = Math.min(this.character.kiSpent || 0, maxKi);
-        this.character.kiSpent = Math.max(0, Math.min(maxKi, spent + delta));
-        this.save();
-        this.render();
-      });
-    });
     document.querySelectorAll('.ki-pip-btn').forEach(btn => {
       btn.addEventListener('click', async () => {
         if (this.character.isDead) return kiGate();
