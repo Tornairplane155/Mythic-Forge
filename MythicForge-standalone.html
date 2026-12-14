@@ -42996,6 +42996,7 @@ class App {
     this.spellSearch = '';
     this.equipSort = 'category'; // 'category' | 'name' | 'name-desc'
     this.spellSort = 'level'; // 'level' | 'name' | 'name-desc'
+    this.spellClass = ''; // '' = all classes, else a class id (spell list filter)
     this.notesSort = 'newest'; // 'newest' | 'oldest' | 'character'
     this.noteBadgeColor = null; // composer's picked badge ink (null = auto per hero)
     this.editingNoteId = null;
@@ -43328,12 +43329,21 @@ class App {
   renderSpellsPage(container) {
     const favs = getFavorites();
     const favorite = (id) => favs.spells.includes(id);
-    const all = Object.values(SPELLS).sort(bySpellName);
+    // Class filter: '' shows every spell; a class id narrows the
+    // page to that class's full spell list.
+    const classFilter = this.spellClass || '';
+    const all = Object.values(SPELLS)
+      .filter(s => !classFilter || (s.classes || []).includes(classFilter))
+      .sort(bySpellName);
+    // Only classes that actually have spells in the database get a filter option.
+    const spellClasses = Object.keys(CLASSES)
+      .filter(cid => Object.values(SPELLS).some(s => (s.classes || []).includes(cid)))
+      .sort((a, b) => CLASSES[a].name.localeCompare(CLASSES[b].name));
 
     const card = (s) => {
       const fav = favorite(s.id);
       return `
-        <div class="p-3 rounded-xl border flex items-start gap-2 transition cursor-pointer spell-card ${fav ? 'bg-stone-900 border-amber-600/50' : 'bg-stone-900 border-stone-800 hover:border-stone-700'}" data-search-name="${s.name}" data-spell-id="${s.id}" title="Click to read the full explanation">
+        <div class="p-3 rounded-xl border flex items-start gap-2 transition cursor-pointer spell-card ${fav ? 'bg-stone-900 border-amber-600/50' : 'bg-stone-900 border-stone-800 hover:border-stone-700'}" data-search-name="${s.name}" data-search-classes="${(s.classes || []).join(' ')}" data-spell-id="${s.id}" title="Click to read the full explanation">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
               <span class="font-bold text-xs text-stone-100 truncate">${s.name}</span>
@@ -43373,10 +43383,14 @@ class App {
       : [];
 
     container.innerHTML = this.pageShell('Spells',
-      'Every spell in the game, no character needed. Star your favorites to see them first when creating a hero.',
+      'Every spell in the game, no character needed. Pick a class to see its full list — star your favorites to see them first when creating a hero.',
       `
       <div class="flex flex-wrap items-center gap-2">
-        <input id="spell-search" placeholder="Search spells…" class="flex-1 min-w-[200px] bg-stone-900 border border-stone-700 rounded-xl px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500" value="${this.spellSearch.replace(/"/g, '&quot;')}">
+        <input id="spell-search" placeholder="Search spells or a class…" class="flex-1 min-w-[200px] bg-stone-900 border border-stone-700 rounded-xl px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500" value="${this.spellSearch.replace(/"/g, '&quot;')}">
+        <select id="spell-class" class="bg-stone-900 border border-stone-700 rounded-xl px-2.5 py-2 text-xs font-bold text-stone-200 outline-none focus:border-amber-500" title="Show only one class's spells">
+          <option value="">All Classes</option>
+          ${spellClasses.map(cid => `<option value="${cid}" ${classFilter === cid ? 'selected' : ''}>${CLASSES[cid].name}</option>`).join('')}
+        </select>
         <select id="spell-sort" class="bg-stone-900 border border-stone-700 rounded-xl px-2.5 py-2 text-xs font-bold text-stone-200 outline-none focus:border-amber-500" title="Sort the spell list">
           <option value="level" ${sort === 'level' ? 'selected' : ''}>Level (default)</option>
           <option value="class" ${sort === 'class' ? 'selected' : ''}>Class</option>
@@ -43399,7 +43413,7 @@ class App {
                 const grp = g.spells.filter(s => s.level === l);
                 if (!grp.length) return '';
                 return `
-                  <div class="mb-3">
+                  <div class="mb-3 search-group">
                     <h3 class="text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1.5 pl-1">${ordinal(l)} <span class="normal-case font-normal">(${grp.length})</span></h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${grp.map(card).join('')}</div>
                   </div>
@@ -43417,10 +43431,19 @@ class App {
           </section>
         `;
       }).join('')}
+      <div class="search-empty hidden py-12 text-center space-y-2">
+        <i data-lucide="search" class="w-8 h-8 mx-auto text-stone-600"></i>
+        <div class="text-sm font-bold text-stone-400">No spells match your search.</div>
+        <div class="text-xs text-stone-500">Try another name or class — or clear the search box.</div>
+      </div>
       `);
 
     document.getElementById('spell-sort')?.addEventListener('change', (e) => {
       this.spellSort = e.target.value;
+      this.render();
+    });
+    document.getElementById('spell-class')?.addEventListener('change', (e) => {
+      this.spellClass = e.target.value;
       this.render();
     });
     this.bindFavoritesAndSearch(container, 'spell-search', (v) => { this.spellSearch = v; });
@@ -43434,16 +43457,28 @@ class App {
   }
 
   // Shared binding for the Equipment/Spells pages: live search filter
-  // (no re-render, keeps focus) and favorite toggles.
+  // (no re-render, keeps focus) and favorite toggles. The search matches
+  // a card's name plus any tagged classes, hides groups whose cards are
+  // all filtered out, and shows the page's empty state if nothing is left.
   bindFavoritesAndSearch(container, inputId, onSearch) {
     const input = document.getElementById(inputId);
-    input?.addEventListener('input', () => {
-      const q = input.value.toLowerCase();
-      onSearch(input.value);
+    const applyFilter = () => {
+      const q = (input?.value || '').toLowerCase();
       container.querySelectorAll('[data-search-name]').forEach(el => {
-        el.classList.toggle('hidden', !!q && !el.getAttribute('data-search-name').toLowerCase().includes(q));
+        const hay = (el.getAttribute('data-search-name') + ' ' + (el.getAttribute('data-search-classes') || '')).toLowerCase();
+        el.classList.toggle('hidden', !!q && !hay.includes(q));
       });
-    });
+      const anyVisible = !!container.querySelector('[data-search-name]:not(.hidden)');
+      container.querySelectorAll('section, .search-group').forEach(sec => {
+        sec.classList.toggle('hidden', !!q && !sec.querySelector('[data-search-name]:not(.hidden)'));
+      });
+      const empty = container.querySelector('.search-empty');
+      if (empty) empty.classList.toggle('hidden', !q || anyVisible);
+    };
+    input?.addEventListener('input', () => { onSearch(input.value); applyFilter(); });
+    // A re-render (sort/view/class change) restores the search text into
+    // the input — re-apply it so the list actually honors what's typed.
+    if (input?.value) applyFilter();
     container.querySelectorAll('.fav-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
