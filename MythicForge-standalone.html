@@ -40333,10 +40333,10 @@ class CharacterSheet {
   }
 
   // 💰 Add Coins — house-style purse manager. Each denomination gets
-  // instant tap-to-adjust steppers plus one-tap PHB conversions
-  // (10 sp → 1 gp, 10 cp → 1 sp, 100 cp → 1 gp, break 1 gp → 10 sp)
-  // that always convert the maximum whole amount. Nothing is ever
-  // automatic — every tap saves and refreshes the chips behind.
+  // instant tap-to-adjust steppers, plus ONE Convert-all button that
+  // climbs every whole coin upward (copper → silver, then silver →
+  // gold; PHB: 1 gp = 10 sp = 100 cp). Nothing is ever automatic —
+  // every tap saves and refreshes the chips behind.
   openAddCoinsModal() {
     const char = this.character;
     // Normalize the purse on open: legacy heroes without a stored
@@ -40354,17 +40354,8 @@ class CharacterSheet {
       { key: 'cp', name: 'Copper', steps: [-10, -1, 1, 10, 50] }
     ];
     const balanceOf = (k) => parseInt(char.currency[k], 10) || 0;
-
-    // One-tap conversions (PHB: 1 gp = 10 sp = 100 cp). "Convert all"
-    // swaps the maximum whole amount in a single tap.
-    const CONVERTS = {
-      gp: [{ action: 'break-gold', label: 'Break 1 gp → 10 sp', can: () => balanceOf('gp') >= 1 }],
-      sp: [{ action: 'sp-to-gp', label: 'Convert all → Gold', sub: '10 sp per gp', can: () => balanceOf('sp') >= 10 }],
-      cp: [
-        { action: 'cp-to-sp', label: 'Convert all → Silver', sub: '10 cp per sp', can: () => balanceOf('cp') >= 10 },
-        { action: 'cp-to-gp', label: 'Convert all → Gold', sub: '100 cp per gp', can: () => balanceOf('cp') >= 100 }
-      ]
-    };
+    // Convert-all is possible whenever any whole coin can climb.
+    const canConvert = () => balanceOf('sp') >= 10 || balanceOf('cp') >= 10;
 
     const backdrop = document.createElement('div');
     backdrop.className = 'fixed inset-0 z-[70] backdrop-blur-md flex items-center justify-center p-4';
@@ -40399,6 +40390,7 @@ class CharacterSheet {
 
     const renderRows = () => {
       const list = backdrop.querySelector('#add-coins-list');
+      const ok = canConvert();
       list.innerHTML = DENOMS.map(d => `
         <div class="p-3.5 rounded-xl bg-stone-900 border border-stone-800">
           <div class="flex items-center justify-between gap-2">
@@ -40411,17 +40403,12 @@ class CharacterSheet {
               ${n > 0 ? '+' : ''}${n}
             </button>`).join('')}
           </div>
-          ${(CONVERTS[d.key] || []).map(c => {
-            const ok = c.can();
-            return `
-          <div class="flex flex-wrap items-center gap-1.5 mt-2.5 pt-2.5" style="border-top:1px dotted rgba(92,58,33,0.35)">
-            <button type="button" class="coin-convert-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition shrink-0 ${ok ? 'bg-amber-500/20 border border-amber-600/40 text-amber-800 hover:bg-amber-500/30' : 'bg-stone-500/20 border border-stone-600/30 text-stone-500 cursor-not-allowed'}" data-convert="${c.action}" ${ok ? '' : `disabled title="Not enough ${d.key} yet — you need at least ${c.action.includes('cp-to-gp') ? '100' : '10'} ${d.key}"`}>
-              ⇅ ${c.label}${c.sub ? ` · ${c.sub}` : ''}
-            </button>
-          </div>`;
-          }).join('')}
         </div>
-      `).join('');
+      `).join('') + `
+        <button type="button" class="coin-convert-btn w-full p-2.5 rounded-xl text-xs font-bold transition ${ok ? 'bg-amber-500/20 border border-amber-600/40 text-amber-800 hover:bg-amber-500/30' : 'bg-stone-500/20 border border-stone-600/30 text-stone-500 cursor-not-allowed'}" data-convert="convert-all" ${ok ? '' : 'disabled title="Nothing to convert yet — you need at least 10 sp or 10 cp"'}>
+          ⇅ Convert all spare change into Gold — copper climbs to silver, silver to gold
+        </button>
+      `;
 
       list.querySelectorAll('.coin-adjust-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -40435,32 +40422,18 @@ class CharacterSheet {
           this.render();
         });
       });
-      list.querySelectorAll('.coin-convert-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const a = btn.getAttribute('data-convert');
-          const take = (k, n) => { char.currency[k] = Math.max(0, balanceOf(k) - n); };
-          const give = (k, n) => { char.currency[k] = balanceOf(k) + n; };
-          if (a === 'break-gold' && balanceOf('gp') >= 1) {
-            take('gp', 1); give('sp', 10);
-          } else if (a === 'sp-to-gp') {
-            const g = Math.floor(balanceOf('sp') / 10);
-            if (!g) return;
-            take('sp', g * 10); give('gp', g);
-          } else if (a === 'cp-to-sp') {
-            const s = Math.floor(balanceOf('cp') / 10);
-            if (!s) return;
-            take('cp', s * 10); give('sp', s);
-          } else if (a === 'cp-to-gp') {
-            const g = Math.floor(balanceOf('cp') / 100);
-            if (!g) return;
-            take('cp', g * 100); give('gp', g);
-          } else {
-            return;
-          }
-          this.save();
-          renderRows();
-          this.render();
-        });
+      list.querySelector('.coin-convert-btn')?.addEventListener('click', () => {
+        // One tap: copper climbs to silver, then every whole silver
+        // climbs to gold (PHB: 1 gp = 10 sp = 100 cp).
+        const take = (k, n) => { char.currency[k] = Math.max(0, balanceOf(k) - n); };
+        const give = (k, n) => { char.currency[k] = balanceOf(k) + n; };
+        const s = Math.floor(balanceOf('cp') / 10);
+        take('cp', s * 10); give('sp', s);
+        const g = Math.floor(balanceOf('sp') / 10);
+        take('sp', g * 10); give('gp', g);
+        this.save();
+        renderRows();
+        this.render();
       });
     };
     renderRows();
