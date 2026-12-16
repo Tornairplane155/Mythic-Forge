@@ -1,4 +1,6 @@
 // Beginner D&D 5e Rules Cheat Sheet & Glossary
+import { CONDITIONS } from './conditions.js';
+
 export const RULES_HELP = {
   combatTurn: {
     title: 'What Can I Do on My Turn in Combat?',
@@ -74,56 +76,10 @@ export const RULES_HELP = {
     }
   ],
 
-  conditions: [
-    {
-      name: 'Blinded',
-      effect: 'Can’t see. Automatically fail sight checks. Attacks against you have advantage; your attacks have disadvantage.'
-    },
-    {
-      name: 'Charmed',
-      effect: 'Can’t attack the charmer. The charmer has advantage on social ability checks against you.'
-    },
-    {
-      name: 'Frightened',
-      effect: 'Disadvantage on ability checks and attack rolls while the source of fear is in line of sight. Can’t willingly move closer to it.'
-    },
-    {
-      name: 'Grappled',
-      effect: 'Speed becomes 0. Can escape with an Athletics or Acrobatics contest against the grappler.'
-    },
-    {
-      name: 'Incapacitated',
-      effect: 'Can’t take actions or reactions.'
-    },
-    {
-      name: 'Invisible',
-      effect: 'Impossible to see without magic. Attacks against you have disadvantage; your attacks have advantage.'
-    },
-    {
-      name: 'Paralyzed',
-      effect: 'Incapacitated, can’t move or speak. Auto-fail STR and DEX saves. Attacks against you have advantage; hits within 5 ft are automatic critical hits!'
-    },
-    {
-      name: 'Poisoned',
-      effect: 'Disadvantage on attack rolls and ability checks.'
-    },
-    {
-      name: 'Prone',
-      effect: 'Lying on the ground. Can crawl or spend half movement to stand up. Attacks against you have advantage within 5 ft (disadvantage if ranged); your own attacks have disadvantage.'
-    },
-    {
-      name: 'Restrained',
-      effect: 'Speed becomes 0. Attacks against you have advantage; your attacks have disadvantage. Disadvantage on DEX saves.'
-    },
-    {
-      name: 'Stunned',
-      effect: 'Incapacitated, can’t move, speak falteringly. Auto-fail STR and DEX saves. Attacks against you have advantage.'
-    },
-    {
-      name: 'Unconscious',
-      effect: 'Incapacitated, drop whatever you are holding, fall prone. Auto-fail STR and DEX saves. Attacks have advantage; hits within 5 ft are automatic critical hits!'
-    }
-  ],
+  // Derived from the single source of truth (js/data/conditions.js)
+  // so the cheat sheet always lists the full PHB set with the same
+  // explanations the sheet's condition badges use.
+  conditions: Object.values(CONDITIONS).map(c => ({ name: c.name, effect: c.description })),
 
   faq: [
     {

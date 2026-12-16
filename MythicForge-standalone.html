@@ -37989,6 +37989,110 @@ function deleteNote(id) {
 __MF["js/services/notesService.js"] = { getNotes, saveNote, deleteNote };
 })();
 
+/* ===== js/data/conditions.js ===== */
+(function () {
+"use strict";
+// PHB 2014 Conditions (Appendix A) — the full set of fifteen.
+// Each carries a one-line summary for the sheet badge and a full
+// plain-English description shown in the Add Condition picker and
+// the Rules Cheat Sheet. Explanations live HERE, one source of truth.
+
+const CONDITIONS = {
+  blinded: {
+    name: 'Blinded',
+    icon: 'eye-off',
+    summary: "You can't see — your attacks roll at disadvantage, attacks against you get advantage.",
+    description: "You can't see. You automatically fail any check that requires sight. Attack rolls against you have advantage, and your attack rolls have disadvantage."
+  },
+  charmed: {
+    name: 'Charmed',
+    icon: 'heart',
+    summary: "You can't attack whoever charmed you, and they get advantage when talking you around.",
+    description: "You can't attack the charmer or target them with harmful abilities or spells. The charmer has advantage on any ability check to interact with you socially."
+  },
+  deafened: {
+    name: 'Deafened',
+    icon: 'volume-x',
+    summary: "You can't hear — hearing-based checks fail automatically.",
+    description: "You can't hear. You automatically fail any ability check that requires hearing."
+  },
+  frightened: {
+    name: 'Frightened',
+    icon: 'ghost',
+    summary: "Disadvantage on checks and attacks while you can see the thing you fear — and you can't move closer to it.",
+    description: "You have disadvantage on ability checks and attack rolls while the source of your fear is within your line of sight. You can't willingly move closer to it."
+  },
+  grappled: {
+    name: 'Grappled',
+    icon: 'grab',
+    summary: 'Your speed is 0 until you break free — an Athletics or Acrobatics contest against the grappler.',
+    description: "Your speed becomes 0. Escape with an Athletics (STR) or Acrobatics (DEX) contest against the grappler — or when something moves you out of their reach (teleport, knockback)."
+  },
+  incapacitated: {
+    name: 'Incapacitated',
+    icon: 'ban',
+    summary: 'No actions and no reactions while this lasts.',
+    description: "You can't take actions or reactions."
+  },
+  invisible: {
+    name: 'Invisible',
+    icon: 'venetian-mask',
+    summary: "Unseeable — attacks against you have disadvantage, your attacks have advantage.",
+    description: "You can't be seen without magic or special senses. Attacks against you have disadvantage, and your attack rolls have advantage. You can still be heard, smelled, or tracked."
+  },
+  paralyzed: {
+    name: 'Paralyzed',
+    icon: 'zap-off',
+    summary: 'Frozen — auto-fail STR & DEX saves, and hits from within 5 ft are automatic criticals.',
+    description: "You're incapacitated, can't move or speak, and automatically fail STR and DEX saving throws. Attacks against you have advantage, and any attacker within 5 feet that hits you scores an automatic critical hit."
+  },
+  petrified: {
+    name: 'Petrified',
+    icon: 'gem',
+    summary: 'Turned to stone — incapacitated, unaware, resistant to poison, immune to disease.',
+    description: "You're transformed into stone: incapacitated, unable to move or speak, unaware of your surroundings. You auto-fail STR and DEX saves, resist poison, are immune to disease, and don't age, breathe, or eat. Attacks against you have advantage, and hits from within 5 feet are automatic criticals."
+  },
+  poisoned: {
+    name: 'Poisoned',
+    icon: 'flask-conical',
+    summary: 'Disadvantage on your attack rolls and ability checks.',
+    description: "You have disadvantage on attack rolls and ability checks."
+  },
+  prone: {
+    name: 'Prone',
+    icon: 'arrow-down-to-line',
+    summary: 'On the ground — melee hits against you get advantage (ranged get disadvantage); standing costs half your speed.',
+    description: "You're lying down. Your only movement is crawling at half speed unless you stand up, which costs half your movement. Melee attacks against you have advantage when the attacker is within 5 feet; ranged attacks against you have disadvantage. Your own attack rolls have disadvantage."
+  },
+  restrained: {
+    name: 'Restrained',
+    icon: 'lock',
+    summary: 'Held in place — speed 0, your attacks at disadvantage, DEX saves at disadvantage.',
+    description: "Your speed becomes 0. Attack rolls against you have advantage, your attack rolls have disadvantage, and you have disadvantage on DEX saving throws."
+  },
+  stunned: {
+    name: 'Stunned',
+    icon: 'zap',
+    summary: 'Staggered — incapacitated, auto-fail STR & DEX saves, attackers get advantage.',
+    description: "You're incapacitated, can't move, and can speak only falteringly. You automatically fail STR and DEX saving throws, and attack rolls against you have advantage."
+  },
+  unconscious: {
+    name: 'Unconscious',
+    icon: 'moon',
+    summary: 'Out cold — you drop what you hold, auto-fail STR & DEX saves, hits from 5 ft auto-crit.',
+    description: "You're incapacitated, fall prone, drop everything you're holding, and are unaware of your surroundings. You automatically fail STR and DEX saving throws, attacks against you have advantage, and any attacker within 5 feet that hits you scores an automatic critical hit. This is what 0 HP means — track it with your death saves!"
+  },
+  exhaustion: {
+    name: 'Exhaustion',
+    icon: 'battery-low',
+    summary: 'Six worsening levels — each long rest removes one level.',
+    description: "Measured in levels 1-6, each adding to the last: 1 — disadvantage on ability checks; 2 — speed halved; 3 — disadvantage on attack rolls and saving throws; 4 — hit point maximum halved; 5 — speed reduced to 0; 6 — death. A long rest removes one level; resting a full day with adequate food and drink removes all of it."
+  }
+};
+
+__MF["js/data/conditions.js"] = { CONDITIONS };
+})();
+
 /* ===== js/components/spellDetailModal.js ===== */
 (function () {
 "use strict";
@@ -38829,6 +38933,8 @@ __MF["js/components/levelUpModal.js"] = { openLevelUpModal };
 (function () {
 "use strict";
 // Beginner D&D 5e Rules Cheat Sheet & Glossary
+const { CONDITIONS } = __MF["js/data/conditions.js"];
+
 const RULES_HELP = {
   combatTurn: {
     title: 'What Can I Do on My Turn in Combat?',
@@ -38904,56 +39010,10 @@ const RULES_HELP = {
     }
   ],
 
-  conditions: [
-    {
-      name: 'Blinded',
-      effect: 'Can’t see. Automatically fail sight checks. Attacks against you have advantage; your attacks have disadvantage.'
-    },
-    {
-      name: 'Charmed',
-      effect: 'Can’t attack the charmer. The charmer has advantage on social ability checks against you.'
-    },
-    {
-      name: 'Frightened',
-      effect: 'Disadvantage on ability checks and attack rolls while the source of fear is in line of sight. Can’t willingly move closer to it.'
-    },
-    {
-      name: 'Grappled',
-      effect: 'Speed becomes 0. Can escape with an Athletics or Acrobatics contest against the grappler.'
-    },
-    {
-      name: 'Incapacitated',
-      effect: 'Can’t take actions or reactions.'
-    },
-    {
-      name: 'Invisible',
-      effect: 'Impossible to see without magic. Attacks against you have disadvantage; your attacks have advantage.'
-    },
-    {
-      name: 'Paralyzed',
-      effect: 'Incapacitated, can’t move or speak. Auto-fail STR and DEX saves. Attacks against you have advantage; hits within 5 ft are automatic critical hits!'
-    },
-    {
-      name: 'Poisoned',
-      effect: 'Disadvantage on attack rolls and ability checks.'
-    },
-    {
-      name: 'Prone',
-      effect: 'Lying on the ground. Can crawl or spend half movement to stand up. Attacks against you have advantage within 5 ft (disadvantage if ranged); your own attacks have disadvantage.'
-    },
-    {
-      name: 'Restrained',
-      effect: 'Speed becomes 0. Attacks against you have advantage; your attacks have disadvantage. Disadvantage on DEX saves.'
-    },
-    {
-      name: 'Stunned',
-      effect: 'Incapacitated, can’t move, speak falteringly. Auto-fail STR and DEX saves. Attacks against you have advantage.'
-    },
-    {
-      name: 'Unconscious',
-      effect: 'Incapacitated, drop whatever you are holding, fall prone. Auto-fail STR and DEX saves. Attacks have advantage; hits within 5 ft are automatic critical hits!'
-    }
-  ],
+  // Derived from the single source of truth (js/data/conditions.js)
+  // so the cheat sheet always lists the full PHB set with the same
+  // explanations the sheet's condition badges use.
+  conditions: Object.values(CONDITIONS).map(c => ({ name: c.name, effect: c.description })),
 
   faq: [
     {
@@ -39201,6 +39261,7 @@ const { ARMOR, WEAPONS } = __MF["js/data/equipment.js"];
 const { isFavorite } = __MF["js/services/favoritesService.js"];
 const { saveCharacter, exportCharacterToJSON } = __MF["js/services/storageService.js"];
 const { getNotes, saveNote, deleteNote } = __MF["js/services/notesService.js"];
+const { CONDITIONS } = __MF["js/data/conditions.js"];
 const { generateCharacterPDF } = __MF["js/services/pdfExportService.js"];
 const { openLevelUpModal } = __MF["js/components/levelUpModal.js"];
 const { openRulesModal } = __MF["js/components/rulesModal.js"];
@@ -39946,6 +40007,119 @@ class CharacterSheet {
   // armor from the Equipment guide, each with its AC formula, cost,
   // stealth penalty, and Strength threshold. Equipping is one tap and
   // the AC card updates immediately.
+  // ⚠ Conditions panel (Combat tab): tap Add Condition to tag this
+  // hero with any of the fifteen PHB conditions. Each badge shows a
+  // one-line reminder of what it does (full explanation on hover and
+  // in the picker), and the list is never cleared automatically —
+  // remove a condition when its effect ends.
+  renderConditionsPanel() {
+    const char = this.character;
+    const active = (char.conditions || [])
+      .map(id => ({ id, c: CONDITIONS[id] }))
+      .filter(x => x.c);
+
+    return `
+      <div class="p-4 rounded-xl bg-stone-950 border border-rose-500/30 space-y-3 shadow">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 class="font-bold text-sm font-medieval text-stone-100 flex items-center gap-2">
+            <i data-lucide="activity" class="w-4 h-4 text-rose-400"></i> Conditions
+          </h4>
+          <div class="flex items-center gap-2">
+            ${active.length ? `
+            <button id="clear-conditions-btn" class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs font-bold border border-stone-700 transition" title="Remove every condition">Clear All</button>
+            ` : ''}
+            <button id="add-condition-btn" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-700 to-rose-800 hover:from-rose-600 hover:to-rose-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow" title="Browse every PHB condition, explained">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Condition
+            </button>
+          </div>
+        </div>
+        ${active.length === 0 ? `
+          <p class="text-xs text-stone-400 leading-relaxed">No conditions — ${char.name} is fighting fit. If a spell or monster tags them with Blinded, Poisoned, Prone or friends, tap <strong>Add Condition</strong>: every option comes explained, and each badge here reminds you what it does.</p>
+        ` : `
+          <div class="space-y-2">
+            ${active.map(({ id, c }) => `
+            <div class="p-2.5 rounded-lg bg-stone-900 border border-rose-500/40 flex items-start gap-2.5">
+              <i data-lucide="${c.icon}" class="w-4 h-4 text-rose-400 shrink-0 mt-0.5"></i>
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-xs text-stone-100">${c.name}</div>
+                <div class="text-[11px] text-stone-400 mt-0.5 leading-snug" title="${c.description}">${c.summary}</div>
+              </div>
+              <button class="condition-remove-btn p-1.5 rounded-lg text-stone-500 hover:text-rose-300 hover:bg-stone-800 transition shrink-0" data-condition="${id}" title="Remove — the effect has ended">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            `).join('')}
+          </div>
+          <p class="text-[10px] text-stone-500 leading-relaxed">Rests never clear conditions — remove a badge when its effect ends. Full rules: Rules Cheat Sheet → Conditions.</p>
+        `}
+      </div>
+    `;
+  }
+
+  // Add Condition picker: all fifteen PHB conditions, each fully
+  // explained. Tapping a card toggles it on/off the hero; the sheet
+  // behind refreshes live and Done closes the overlay.
+  openAddConditionModal() {
+    const char = this.character;
+    let host = document.getElementById('add-condition-modal-root');
+    if (host) host.remove();
+    host = document.createElement('div');
+    host.id = 'add-condition-modal-root';
+    document.body.appendChild(host);
+
+    const active = char.conditions || [];
+    const card = (id, c) => {
+      const isActive = active.includes(id);
+      return `
+        <button type="button" class="condition-pick-card p-3 rounded-xl border text-left transition ${isActive ? 'bg-rose-500/10 border-rose-600/50' : 'bg-stone-950 border-stone-800 hover:border-stone-600'}" data-condition="${id}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-sm text-stone-100 flex items-center gap-1.5">
+              <i data-lucide="${c.icon}" class="w-4 h-4 text-rose-400"></i> ${c.name}
+            </span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isActive ? 'bg-rose-500/20 border border-rose-600/40 text-rose-300' : 'bg-stone-800 text-stone-500'}">${isActive ? '✓ Active' : 'Add'}</span>
+          </div>
+          <div class="text-[11px] text-stone-400 mt-1.5 leading-relaxed">${c.description}</div>
+        </button>
+      `;
+    };
+
+    host.innerHTML = `
+      <div class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.6)">
+        <div class="bg-stone-900 border border-stone-700 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl">
+          <div class="p-5 border-b border-stone-800 flex flex-wrap items-center justify-between gap-3 sticky top-0 bg-stone-900 z-10">
+            <div>
+              <h3 class="text-lg font-bold font-medieval text-rose-300 flex items-center gap-2">
+                <i data-lucide="activity" class="w-5 h-5"></i> Add a Condition
+              </h3>
+              <p class="text-xs text-stone-400 mt-0.5">Every PHB condition, explained — tap a card to apply or remove it.</p>
+            </div>
+            <button id="condition-modal-done-btn" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-xs transition shadow">Done</button>
+          </div>
+          <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${Object.entries(CONDITIONS).map(([id, c]) => card(id, c)).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+    if (window.lucide) window.lucide.createIcons();
+
+    host.querySelectorAll('.condition-pick-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-condition');
+        char.conditions = char.conditions || [];
+        const i = char.conditions.indexOf(id);
+        if (i >= 0) char.conditions.splice(i, 1);
+        else char.conditions.push(id);
+        this.save();
+        // Refresh the badges behind the overlay, then rebuild the
+        // picker so the ✓ Active tags stay honest.
+        this.render();
+        this.openAddConditionModal();
+      });
+    });
+    host.querySelector('#condition-modal-done-btn')?.addEventListener('click', () => host.remove());
+  }
+
   renderArmorSection(derived) {
     const char = this.character;
     const equipped = char.equippedArmor ? ARMOR[char.equippedArmor] : null;
@@ -40200,6 +40374,8 @@ class CharacterSheet {
         </div>
 
         ${this.renderKiPanel(derived)}
+
+        ${this.renderConditionsPanel()}
 
         ${this.renderArmorSection(derived)}
 
@@ -41393,6 +41569,23 @@ class CharacterSheet {
           this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Flurry of Blows — Strike 1 (unarmed)' });
           this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Flurry of Blows — Strike 2 (unarmed)' });
         }
+        this.render();
+      });
+    });
+
+    // Conditions: Add opens the explained picker; badges and Clear All
+    // manage the list. Nothing is ever cleared automatically.
+    document.getElementById('add-condition-btn')?.addEventListener('click', () => this.openAddConditionModal());
+    document.getElementById('clear-conditions-btn')?.addEventListener('click', () => {
+      this.character.conditions = [];
+      this.save();
+      this.render();
+    });
+    document.querySelectorAll('.condition-remove-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-condition');
+        this.character.conditions = (this.character.conditions || []).filter(c => c !== id);
+        this.save();
         this.render();
       });
     });

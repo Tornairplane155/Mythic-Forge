@@ -9,6 +9,7 @@ import { ARMOR, WEAPONS } from '../data/equipment.js';
 import { isFavorite } from '../services/favoritesService.js';
 import { saveCharacter, exportCharacterToJSON } from '../services/storageService.js';
 import { getNotes, saveNote, deleteNote } from '../services/notesService.js';
+import { CONDITIONS } from '../data/conditions.js';
 import { generateCharacterPDF } from '../services/pdfExportService.js';
 import { openLevelUpModal } from './levelUpModal.js';
 import { openRulesModal } from './rulesModal.js';
@@ -754,6 +755,119 @@ export class CharacterSheet {
   // armor from the Equipment guide, each with its AC formula, cost,
   // stealth penalty, and Strength threshold. Equipping is one tap and
   // the AC card updates immediately.
+  // ⚠ Conditions panel (Combat tab): tap Add Condition to tag this
+  // hero with any of the fifteen PHB conditions. Each badge shows a
+  // one-line reminder of what it does (full explanation on hover and
+  // in the picker), and the list is never cleared automatically —
+  // remove a condition when its effect ends.
+  renderConditionsPanel() {
+    const char = this.character;
+    const active = (char.conditions || [])
+      .map(id => ({ id, c: CONDITIONS[id] }))
+      .filter(x => x.c);
+
+    return `
+      <div class="p-4 rounded-xl bg-stone-950 border border-rose-500/30 space-y-3 shadow">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 class="font-bold text-sm font-medieval text-stone-100 flex items-center gap-2">
+            <i data-lucide="activity" class="w-4 h-4 text-rose-400"></i> Conditions
+          </h4>
+          <div class="flex items-center gap-2">
+            ${active.length ? `
+            <button id="clear-conditions-btn" class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs font-bold border border-stone-700 transition" title="Remove every condition">Clear All</button>
+            ` : ''}
+            <button id="add-condition-btn" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-700 to-rose-800 hover:from-rose-600 hover:to-rose-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow" title="Browse every PHB condition, explained">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Condition
+            </button>
+          </div>
+        </div>
+        ${active.length === 0 ? `
+          <p class="text-xs text-stone-400 leading-relaxed">No conditions — ${char.name} is fighting fit. If a spell or monster tags them with Blinded, Poisoned, Prone or friends, tap <strong>Add Condition</strong>: every option comes explained, and each badge here reminds you what it does.</p>
+        ` : `
+          <div class="space-y-2">
+            ${active.map(({ id, c }) => `
+            <div class="p-2.5 rounded-lg bg-stone-900 border border-rose-500/40 flex items-start gap-2.5">
+              <i data-lucide="${c.icon}" class="w-4 h-4 text-rose-400 shrink-0 mt-0.5"></i>
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-xs text-stone-100">${c.name}</div>
+                <div class="text-[11px] text-stone-400 mt-0.5 leading-snug" title="${c.description}">${c.summary}</div>
+              </div>
+              <button class="condition-remove-btn p-1.5 rounded-lg text-stone-500 hover:text-rose-300 hover:bg-stone-800 transition shrink-0" data-condition="${id}" title="Remove — the effect has ended">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            `).join('')}
+          </div>
+          <p class="text-[10px] text-stone-500 leading-relaxed">Rests never clear conditions — remove a badge when its effect ends. Full rules: Rules Cheat Sheet → Conditions.</p>
+        `}
+      </div>
+    `;
+  }
+
+  // Add Condition picker: all fifteen PHB conditions, each fully
+  // explained. Tapping a card toggles it on/off the hero; the sheet
+  // behind refreshes live and Done closes the overlay.
+  openAddConditionModal() {
+    const char = this.character;
+    let host = document.getElementById('add-condition-modal-root');
+    if (host) host.remove();
+    host = document.createElement('div');
+    host.id = 'add-condition-modal-root';
+    document.body.appendChild(host);
+
+    const active = char.conditions || [];
+    const card = (id, c) => {
+      const isActive = active.includes(id);
+      return `
+        <button type="button" class="condition-pick-card p-3 rounded-xl border text-left transition ${isActive ? 'bg-rose-500/10 border-rose-600/50' : 'bg-stone-950 border-stone-800 hover:border-stone-600'}" data-condition="${id}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-sm text-stone-100 flex items-center gap-1.5">
+              <i data-lucide="${c.icon}" class="w-4 h-4 text-rose-400"></i> ${c.name}
+            </span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isActive ? 'bg-rose-500/20 border border-rose-600/40 text-rose-300' : 'bg-stone-800 text-stone-500'}">${isActive ? '✓ Active' : 'Add'}</span>
+          </div>
+          <div class="text-[11px] text-stone-400 mt-1.5 leading-relaxed">${c.description}</div>
+        </button>
+      `;
+    };
+
+    host.innerHTML = `
+      <div class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.6)">
+        <div class="bg-stone-900 border border-stone-700 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl">
+          <div class="p-5 border-b border-stone-800 flex flex-wrap items-center justify-between gap-3 sticky top-0 bg-stone-900 z-10">
+            <div>
+              <h3 class="text-lg font-bold font-medieval text-rose-300 flex items-center gap-2">
+                <i data-lucide="activity" class="w-5 h-5"></i> Add a Condition
+              </h3>
+              <p class="text-xs text-stone-400 mt-0.5">Every PHB condition, explained — tap a card to apply or remove it.</p>
+            </div>
+            <button id="condition-modal-done-btn" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-xs transition shadow">Done</button>
+          </div>
+          <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${Object.entries(CONDITIONS).map(([id, c]) => card(id, c)).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+    if (window.lucide) window.lucide.createIcons();
+
+    host.querySelectorAll('.condition-pick-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-condition');
+        char.conditions = char.conditions || [];
+        const i = char.conditions.indexOf(id);
+        if (i >= 0) char.conditions.splice(i, 1);
+        else char.conditions.push(id);
+        this.save();
+        // Refresh the badges behind the overlay, then rebuild the
+        // picker so the ✓ Active tags stay honest.
+        this.render();
+        this.openAddConditionModal();
+      });
+    });
+    host.querySelector('#condition-modal-done-btn')?.addEventListener('click', () => host.remove());
+  }
+
   renderArmorSection(derived) {
     const char = this.character;
     const equipped = char.equippedArmor ? ARMOR[char.equippedArmor] : null;
@@ -1008,6 +1122,8 @@ export class CharacterSheet {
         </div>
 
         ${this.renderKiPanel(derived)}
+
+        ${this.renderConditionsPanel()}
 
         ${this.renderArmorSection(derived)}
 
@@ -2201,6 +2317,23 @@ export class CharacterSheet {
           this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Flurry of Blows — Strike 1 (unarmed)' });
           this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Flurry of Blows — Strike 2 (unarmed)' });
         }
+        this.render();
+      });
+    });
+
+    // Conditions: Add opens the explained picker; badges and Clear All
+    // manage the list. Nothing is ever cleared automatically.
+    document.getElementById('add-condition-btn')?.addEventListener('click', () => this.openAddConditionModal());
+    document.getElementById('clear-conditions-btn')?.addEventListener('click', () => {
+      this.character.conditions = [];
+      this.save();
+      this.render();
+    });
+    document.querySelectorAll('.condition-remove-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-condition');
+        this.character.conditions = (this.character.conditions || []).filter(c => c !== id);
+        this.save();
         this.render();
       });
     });
