@@ -5,11 +5,32 @@ import { BACKGROUNDS } from '../data/backgrounds.js';
 import { SPELLS, bySpellName, spellBadgeClass, getSpellsForClass, isPreparedClass, isKnownOnlyClass } from '../data/spells.js';
 import { openBackgroundDetailModal } from './backgroundDetailModal.js';
 import { calculateDerivedStats, formatModifier } from '../services/characterModel.js';
-import { ARMOR, WEAPONS } from '../data/equipment.js';
+import { ARMOR, WEAPONS, GEAR } from '../data/equipment.js';
 import { isFavorite } from '../services/favoritesService.js';
 import { saveCharacter, exportCharacterToJSON } from '../services/storageService.js';
 import { getNotes, saveNote, deleteNote } from '../services/notesService.js';
 import { CONDITIONS } from '../data/conditions.js';
+
+// Backpack item icons: a few familiar keywords pick a fitting icon,
+// everything else packs into a generic parcel. Purely cosmetic.
+const ITEM_ICONS = [
+  [/torch|candle|lantern/i, 'flame'],
+  [/potion|acid|oil|vial|flask|poison|water/i, 'flask-conical'],
+  [/rope|chain/i, 'cable'],
+  [/rations|food|bread|meal/i, 'wheat'],
+  [/map|scroll|book|journal|letter/i, 'map'],
+  [/key/i, 'key'],
+  [/coin|gem|treasure|jewel/i, 'gem'],
+  [/bedroll|blanket|tent/i, 'tent'],
+  [/backpack|bag|pouch|sack/i, 'backpack'],
+  [/shield/i, 'shield'],
+  [/sword|dagger|axe|hammer|blade|bow|crossbow|mace|spear|weapon/i, 'sword'],
+  [/arrows|bolts|ammo|needle/i, 'crosshair']
+];
+const itemIcon = (name) => {
+  for (const [re, icon] of ITEM_ICONS) if (re.test(name)) return icon;
+  return 'package';
+};
 import { generateCharacterPDF } from '../services/pdfExportService.js';
 import { openLevelUpModal } from './levelUpModal.js';
 import { openRulesModal } from './rulesModal.js';
@@ -1168,6 +1189,109 @@ export class CharacterSheet {
     renderRows();
   }
 
+  // 🎒 Add Item — house-style backpack stuffer. Free text for any loot
+  // the hero picks up, plus one-tap cards for every piece of PHB
+  // adventuring gear (cost + effect included). Taps save instantly
+  // and refresh the chips on the sheet behind.
+  openAddItemModal() {
+    const char = this.character;
+    let host = document.getElementById('add-item-modal-root');
+    if (host) host.remove();
+    host = document.createElement('div');
+    host.id = 'add-item-modal-root';
+    document.body.appendChild(host);
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'fixed inset-0 z-[70] backdrop-blur-md flex items-center justify-center p-4';
+    backdrop.style.background = 'rgba(43,26,12,0.65)';
+    host.appendChild(backdrop);
+    const close = () => host.remove();
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+
+    backdrop.innerHTML = `
+      <div class="leather-panel rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden animate-slide-down" role="dialog" aria-modal="true">
+        <div class="leather-header px-6 py-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="backpack" class="w-6 h-6 on-parchment-crimson"></i>
+            <div>
+              <h3 class="text-xl font-bold font-medieval on-parchment-crimson">🎒 Add to ${char.name}'s Backpack</h3>
+              <p class="text-xs on-parchment-muted">Tap a gear card to pack it, or type anything the party loots.</p>
+            </div>
+          </div>
+          <button type="button" id="add-item-close-btn" class="p-1.5 rounded-lg on-parchment transition hover:bg-black/10" title="Close">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div id="add-item-list" class="p-5 overflow-y-auto flex-1 space-y-4"></div>
+        <div class="leather-header px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <span class="text-[11px] on-parchment-muted">Prices come from the PHB gear list — what's in stock is your DM's call.</span>
+          <button type="button" id="add-item-done-btn" class="px-5 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white text-sm font-black transition shrink-0">Done</button>
+        </div>
+      </div>
+    `;
+    backdrop.querySelector('#add-item-close-btn')?.addEventListener('click', close);
+    backdrop.querySelector('#add-item-done-btn')?.addEventListener('click', close);
+
+    const renderRows = () => {
+      const inv = char.inventory || [];
+      const count = (name) => inv.filter(i => i === name).length;
+      const list = backdrop.querySelector('#add-item-list');
+      list.innerHTML = `
+        <div class="space-y-2">
+          <div class="text-[11px] uppercase tracking-wider text-stone-500 font-bold">Custom loot or pickup</div>
+          <div class="flex items-center gap-2">
+            <input id="custom-item-input" class="flex-1 bg-stone-950 border border-stone-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-amber-500" placeholder="Anything your hero picks up…" maxlength="60">
+            <button type="button" id="custom-item-add-btn" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shrink-0">Add</button>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="text-[11px] uppercase tracking-wider text-stone-500 font-bold">Adventuring gear — tap to pack</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            ${Object.entries(GEAR).map(([name, g]) => {
+              const n = count(name);
+              return `
+              <button type="button" class="gear-pick-btn p-2.5 rounded-lg border text-left transition ${n ? 'border-emerald-600/50 bg-emerald-500/10' : 'border-stone-800 bg-stone-900 hover:border-stone-700'}" data-gear="${name}">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-xs text-stone-100 flex items-center gap-1.5">
+                    <i data-lucide="${itemIcon(name)}" class="w-3.5 h-3.5 text-amber-800 shrink-0"></i> ${name}
+                  </span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${n ? 'bg-emerald-500/20 text-emerald-800' : 'bg-stone-800 text-stone-500'}">${n ? 'x' + n + ' packed' : g.cost}</span>
+                </div>
+                <div class="text-[11px] text-stone-400 mt-1 leading-snug">${g.effect}</div>
+              </button>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+      if (window.lucide) window.lucide.createIcons();
+
+      const addCustom = () => {
+        const input = backdrop.querySelector('#custom-item-input');
+        const name = (input?.value || '').trim();
+        if (!name) return;
+        char.inventory = [...(char.inventory || []), name];
+        this.save();
+        renderRows();
+        this.render();
+        const fresh = backdrop.querySelector('#custom-item-input');
+        if (fresh) fresh.value = '';
+      };
+      backdrop.querySelector('#custom-item-add-btn')?.addEventListener('click', addCustom);
+      backdrop.querySelector('#custom-item-input')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); addCustom(); }
+      });
+      list.querySelectorAll('.gear-pick-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          char.inventory = [...(char.inventory || []), btn.getAttribute('data-gear')];
+          this.save();
+          renderRows();
+          this.render();
+        });
+      });
+    };
+    renderRows();
+  }
+
   // Add / remove weapons from the character's kit. Adding a weapon
   // equips it (it appears in the attacks list with live bonuses) AND
   // records it in the inventory. Every weapon from the Equipment
@@ -1959,15 +2083,34 @@ export class CharacterSheet {
             </button>
           </div>
 
-          <div>
-            <div class="text-[11px] uppercase tracking-wider text-stone-500 font-bold mb-2 flex items-center gap-1.5">
-              <i data-lucide="backpack" class="w-3.5 h-3.5"></i> Backpack
-            </div>
-            ${(char.inventory || []).length ? `
-            <div class="flex flex-wrap gap-1.5">
-              ${(char.inventory || []).map(item => `<span class="px-2.5 py-1 rounded-lg bg-stone-950 border border-stone-800 text-stone-200 text-xs">${item}</span>`).join('')}
-            </div>` : `<p class="text-xs text-stone-500 italic">Empty — gear you add with Equip Weapon lands here too.</p>`}
+        </div>
+
+        <!-- Backpack: the full kit, item by item -->
+        <div class="p-5 rounded-2xl bg-stone-900 border border-stone-800 shadow-xl space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
+              <i data-lucide="backpack" class="w-4 h-4"></i> Backpack
+              <span class="text-xs text-stone-500 font-normal normal-case">(${(char.inventory || []).length} item${(char.inventory || []).length === 1 ? '' : 's'})</span>
+            </h3>
+            <button id="add-item-btn" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow" title="Add gear from the PHB list or any custom loot">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Item
+            </button>
           </div>
+          ${(char.inventory || []).length ? `
+          <div class="flex flex-wrap gap-2">
+            ${(char.inventory || []).map(item => `
+            <span class="flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-lg bg-stone-950 border border-stone-800 hover:border-stone-600 transition" title="Tap ✕ to drop one">
+              <i data-lucide="${itemIcon(item)}" class="w-3.5 h-3.5 text-amber-800 shrink-0"></i>
+              <span class="text-xs text-stone-100">${item}</span>
+              <button class="item-remove-btn p-0.5 rounded text-stone-500 hover:text-rose-800 transition shrink-0" data-item="${item.replace(/"/g, '&quot;')}" title="Remove one">
+                <i data-lucide="x" class="w-3 h-3"></i>
+              </button>
+            </span>`).join('')}
+          </div>` : `
+          <div class="p-4 rounded-xl border border-dashed border-stone-700 text-center space-y-1.5">
+            <i data-lucide="backpack" class="w-6 h-6 mx-auto text-stone-500"></i>
+            <p class="text-xs text-stone-500 italic">Empty — tap Add Item for torches, rope, rations, or anything your hero picks up along the way.</p>
+          </div>`}
         </div>
 
         <!-- Personality & Backstory -->
@@ -2374,6 +2517,18 @@ export class CharacterSheet {
     // opens the purse manager.
     document.getElementById('equip-armor-btn')?.addEventListener('click', () => this.openEquipArmorModal());
     document.getElementById('add-coins-btn')?.addEventListener('click', () => this.openAddCoinsModal());
+    document.getElementById('add-item-btn')?.addEventListener('click', () => this.openAddItemModal());
+    document.querySelectorAll('.item-remove-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        // Drop ONE of the named item (duplicates stay).
+        const name = btn.getAttribute('data-item');
+        const inv = this.character.inventory || [];
+        const idx = inv.indexOf(name);
+        if (idx >= 0) inv.splice(idx, 1);
+        this.save();
+        this.render();
+      });
+    });
 
     // Add / remove weapons from the kit (also manages inventory).
     document.getElementById('add-weapon-btn')?.addEventListener('click', () => {
