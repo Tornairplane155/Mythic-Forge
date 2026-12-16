@@ -41074,7 +41074,7 @@ class CharacterSheet {
       <div class="space-y-6">
 
         <!-- Equipment & Gear: equip buttons + everything worn at a glance -->
-        <div class="p-5 rounded-2xl bg-gradient-to-br from-stone-900 to-stone-950 border border-stone-800 shadow-xl space-y-4">
+        <div class="p-5 rounded-2xl bg-stone-900 border border-stone-800 shadow-xl space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-sm font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
               <i data-lucide="shield" class="w-4 h-4"></i> Equipment &amp; Gear
@@ -41096,7 +41096,7 @@ class CharacterSheet {
               </div>
               ${derived.attacks.length ? `
               <div class="flex flex-wrap gap-1.5">
-                ${derived.attacks.map(a => `<span class="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-600/30 text-amber-200 text-xs font-bold">${a.name}</span>`).join('')}
+                ${derived.attacks.map(a => `<span class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-600/40 text-amber-800 text-xs font-bold">${a.name}</span>`).join('')}
               </div>` : `<p class="text-xs text-stone-500 italic">Bare-handed — tap Equip Weapon to pick something sharp.</p>`}
             </div>
             <div class="p-3.5 rounded-xl bg-stone-900/70 border border-stone-800">
@@ -41104,10 +41104,10 @@ class CharacterSheet {
                 <i data-lucide="shield" class="w-3.5 h-3.5"></i> Worn Armor
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${wornIllegal ? 'bg-rose-500/10 border border-rose-700/50 text-rose-300' : 'bg-emerald-500/10 border border-emerald-600/30 text-emerald-200'}">${equipped ? equipped.name : 'Unarmored'}${char.hasShield ? ' + Shield' : ''}</span>
-                <span class="text-xs text-stone-400">AC <strong class="text-amber-400 font-medieval">${derived.armorClass}</strong></span>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${wornIllegal ? 'bg-rose-500/15 border border-rose-700/50 text-rose-800' : 'bg-emerald-500/20 border border-emerald-600/40 text-emerald-800'}">${equipped ? equipped.name : 'Unarmored'}${char.hasShield ? ' + Shield' : ''}</span>
+                <span class="text-xs text-stone-700">AC <strong class="text-amber-800 font-medieval">${derived.armorClass}</strong></span>
               </div>
-              ${wornIllegal ? `<div class="text-[11px] text-rose-300 font-semibold mt-2">⚠ ${heroClassName}s can't wear ${equipped.name} — tap Equip Armor to remove it.</div>` : ''}
+              ${wornIllegal ? `<div class="text-xs text-rose-800 font-semibold mt-2">⚠ ${heroClassName}s can't wear ${equipped.name} — tap Equip Armor to remove it.</div>` : ''}
             </div>
           </div>
 
@@ -41115,9 +41115,9 @@ class CharacterSheet {
             <div class="text-[11px] uppercase tracking-wider text-stone-500 font-bold flex items-center gap-1.5">
               <i data-lucide="coins" class="w-3.5 h-3.5"></i> Coin Purse
             </div>
-            <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-600/40 text-amber-300 text-xs font-bold">${coins.gp || 10} gp</span>
-            <span class="px-2.5 py-1 rounded-lg bg-stone-800 border border-stone-700 text-stone-300 text-xs font-bold">${coins.sp || 0} sp</span>
-            <span class="px-2.5 py-1 rounded-lg bg-stone-800 border border-stone-700 text-stone-400 text-xs font-bold">${coins.cp || 0} cp</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-600/40 text-amber-800 text-xs font-bold">${coins.gp || 10} gp</span>
+            <span class="px-2.5 py-1 rounded-lg bg-stone-500/25 border border-stone-600/40 text-stone-800 text-xs font-bold">${coins.sp || 0} sp</span>
+            <span class="px-2.5 py-1 rounded-lg bg-stone-500/25 border border-stone-600/40 text-stone-700 text-xs font-bold">${coins.cp || 0} cp</span>
           </div>
 
           <div>
