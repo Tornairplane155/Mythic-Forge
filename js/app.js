@@ -17,6 +17,16 @@ import { SPELLS, bySpellName } from './data/spells.js';
 import { calculateDerivedStats } from './services/characterModel.js';
 import { getFavorites, toggleFavorite } from './services/favoritesService.js';
 import { getNotes, saveNote, deleteNote } from './services/notesService.js';
+import { CONDITIONS } from './data/conditions.js';
+
+// Tiny rose pills for a hero's active conditions, shown on the roster
+// card and folder rows the same way the ☠ DEAD badge marks the fallen.
+// Hovering a pill shows the one-line reminder of what it does.
+const conditionPills = (c) => (c.conditions || [])
+  .map(id => CONDITIONS[id])
+  .filter(Boolean)
+  .map(cond => `<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-950/60 border border-rose-700/60 text-rose-300 whitespace-nowrap" title="${cond.summary}">${cond.name}</span>`)
+  .join('');
 
 class App {
   constructor() {
@@ -752,6 +762,7 @@ class App {
                       <div class="min-w-0 flex-1">
                         <div class="font-bold text-xs text-stone-100 truncate">${c.name}${c.isDead ? ' <span class="text-[9px] px-1.5 py-0.5 rounded bg-red-950/60 border border-red-700 text-red-300 whitespace-nowrap">☠ DEAD</span>' : ''}</div>
                         <div class="text-[10px] text-stone-400 truncate">Level ${c.level} ${charClass.name} • ${c.isDead ? 0 : c.currentHp}/${derived.maxHp} HP • AC ${derived.armorClass}</div>
+                        ${conditionPills(c) ? `<div class="flex flex-wrap items-center gap-1 mt-1">${conditionPills(c)}</div>` : ''}
                       </div>
                       <select class="move-folder-select book-input text-[10px] px-1 py-1 max-w-[100px]" data-id="${c.id}" title="Move to folder">
                         <option value="">No folder</option>
@@ -784,6 +795,7 @@ class App {
                   <div class="min-w-0 flex-1">
                     <div class="font-bold text-xs text-stone-100 truncate">${c.name}</div>
                     <div class="text-[10px] text-stone-400 truncate">Level ${c.level} ${charClass.name} • ${c.currentHp}/${derived.maxHp} HP • AC ${derived.armorClass}</div>
+                    ${conditionPills(c) ? `<div class="flex flex-wrap items-center gap-1 mt-1">${conditionPills(c)}</div>` : ''}
                   </div>
                   ${folders.length ? `
                   <select class="move-folder-select book-input text-[10px] px-1 py-1 max-w-[100px]" data-id="${c.id}" title="Move to folder">
@@ -1121,6 +1133,7 @@ class App {
                           <div>
                             <h3 class="font-bold text-lg text-stone-100 font-medieval transition ${c.isDead ? '' : 'group-hover:text-amber-300'}">${c.name}${c.isDead ? ' <span class="text-xs px-2 py-0.5 rounded bg-red-950/60 border border-red-700 text-red-300 align-middle whitespace-nowrap">☠ DEAD</span>' : ''}</h3>
                             <span class="text-xs ${c.isDead ? 'text-red-400' : 'text-stone-400'}">Level ${c.level} ${subrace ? subrace.name : race.name} ${charClass.name}${c.isDead ? ' • deceased' : ''}</span>
+                            ${conditionPills(c) ? `<div class="flex flex-wrap items-center gap-1 mt-1.5">${conditionPills(c)}</div>` : ''}
                           </div>
                         </div>
                       </div>

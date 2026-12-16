@@ -767,16 +767,16 @@ export class CharacterSheet {
       .filter(x => x.c);
 
     return `
-      <div class="p-4 rounded-xl bg-stone-950 border border-rose-500/30 space-y-3 shadow">
+      <div class="p-4 rounded-xl bg-stone-950 border border-stone-800 space-y-3 shadow">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h4 class="font-bold text-sm font-medieval text-stone-100 flex items-center gap-2">
-            <i data-lucide="activity" class="w-4 h-4 text-rose-400"></i> Conditions
+            <i data-lucide="activity" class="w-4 h-4 text-amber-400"></i> Conditions
           </h4>
           <div class="flex items-center gap-2">
             ${active.length ? `
             <button id="clear-conditions-btn" class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs font-bold border border-stone-700 transition" title="Remove every condition">Clear All</button>
             ` : ''}
-            <button id="add-condition-btn" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-700 to-rose-800 hover:from-rose-600 hover:to-rose-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow" title="Browse every PHB condition, explained">
+            <button id="add-condition-btn" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow" title="Browse every PHB condition, explained">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Condition
             </button>
           </div>
@@ -805,8 +805,10 @@ export class CharacterSheet {
   }
 
   // Add Condition picker: all fifteen PHB conditions, each fully
-  // explained. Tapping a card toggles it on/off the hero; the sheet
-  // behind refreshes live and Done closes the overlay.
+  // explained. Styled like the house modals (Add Weapon, Edit Name) —
+  // warm brown blur backdrop, leather panel, parchment header. Tap a
+  // card to toggle it on/off; the card updates in place and the
+  // badges on the sheet behind refresh live.
   openAddConditionModal() {
     const char = this.character;
     let host = document.getElementById('add-condition-modal-root');
@@ -819,53 +821,81 @@ export class CharacterSheet {
     const card = (id, c) => {
       const isActive = active.includes(id);
       return `
-        <button type="button" class="condition-pick-card p-3 rounded-xl border text-left transition ${isActive ? 'bg-rose-500/10 border-rose-600/50' : 'bg-stone-950 border-stone-800 hover:border-stone-600'}" data-condition="${id}">
+        <button type="button" class="condition-pick-card p-3 rounded-xl border text-left transition ${isActive ? 'border-rose-600/50 bg-rose-500/10' : 'border-stone-800 bg-stone-900 hover:border-stone-700'}" data-condition="${id}">
           <div class="flex items-center justify-between gap-2">
             <span class="font-bold text-sm text-stone-100 flex items-center gap-1.5">
-              <i data-lucide="${c.icon}" class="w-4 h-4 text-rose-400"></i> ${c.name}
+              <i data-lucide="${c.icon}" class="w-4 h-4 ${isActive ? 'text-rose-400' : 'text-amber-400'}"></i> ${c.name}
             </span>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isActive ? 'bg-rose-500/20 border border-rose-600/40 text-rose-300' : 'bg-stone-800 text-stone-500'}">${isActive ? '✓ Active' : 'Add'}</span>
+            <span class="condition-active-tag text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isActive ? 'bg-rose-500/20 border border-rose-600/40 text-rose-300' : 'bg-stone-800 text-stone-500'}">${isActive ? '✓ Active' : 'Add'}</span>
           </div>
           <div class="text-[11px] text-stone-400 mt-1.5 leading-relaxed">${c.description}</div>
         </button>
       `;
     };
 
-    host.innerHTML = `
-      <div class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.6)">
-        <div class="bg-stone-900 border border-stone-700 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl">
-          <div class="p-5 border-b border-stone-800 flex flex-wrap items-center justify-between gap-3 sticky top-0 bg-stone-900 z-10">
+    const backdrop = document.createElement('div');
+    backdrop.className = 'fixed inset-0 z-[70] backdrop-blur-md flex items-center justify-center p-4';
+    backdrop.style.background = 'rgba(43,26,12,0.65)';
+    backdrop.innerHTML = `
+      <div class="leather-panel rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden animate-slide-down" role="dialog" aria-modal="true">
+        <div class="leather-header px-6 py-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="activity" class="w-6 h-6 on-parchment-crimson"></i>
             <div>
-              <h3 class="text-lg font-bold font-medieval text-rose-300 flex items-center gap-2">
-                <i data-lucide="activity" class="w-5 h-5"></i> Add a Condition
-              </h3>
-              <p class="text-xs text-stone-400 mt-0.5">Every PHB condition, explained — tap a card to apply or remove it.</p>
+              <h3 class="text-xl font-bold font-medieval on-parchment-crimson">Add a Condition</h3>
+              <p class="text-xs on-parchment-muted">Every PHB condition, explained — tap a card to apply or remove it.</p>
             </div>
-            <button id="condition-modal-done-btn" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-xs transition shadow">Done</button>
           </div>
-          <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" id="condition-modal-close-btn" class="p-1.5 rounded-lg on-parchment transition hover:bg-black/10" title="Close">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-5 overflow-y-auto flex-1">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             ${Object.entries(CONDITIONS).map(([id, c]) => card(id, c)).join('')}
           </div>
         </div>
+        <div class="leather-header px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <span class="text-[11px] on-parchment-muted">Rests never clear conditions — remove a badge when its effect ends. Full rules: Rules Cheat Sheet → Conditions.</span>
+          <button type="button" id="condition-modal-done-btn" class="px-5 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white text-sm font-black transition shrink-0">Done</button>
+        </div>
       </div>
     `;
+    host.appendChild(backdrop);
     if (window.lucide) window.lucide.createIcons();
 
-    host.querySelectorAll('.condition-pick-card').forEach(btn => {
+    const close = () => host.remove();
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+    backdrop.querySelector('#condition-modal-close-btn')?.addEventListener('click', close);
+    backdrop.querySelector('#condition-modal-done-btn')?.addEventListener('click', close);
+
+    backdrop.querySelectorAll('.condition-pick-card').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-condition');
         char.conditions = char.conditions || [];
         const i = char.conditions.indexOf(id);
-        if (i >= 0) char.conditions.splice(i, 1);
-        else char.conditions.push(id);
+        const nowActive = i < 0;
+        if (nowActive) char.conditions.push(id);
+        else char.conditions.splice(i, 1);
         this.save();
-        // Refresh the badges behind the overlay, then rebuild the
-        // picker so the ✓ Active tags stay honest.
+
+        // Update the tapped card in place — no re-animation — and
+        // refresh the badges on the sheet behind the overlay.
+        btn.classList.toggle('border-rose-600/50', nowActive);
+        btn.classList.toggle('bg-rose-500/10', nowActive);
+        btn.classList.toggle('border-stone-800', !nowActive);
+        btn.classList.toggle('bg-stone-900', !nowActive);
+        btn.classList.toggle('hover:border-stone-700', !nowActive);
+        const tag = btn.querySelector('.condition-active-tag');
+        if (tag) {
+          tag.textContent = nowActive ? '✓ Active' : 'Add';
+          tag.className = `condition-active-tag text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${nowActive ? 'bg-rose-500/20 border border-rose-600/40 text-rose-300' : 'bg-stone-800 text-stone-500'}`;
+        }
+        const iconEl = btn.querySelector('svg');
+        if (iconEl) iconEl.classList.toggle('text-rose-400', nowActive);
         this.render();
-        this.openAddConditionModal();
       });
     });
-    host.querySelector('#condition-modal-done-btn')?.addEventListener('click', () => host.remove());
   }
 
   renderArmorSection(derived) {
