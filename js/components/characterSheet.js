@@ -1062,10 +1062,10 @@ export class CharacterSheet {
   }
 
   // 💰 Add Coins — house-style purse manager. Each denomination gets
-  // instant tap-to-adjust steppers (taps save immediately and refresh
-  // the chips behind the overlay); spending never drops below zero.
-  // No auto-conversion — 1 gp = 10 sp = 100 cp is carried by hand,
-  // like a real adventurer.
+  // instant tap-to-adjust steppers plus one-tap PHB conversions
+  // (10 sp → 1 gp, 10 cp → 1 sp, 100 cp → 1 gp, break 1 gp → 10 sp)
+  // that always convert the maximum whole amount. Nothing is ever
+  // automatic — every tap saves and refreshes the chips behind.
   openAddCoinsModal() {
     const char = this.character;
     // Normalize the purse on open: legacy heroes without a stored
@@ -1080,9 +1080,20 @@ export class CharacterSheet {
     const DENOMS = [
       { key: 'gp', name: 'Gold', steps: [-100, -50, -10, -1, 1, 10, 50, 100] },
       { key: 'sp', name: 'Silver', steps: [-10, -1, 1, 10, 50] },
-      { key: 'cp', name: 'Copper', steps: [-10, -1, 1, 10] }
+      { key: 'cp', name: 'Copper', steps: [-10, -1, 1, 10, 50] }
     ];
     const balanceOf = (k) => parseInt(char.currency[k], 10) || 0;
+
+    // One-tap conversions (PHB: 1 gp = 10 sp = 100 cp). "Convert all"
+    // swaps the maximum whole amount in a single tap.
+    const CONVERTS = {
+      gp: [{ action: 'break-gold', label: 'Break 1 gp → 10 sp', can: () => balanceOf('gp') >= 1 }],
+      sp: [{ action: 'sp-to-gp', label: 'Convert all → Gold', sub: '10 sp per gp', can: () => balanceOf('sp') >= 10 }],
+      cp: [
+        { action: 'cp-to-sp', label: 'Convert all → Silver', sub: '10 cp per sp', can: () => balanceOf('cp') >= 10 },
+        { action: 'cp-to-gp', label: 'Convert all → Gold', sub: '100 cp per gp', can: () => balanceOf('cp') >= 100 }
+      ]
+    };
 
     const backdrop = document.createElement('div');
     backdrop.className = 'fixed inset-0 z-[70] backdrop-blur-md flex items-center justify-center p-4';
@@ -1098,52 +1109,90 @@ export class CharacterSheet {
             <i data-lucide="coins" class="w-6 h-6 on-parchment-crimson"></i>
             <div>
               <h3 class="text-xl font-bold font-medieval on-parchment-crimson">💰 Coin Purse — ${char.name}</h3>
-              <p class="text-xs on-parchment-muted">Tap to add loot or spend it — every tap saves instantly.</p>
+              <p class="text-xs on-parchment-muted">Tap to add loot, spend it, or convert change — every tap saves instantly.</p>
             </div>
           </div>
           <button type="button" id="add-coins-close-btn" class="p-1.5 rounded-lg on-parchment transition hover:bg-black/10" title="Close">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
-        <div class="p-5 overflow-y-auto flex-1 space-y-3">
-          ${DENOMS.map(d => `
-          <div class="p-3.5 rounded-xl bg-stone-900/70 border border-stone-800">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-sm text-stone-100">${d.name} <span class="text-xs text-stone-500 font-normal">(${d.key})</span></span>
-              <span id="coin-balance-${d.key}" class="text-2xl font-black font-medieval text-amber-800">${balanceOf(d.key)}</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
-              ${d.steps.map(n => `
-              <button type="button" class="coin-adjust-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition shrink-0 ${n < 0 ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}" data-coin="${d.key}" data-delta="${n}">
-                ${n > 0 ? '+' : ''}${n}
-              </button>`).join('')}
-            </div>
-          </div>
-          `).join('')}
-        </div>
+        <div id="add-coins-list" class="p-5 overflow-y-auto flex-1 space-y-3"></div>
         <div class="leather-header px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-          <span class="text-[11px] on-parchment-muted">1 gp = 10 sp &amp; 1 sp = 10 cp — the app never converts for you; carry your own change.</span>
+          <span class="text-[11px] on-parchment-muted">1 gp = 10 sp &amp; 1 sp = 10 cp — conversion is one tap away, never automatic.</span>
           <button type="button" id="add-coins-done-btn" class="px-5 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white text-sm font-black transition shrink-0">Done</button>
         </div>
       </div>
     `;
-    if (window.lucide) window.lucide.createIcons();
     backdrop.querySelector('#add-coins-close-btn')?.addEventListener('click', close);
     backdrop.querySelector('#add-coins-done-btn')?.addEventListener('click', close);
 
-    backdrop.querySelectorAll('.coin-adjust-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const coin = btn.getAttribute('data-coin');
-        const delta = parseInt(btn.getAttribute('data-delta'), 10) || 0;
-        // Spending can never drop the purse below zero.
-        char.currency[coin] = Math.max(0, balanceOf(coin) + delta);
-        this.save();
-        const bal = backdrop.querySelector(`#coin-balance-${coin}`);
-        if (bal) bal.textContent = char.currency[coin];
-        // Refresh the Coin Purse chips on the sheet behind the overlay.
-        this.render();
+    const renderRows = () => {
+      const list = backdrop.querySelector('#add-coins-list');
+      list.innerHTML = DENOMS.map(d => `
+        <div class="p-3.5 rounded-xl bg-stone-900 border border-stone-800">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-sm text-stone-100">${d.name} <span class="text-xs text-stone-500 font-normal">(${d.key})</span></span>
+            <span class="text-2xl font-black font-medieval text-amber-800">${balanceOf(d.key)}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
+            ${d.steps.map(n => `
+            <button type="button" class="coin-adjust-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition shrink-0 ${n < 0 ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}" data-coin="${d.key}" data-delta="${n}">
+              ${n > 0 ? '+' : ''}${n}
+            </button>`).join('')}
+          </div>
+          ${(CONVERTS[d.key] || []).map(c => {
+            const ok = c.can();
+            return `
+          <div class="flex flex-wrap items-center gap-1.5 mt-2.5 pt-2.5" style="border-top:1px dotted rgba(92,58,33,0.35)">
+            <button type="button" class="coin-convert-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition shrink-0 ${ok ? 'bg-amber-500/20 border border-amber-600/40 text-amber-800 hover:bg-amber-500/30' : 'bg-stone-500/20 border border-stone-600/30 text-stone-500 cursor-not-allowed'}" data-convert="${c.action}" ${ok ? '' : `disabled title="Not enough ${d.key} yet — you need at least ${c.action.includes('cp-to-gp') ? '100' : '10'} ${d.key}"`}>
+              ⇅ ${c.label}${c.sub ? ` · ${c.sub}` : ''}
+            </button>
+          </div>`;
+          }).join('')}
+        </div>
+      `).join('');
+
+      list.querySelectorAll('.coin-adjust-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const coin = btn.getAttribute('data-coin');
+          const delta = parseInt(btn.getAttribute('data-delta'), 10) || 0;
+          // Spending can never drop the purse below zero.
+          char.currency[coin] = Math.max(0, balanceOf(coin) + delta);
+          this.save();
+          renderRows();
+          // Refresh the Coin Purse chips on the sheet behind the overlay.
+          this.render();
+        });
       });
-    });
+      list.querySelectorAll('.coin-convert-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const a = btn.getAttribute('data-convert');
+          const take = (k, n) => { char.currency[k] = Math.max(0, balanceOf(k) - n); };
+          const give = (k, n) => { char.currency[k] = balanceOf(k) + n; };
+          if (a === 'break-gold' && balanceOf('gp') >= 1) {
+            take('gp', 1); give('sp', 10);
+          } else if (a === 'sp-to-gp') {
+            const g = Math.floor(balanceOf('sp') / 10);
+            if (!g) return;
+            take('sp', g * 10); give('gp', g);
+          } else if (a === 'cp-to-sp') {
+            const s = Math.floor(balanceOf('cp') / 10);
+            if (!s) return;
+            take('cp', s * 10); give('sp', s);
+          } else if (a === 'cp-to-gp') {
+            const g = Math.floor(balanceOf('cp') / 100);
+            if (!g) return;
+            take('cp', g * 100); give('gp', g);
+          } else {
+            return;
+          }
+          this.save();
+          renderRows();
+          this.render();
+        });
+      });
+    };
+    renderRows();
   }
 
   // Add / remove weapons from the character's kit. Adding a weapon
