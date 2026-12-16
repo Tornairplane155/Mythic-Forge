@@ -409,7 +409,7 @@ export class CharacterSheet {
             </button>
             <div>
               <div class="flex items-center gap-2">
-                <h1 class="text-2xl sm:text-3xl font-black font-medieval text-amber-300">${char.name}${char.isDead ? ' <span class="text-sm px-2 py-0.5 rounded bg-red-950/50 border border-red-700 text-red-800 align-middle whitespace-nowrap">☠ DEAD</span>' : ''}</h1>
+                <h1 class="text-2xl sm:text-3xl font-black font-medieval text-amber-300">${char.name}${char.isDead ? ' <span class="text-sm font-bold px-2 py-0.5 rounded bg-red-950/70 border border-red-700 text-red-300 align-middle whitespace-nowrap">☠ DEAD</span>' : ''}</h1>
                 <button id="sheet-rename-btn" class="p-1.5 rounded-lg text-stone-400 hover:text-amber-300 hover:bg-stone-800 transition shrink-0" title="Rename character">
                   <i data-lucide="pencil" class="w-4 h-4"></i>
                 </button>
@@ -787,10 +787,10 @@ export class CharacterSheet {
           <div class="space-y-2">
             ${active.map(({ id, c }) => `
             <div class="p-2.5 rounded-lg bg-stone-900 border border-rose-500/40 flex items-start gap-2.5">
-              <i data-lucide="${c.icon}" class="w-4 h-4 text-rose-400 shrink-0 mt-0.5"></i>
+              <i data-lucide="${c.icon}" class="w-5 h-5 text-rose-400 shrink-0 mt-0.5"></i>
               <div class="min-w-0 flex-1">
-                <div class="font-bold text-xs text-stone-100">${c.name}</div>
-                <div class="text-[11px] text-stone-400 mt-0.5 leading-snug" title="${c.description}">${c.summary}</div>
+                <div class="font-bold text-sm text-stone-100">${c.name}</div>
+                <div class="text-xs text-stone-300 mt-0.5 leading-snug" title="${c.description}">${c.summary}</div>
               </div>
               <button class="condition-remove-btn p-1.5 rounded-lg text-stone-500 hover:text-rose-300 hover:bg-stone-800 transition shrink-0" data-condition="${id}" title="Remove — the effect has ended">
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
@@ -826,7 +826,7 @@ export class CharacterSheet {
             <span class="font-bold text-sm text-stone-100 flex items-center gap-1.5">
               <i data-lucide="${c.icon}" class="w-4 h-4 ${isActive ? 'text-rose-400' : 'text-amber-400'}"></i> ${c.name}
             </span>
-            <span class="condition-active-tag text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isActive ? 'bg-rose-500/20 border border-rose-600/40 text-rose-300' : 'bg-stone-800 text-stone-500'}">${isActive ? '✓ Active' : 'Add'}</span>
+            <span class="condition-active-tag text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isActive ? 'bg-rose-500/20 border border-rose-600/40 text-rose-300' : 'bg-stone-800 text-stone-500'}">${isActive ? '✓ Active' : 'Add'}</span>
           </div>
           <div class="text-[11px] text-stone-400 mt-1.5 leading-relaxed">${c.description}</div>
         </button>
@@ -889,7 +889,7 @@ export class CharacterSheet {
         const tag = btn.querySelector('.condition-active-tag');
         if (tag) {
           tag.textContent = nowActive ? '✓ Active' : 'Add';
-          tag.className = `condition-active-tag text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${nowActive ? 'bg-rose-500/20 border border-rose-600/40 text-rose-300' : 'bg-stone-800 text-stone-500'}`;
+          tag.className = `condition-active-tag text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${nowActive ? 'bg-rose-500/20 border border-rose-600/40 text-rose-300' : 'bg-stone-800 text-stone-500'}`;
         }
         const iconEl = btn.querySelector('svg');
         if (iconEl) iconEl.classList.toggle('text-rose-400', nowActive);

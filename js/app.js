@@ -25,7 +25,7 @@ import { CONDITIONS } from './data/conditions.js';
 const conditionPills = (c) => (c.conditions || [])
   .map(id => CONDITIONS[id])
   .filter(Boolean)
-  .map(cond => `<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-950/60 border border-rose-700/60 text-rose-300 whitespace-nowrap" title="${cond.summary}">${cond.name}</span>`)
+  .map(cond => `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-rose-950/70 border border-rose-700 text-rose-200 whitespace-nowrap" title="${cond.summary}">${cond.name}</span>`)
   .join('');
 
 class App {
@@ -582,7 +582,7 @@ class App {
         <div class="book-note py-3">
           <div class="flex flex-wrap items-center gap-2">
             ${n.title ? `<span class="book-title text-base font-bold">${n.title}</span>` : `<span class="book-title text-base font-bold italic" style="opacity:.6">Untitled entry</span>`}
-            <span class="text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap" style="background:${accent}1f; border:1px solid ${accent}55; color:${accent}">${n.characterId ? charName(n.characterId) : 'General'}</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap" style="background:${accent}1f; border:1px solid ${accent}55; color:${accent}">${n.characterId ? charName(n.characterId) : 'General'}</span>
             <span class="text-[10px] italic ml-auto whitespace-nowrap" style="color:#8b6f3a">${fmt(n.updatedAt)}</span>
             <button class="note-edit-btn book-icon-btn" data-note-id="${n.id}" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
             <button class="note-delete-btn book-icon-btn book-icon-danger" data-note-id="${n.id}" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
@@ -760,7 +760,7 @@ class App {
                         <i data-lucide="${c.isDead ? 'skull' : (c.avatarIcon || 'shield')}" class="w-4 h-4"></i>
                       </div>
                       <div class="min-w-0 flex-1">
-                        <div class="font-bold text-xs text-stone-100 truncate">${c.name}${c.isDead ? ' <span class="text-[9px] px-1.5 py-0.5 rounded bg-red-950/60 border border-red-700 text-red-300 whitespace-nowrap">☠ DEAD</span>' : ''}</div>
+                        <div class="font-bold text-xs text-stone-100 truncate">${c.name}${c.isDead ? ' <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-red-950/70 border border-red-700 text-red-200 whitespace-nowrap">☠ DEAD</span>' : ''}</div>
                         <div class="text-[10px] text-stone-400 truncate">Level ${c.level} ${charClass.name} • ${c.isDead ? 0 : c.currentHp}/${derived.maxHp} HP • AC ${derived.armorClass}</div>
                         ${conditionPills(c) ? `<div class="flex flex-wrap items-center gap-1 mt-1">${conditionPills(c)}</div>` : ''}
                       </div>
@@ -1131,7 +1131,7 @@ class App {
                             <i data-lucide="${c.isDead ? 'skull' : (c.avatarIcon || 'shield')}" class="w-6 h-6"></i>
                           </div>
                           <div>
-                            <h3 class="font-bold text-lg text-stone-100 font-medieval transition ${c.isDead ? '' : 'group-hover:text-amber-300'}">${c.name}${c.isDead ? ' <span class="text-xs px-2 py-0.5 rounded bg-red-950/60 border border-red-700 text-red-300 align-middle whitespace-nowrap">☠ DEAD</span>' : ''}</h3>
+                            <h3 class="font-bold text-lg text-stone-100 font-medieval transition ${c.isDead ? '' : 'group-hover:text-amber-300'}">${c.name}${c.isDead ? ' <span class="text-sm font-bold px-2 py-0.5 rounded bg-red-950/70 border border-red-700 text-red-200 align-middle whitespace-nowrap">☠ DEAD</span>' : ''}</h3>
                             <span class="text-xs ${c.isDead ? 'text-red-400' : 'text-stone-400'}">Level ${c.level} ${subrace ? subrace.name : race.name} ${charClass.name}${c.isDead ? ' • deceased' : ''}</span>
                             ${conditionPills(c) ? `<div class="flex flex-wrap items-center gap-1 mt-1.5">${conditionPills(c)}</div>` : ''}
                           </div>
