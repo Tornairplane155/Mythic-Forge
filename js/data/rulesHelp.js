@@ -1,6 +1,21 @@
 // Beginner D&D 5e Rules Cheat Sheet & Glossary
 import { CONDITIONS } from './conditions.js';
 
+// Spell role badges, explained here so the Spellcasting tab stays
+// compact. Chip colors are tuned for this dark modal (the spell cards
+// wear the same roles on their lighter rows).
+const SPELL_BADGE_FAQ_ROLES = [
+  { cls: 'bg-red-500/20 border border-red-600/50 text-red-300 font-bold', label: 'Damage', tip: 'hurt enemies' },
+  { cls: 'bg-emerald-500/20 border border-emerald-600/50 text-emerald-300 font-bold', label: 'Healing', tip: 'restore hit points' },
+  { cls: 'bg-sky-500/20 border border-sky-600/50 text-sky-300 font-bold', label: 'Defense', tip: 'protect & shield' },
+  { cls: 'bg-amber-500/20 border border-amber-600/50 text-amber-300 font-bold', label: 'Buff', tip: 'strengthen allies' },
+  { cls: 'bg-purple-500/20 border border-purple-600/50 text-purple-300 font-bold', label: 'Control', tip: 'hinder enemies' },
+  { cls: 'bg-stone-700/70 border border-stone-500/60 text-stone-200 font-bold', label: 'Utility', tip: 'explore & solve problems' }
+];
+const SPELL_BADGE_FAQ_ANSWER = 'Every spell wears a colored role badge — a quick hint at what it is FOR, so you can pick with confidence instead of reading every description: ' +
+  SPELL_BADGE_FAQ_ROLES.map(r => `<span class="px-2 py-0.5 rounded ${r.cls}">${r.label}</span> ${r.tip}`).join('&nbsp;&nbsp;') +
+  '. Some spells add a note to their badge (like "Healing (Bonus Action!)") — the color still tells you the role.';
+
 export const RULES_HELP = {
   combatTurn: {
     title: 'What Can I Do on My Turn in Combat?',
@@ -121,6 +136,10 @@ export const RULES_HELP = {
     {
       question: 'What do Natural 20 and Natural 1 do?',
       answer: 'On attack rolls: Nat 20 always hits and crits (double the damage dice); Nat 1 always misses. Nat 20/1 does NOT auto-succeed/fail on saves or skill checks — just add the number and modifiers. On death saves, Nat 20 wakes you with 1 HP, Nat 1 counts as two failures.'
+    },
+    {
+      question: 'What do the colored badges on spells mean?',
+      answer: SPELL_BADGE_FAQ_ANSWER
     }
   ],
 

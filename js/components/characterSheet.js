@@ -2,7 +2,7 @@ import { RACES } from '../data/races.js';
 import { CLASSES, canEquipArmor, armorTrainingNote } from '../data/classes.js';
 import { SUBCLASSES, ELDRITCH_INVOCATIONS } from '../data/subclasses.js';
 import { BACKGROUNDS } from '../data/backgrounds.js';
-import { SPELLS, bySpellName, spellBadgeClass, renderSpellRoleLegend, getSpellsForClass, isPreparedClass, isKnownOnlyClass } from '../data/spells.js';
+import { SPELLS, bySpellName, spellBadgeClass, getSpellsForClass, isPreparedClass, isKnownOnlyClass } from '../data/spells.js';
 import { openBackgroundDetailModal } from './backgroundDetailModal.js';
 import { calculateDerivedStats, formatModifier } from '../services/characterModel.js';
 import { ARMOR, WEAPONS } from '../data/equipment.js';
@@ -898,121 +898,167 @@ export class CharacterSheet {
     });
   }
 
-  renderArmorSection(derived) {
+  // 🛡️ Equip Armor — house-style picker, same shell as Equip Weapon.
+  // Every PHB armor grouped by tier, locked to the class's training
+  // (druids refuse metal, Mountain Dwarves train regardless of class),
+  // plus the shield slot. Tapping a row equips or removes it and the
+  // sheet behind refreshes live; Done closes.
+  openEquipArmorModal() {
     const char = this.character;
-    const equipped = char.equippedArmor ? ARMOR[char.equippedArmor] : null;
-    const strMod = derived.abilityMods.str;
-    const strScore = derived.finalAbilities.str || 10;
-    // PHB proficiency: each class is only trained with certain armor
-    // (Monk/Sorcerer/Wizard wear none; druids refuse metal). Locked
-    // rows can't be equipped, and shields follow the same rules.
-    // No 2014 race restricts armor — only class training matters.
-    const training = armorTrainingNote(char.classId);
-    const className = (CLASSES[char.classId] || {}).name || 'This class';
-    const illegalArmor = !!equipped && !canEquipArmor(char.classId, char.equippedArmor, false, char.subraceId);
-    const canShield = canEquipArmor(char.classId, char.classId === 'druid' ? 'Wooden Shield' : 'Shield', true, char.subraceId);
-    const shieldIllegal = char.hasShield && !canShield;
+    let host = document.getElementById('equip-armor-modal-root');
+    if (host) host.remove();
+    host = document.createElement('div');
+    host.id = 'equip-armor-modal-root';
+    document.body.appendChild(host);
 
-    const acFormulaText = (a) => {
-      if (a.type === 'light') return `${a.baseAC} + DEX`;
-      if (a.type === 'medium') return `${a.baseAC} + DEX (max +2)`;
-      return `${a.baseAC}`;
-    };
-    const armorRow = (key, a) => {
-      const isEquipped = char.equippedArmor === key;
-      const allowed = canEquipArmor(char.classId, key, false, char.subraceId);
-      const strWarning = a.minStr && strScore < a.minStr;
-      const lockNote = char.classId === 'druid' && (a.type === 'medium' || a.type === 'heavy') && a.name !== 'Hide'
-        ? '🔒 Druids refuse armor made of metal.'
-        : `🔒 ${className}s aren't trained with ${a.type} armor.`;
-      return `
-        <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${isEquipped ? 'border-emerald-600/60 bg-emerald-500/10' : allowed ? 'border-stone-800 bg-stone-950 hover:border-stone-700' : 'border-stone-800 bg-stone-950 opacity-50'}">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
-              <span class="font-bold text-xs text-stone-100">${a.name}</span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-800 text-stone-300 shrink-0">${a.type}</span>
+    const backdrop = document.createElement('div');
+    backdrop.className = 'fixed inset-0 z-[70] backdrop-blur-md flex items-center justify-center p-4';
+    backdrop.style.background = 'rgba(43,26,12,0.65)';
+    host.appendChild(backdrop);
+    const close = () => host.remove();
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+
+    backdrop.innerHTML = `
+      <div class="leather-panel rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden animate-slide-down" role="dialog" aria-modal="true">
+        <div class="leather-header px-6 py-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="shield" class="w-6 h-6 on-parchment-crimson"></i>
+            <div>
+              <h3 class="text-xl font-bold font-medieval on-parchment-crimson">🛡️ Equip Armor for ${char.name}</h3>
+              <p class="text-xs on-parchment-muted">Your class's training decides what you can wear — locked rows aren't yours to take.</p>
             </div>
-            <div class="text-[11px] text-stone-400 mt-0.5">
-              AC ${acFormulaText(a)} • ${a.cost}
-              ${a.stealthDisadv ? ' • <span class="text-rose-700 font-semibold">Stealth ⚠</span>' : ''}
-              ${a.minStr ? ` • STR ${a.minStr}+` : ''}
-            </div>
-            ${isEquipped && strWarning ? `<div class="text-[11px] text-rose-700 font-semibold mt-1">⚠ Below the Strength ${a.minStr} threshold — your speed drops by 10 feet.</div>` : ''}
-            ${!allowed ? `<div class="text-[11px] text-rose-700/80 font-semibold mt-1">${lockNote}</div>` : ''}
           </div>
-          ${allowed || isEquipped ? `
-          <button type="button" class="armor-equip-btn px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${isEquipped ? 'bg-emerald-600 text-white' : 'bg-stone-800 text-stone-300 border border-stone-600/60 hover:bg-stone-700'}" data-armor-key="${key}">
-            ${isEquipped ? '✓ Equipped' : 'Equip'}
+          <button type="button" id="equip-armor-close-btn" class="p-1.5 rounded-lg on-parchment transition hover:bg-black/10" title="Close">
+            <i data-lucide="x" class="w-5 h-5"></i>
           </button>
-          ` : `
-          <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 bg-stone-900 text-stone-500 border border-stone-800">🔒 Locked</span>
-          `}
         </div>
-      `;
-    };
+        <div id="equip-armor-list" class="p-5 overflow-y-auto flex-1 space-y-4"></div>
+        <div class="leather-header px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <span class="text-[11px] on-parchment-muted">No 2014 race restricts armor — but Mountain Dwarves train with light &amp; medium, and druids refuse metal.</span>
+          <button type="button" id="equip-armor-done-btn" class="px-5 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white text-sm font-black transition shrink-0">Done</button>
+        </div>
+      </div>
+    `;
+    backdrop.querySelector('#equip-armor-close-btn')?.addEventListener('click', close);
+    backdrop.querySelector('#equip-armor-done-btn')?.addEventListener('click', close);
 
-    const groupOrder = ['light', 'medium', 'heavy'];
-    const groupLabels = { light: 'Light Armor — full DEX bonus', medium: 'Medium Armor — DEX capped at +2', heavy: 'Heavy Armor — flat AC, no DEX' };
+    const renderRows = () => {
+      const heroClass = (CLASSES[char.classId] || {}).name || 'This class';
+      const training = armorTrainingNote(char.classId);
+      const canShield = canEquipArmor(char.classId, char.classId === 'druid' ? 'Wooden Shield' : 'Shield', true, char.subraceId);
+      const shieldIllegal = char.hasShield && !canShield;
+      const strScore = (calculateDerivedStats(char).finalAbilities.str) || 10;
 
-    return `
-      <details class="rounded-xl bg-stone-900 border border-stone-800 overflow-hidden">
-        <summary class="p-4 cursor-pointer list-none flex items-center justify-between gap-3">
-          <div>
-            <h4 class="font-bold text-sm text-stone-100 flex items-center gap-2">
-              <i data-lucide="shield" class="w-4 h-4 text-amber-400"></i> Armor &amp; Shield — tap to change
-            </h4>
-            <p class="text-xs text-stone-400 mt-0.5">Current: <strong class="text-stone-200">${equipped ? equipped.name : 'Unarmored (10 + DEX)'}</strong>${char.hasShield ? ' + <strong class="text-stone-200">Shield (+2)</strong>' : ''} — your AC is <strong class="text-amber-400">${derived.armorClass}</strong></p>
-            ${training ? `<p class="text-[10px] text-stone-500 mt-0.5">${training}</p>` : ''}
-            ${char.subraceId === 'mountain-dwarf' ? `<p class="text-[10px] text-amber-500/70 mt-0.5">Dwarven Armor Training: light &amp; medium armor are yours regardless of class.</p>` : ''}
+      const acFormulaText = (a) => {
+        if (a.type === 'light') return `${a.baseAC} + DEX`;
+        if (a.type === 'medium') return `${a.baseAC} + DEX (max +2)`;
+        return `${a.baseAC}`;
+      };
+
+      const row = (key, a) => {
+        const isCurrent = char.equippedArmor === key;
+        const allowed = canEquipArmor(char.classId, key, false, char.subraceId);
+        const strWarning = a.minStr && strScore < a.minStr;
+        const lockNote = char.classId === 'druid' && (a.type === 'medium' || a.type === 'heavy') && a.name !== 'Hide'
+          ? '🔒 Druids refuse armor made of metal.'
+          : `🔒 ${heroClass}s aren't trained with ${a.type} armor.`;
+        return `
+          <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${isCurrent ? 'border-emerald-600/60 bg-emerald-500/10' : allowed ? 'border-stone-800 bg-stone-900 hover:border-stone-700' : 'border-stone-800 bg-stone-900 opacity-50'}">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-xs text-stone-100">${isFavorite('item', key) ? '★ ' : ''}${a.name}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-800 text-stone-300 shrink-0">${a.type}</span>
+              </div>
+              <div class="text-[11px] text-stone-400 mt-0.5">
+                AC ${acFormulaText(a)} • ${a.cost}
+                ${a.stealthDisadv ? ' • <span class="text-rose-700 font-semibold">Stealth ⚠</span>' : ''}
+                ${a.minStr ? ` • STR ${a.minStr}+` : ''}
+              </div>
+              ${isCurrent && strWarning ? `<div class="text-[11px] text-rose-700 font-semibold mt-1">⚠ Below the Strength ${a.minStr} threshold — your speed drops by 10 feet.</div>` : ''}
+              ${!allowed ? `<div class="text-[11px] text-rose-700/80 font-semibold mt-1">${lockNote}</div>` : ''}
+            </div>
+            ${allowed ? `
+            <button type="button" class="armor-pick-btn px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${isCurrent ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}" data-armor-key="${key}">
+              ${isCurrent ? '✕ Remove' : '+ Equip'}
+            </button>
+            ` : `
+            <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 bg-stone-900 text-stone-500 border border-stone-800">🔒 Locked</span>
+            `}
           </div>
-          <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${char.hasShield ? 'bg-amber-500/20 border border-amber-600/40 text-amber-800' : 'bg-stone-800 text-stone-300'}">${char.hasShield ? 'Shield ✓' : 'No Shield'}</span>
-        </summary>
-        <div class="px-4 pb-4 space-y-2">
-          ${illegalArmor ? `
-          <div class="p-2.5 rounded-lg bg-rose-950/40 border border-rose-800/60 flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[11px] text-rose-200 font-semibold">⚠ ${className}s can't wear ${equipped.name} — it slipped on before the training rules.</span>
-            <button type="button" id="remove-illegal-armor-btn" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-800 hover:bg-rose-700 text-white transition">Remove it</button>
-          </div>
-          ` : ''}
-          <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold">Currently worn</div>
-          <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${!char.equippedArmor ? 'border-emerald-600/60 bg-emerald-500/10' : 'border-stone-800 bg-stone-950'}">
+        `;
+      };
+
+      const groups = [
+        { label: 'Light Armor — full DEX bonus', type: 'light' },
+        { label: 'Medium Armor — DEX capped at +2', type: 'medium' },
+        { label: 'Heavy Armor — flat AC, no DEX', type: 'heavy' }
+      ];
+
+      const list = backdrop.querySelector('#equip-armor-list');
+      list.innerHTML = `
+        <p class="text-[11px] text-stone-400 leading-relaxed">${training}${char.subraceId === 'mountain-dwarf' ? ' Dwarven Armor Training: light &amp; medium armor are yours regardless of class.' : ''}</p>
+
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold mb-1.5">Currently worn</div>
+          <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${!char.equippedArmor ? 'border-emerald-600/60 bg-emerald-500/10' : 'border-stone-800 bg-stone-900 hover:border-stone-700'}">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2"><span class="font-bold text-xs text-stone-100">Unarmored</span></div>
               <div class="text-[11px] text-stone-400 mt-0.5">AC 10 + DEX • free — no proficiency needed</div>
             </div>
-            <button type="button" class="armor-equip-btn px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${!char.equippedArmor ? 'bg-emerald-600 text-white' : 'bg-stone-800 text-stone-300 border border-stone-600/60 hover:bg-stone-700'}" data-armor-key="">${!char.equippedArmor ? '✓ Equipped' : 'Equip'}</button>
+            ${!char.equippedArmor
+              ? `<span class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 bg-emerald-600 text-white">✓ Equipped</span>`
+              : `<button type="button" class="armor-pick-btn px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white" data-armor-key="">+ Equip</button>`}
           </div>
-          ${groupOrder.map(g => `
-            <div class="pt-2">
-              <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold mb-1.5">${groupLabels[g]}</div>
-              <div class="space-y-1.5">
-                ${Object.entries(ARMOR).filter(([, a]) => a.type === g)
-                  .sort(([ka, a], [kb, b]) => (Number(isFavorite('item', kb)) - Number(isFavorite('item', ka))) || a.name.localeCompare(b.name))
-                  .map(([key, a]) => armorRow(key, a)).join('')}
-              </div>
-            </div>
-          `).join('')}
-          <div class="pt-2">
-            <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold mb-1.5">Shield</div>
-            <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${char.hasShield ? 'border-emerald-600/60 bg-emerald-500/10' : 'border-stone-800 bg-stone-950'}">
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2"><span class="font-bold text-xs text-stone-100">${char.classId === 'druid' ? 'Wooden Shield' : 'Shield'}</span></div>
-                <div class="text-[11px] text-stone-400 mt-0.5">+2 AC • occupies one hand • 10 gp${char.classId === 'druid' ? ' — wood, so a druid will carry it' : ''}</div>
-                ${shieldIllegal ? `<div class="text-[11px] text-rose-700 font-semibold mt-1">⚠ ${className}s don't train with shields — tap to remove.</div>` : ''}
-              </div>
-              ${canShield || char.hasShield ? `
-              <button type="button" id="toggle-shield-btn" class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${char.hasShield ? 'bg-emerald-600 text-white' : 'bg-stone-800 text-stone-300 border border-stone-600/60 hover:bg-stone-700'}">
-                ${char.hasShield ? (shieldIllegal ? '✕ Remove (not trained)' : '✓ Equipped — tap to remove') : 'Equip Shield'}
-              </button>
-              ` : `
-              <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 bg-stone-900 text-stone-500 border border-stone-800" title="${training}">🔒 Locked</span>
-              `}
-            </div>
-          </div>
-          <p class="text-[10px] text-stone-500 leading-relaxed pt-1">Your class's training decides what you can equip — anything you aren't trained with is locked (no 2014 race restricts armor). Stealth ⚠ means disadvantage on Dexterity (Stealth) checks.</p>
         </div>
-      </details>
-    `;
+
+        ${groups.map(g => `
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold mb-1.5">${g.label}</div>
+            <div class="space-y-1.5">
+              ${Object.entries(ARMOR).filter(([, a]) => a.type === g.type)
+                .sort(([ka, a], [kb, b]) => (Number(isFavorite('item', kb)) - Number(isFavorite('item', ka))) || a.name.localeCompare(b.name))
+                .map(([key, a]) => row(key, a)).join('')}
+            </div>
+          </div>
+        `).join('')}
+
+        <div class="pt-1">
+          <div class="text-[11px] uppercase tracking-wider text-stone-400 font-bold mb-1.5">Shield</div>
+          <div class="p-2.5 rounded-lg border flex items-center gap-2 transition ${char.hasShield ? 'border-emerald-600/60 bg-emerald-500/10' : 'border-stone-800 bg-stone-900'}">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2"><span class="font-bold text-xs text-stone-100">${char.classId === 'druid' ? 'Wooden Shield' : 'Shield'}</span></div>
+              <div class="text-[11px] text-stone-400 mt-0.5">+2 AC • occupies one hand • 10 gp${char.classId === 'druid' ? ' — wood, so a druid will carry it' : ''}</div>
+              ${shieldIllegal ? `<div class="text-[11px] text-rose-700 font-semibold mt-1">⚠ ${heroClass}s don't train with shields — tap to remove.</div>` : ''}
+            </div>
+            ${canShield || char.hasShield ? `
+            <button type="button" class="armor-shield-btn px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${char.hasShield ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}">
+              ${char.hasShield ? (shieldIllegal ? '✕ Remove (not trained)' : '✕ Remove') : '+ Equip Shield'}
+            </button>
+            ` : `
+            <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 bg-stone-900 text-stone-500 border border-stone-800" title="${training}">🔒 Locked</span>
+            `}
+          </div>
+        </div>
+      `;
+
+      list.querySelectorAll('.armor-pick-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-armor-key') || '';
+          // Tapping the worn piece removes it; anything else equips.
+          char.equippedArmor = (char.equippedArmor === key) ? null : (key || null);
+          this.save();
+          this.render();
+          renderRows();
+        });
+      });
+      list.querySelector('.armor-shield-btn')?.addEventListener('click', () => {
+        char.hasShield = !char.hasShield;
+        this.save();
+        this.render();
+        renderRows();
+      });
+    };
+    renderRows();
   }
 
   // Add / remove weapons from the character's kit. Adding a weapon
@@ -1062,7 +1108,7 @@ export class CharacterSheet {
             <div class="flex items-center gap-2.5">
               <i data-lucide="sword" class="w-6 h-6 on-parchment-crimson"></i>
               <div>
-                <h3 class="text-xl font-bold font-medieval on-parchment-crimson">⚔️ Add Weapon to ${char.name}</h3>
+                <h3 class="text-xl font-bold font-medieval on-parchment-crimson">⚔️ Equip Weapon for ${char.name}</h3>
                 <p class="text-xs on-parchment-muted">Equips it for attacks and adds it to the inventory</p>
               </div>
             </div>
@@ -1095,7 +1141,7 @@ export class CharacterSheet {
                             </div>
                           </div>
                           <button type="button" class="weapon-toggle-btn px-2.5 py-1 rounded-lg text-[10px] font-bold transition shrink-0 ${isOwned ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}" data-weapon="${w.name}">
-                            ${isOwned ? '✕ Remove' : '+ Add'}
+                            ${isOwned ? '✕ Remove' : '+ Equip'}
                           </button>
                         </div>
                       `;
@@ -1143,7 +1189,7 @@ export class CharacterSheet {
       <div class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-base font-bold font-medieval text-amber-300">Equipped Weapons &amp; Attacks</h3>
-          <span class="text-xs text-stone-400">Click any attack or damage to roll with modifiers • add or swap weapons &amp; armor on the Inventory tab</span>
+          <span class="text-xs text-stone-400">Click any attack or damage to roll with modifiers • equip or swap weapons &amp; armor on the Inventory tab</span>
         </div>
 
         ${this.renderKiPanel(derived)}
@@ -1511,11 +1557,6 @@ export class CharacterSheet {
           </div>
         </div>
 
-        <!-- Role badge legend: what each colored label means -->
-        <div class="p-3 rounded-xl bg-stone-900 border border-stone-800">
-          ${renderSpellRoleLegend()}
-        </div>
-
         <!-- Spell Slots Trackers -->
         ${spellSlotsHtml}
 
@@ -1753,77 +1794,103 @@ export class CharacterSheet {
 
   renderBioTab(derived) {
     const char = this.character;
+    const equipped = char.equippedArmor ? ARMOR[char.equippedArmor] : null;
+    const wornIllegal = !!equipped && !canEquipArmor(char.classId, char.equippedArmor, false, char.subraceId);
+    const heroClassName = (CLASSES[char.classId] || {}).name || 'This class';
+    const coins = char.currency || {};
 
     return `
       <div class="space-y-6">
 
-        <!-- Weapons & Armor: everything equips here -->
-        <div class="space-y-3">
+        <!-- Equipment & Gear: equip buttons + everything worn at a glance -->
+        <div class="p-5 rounded-2xl bg-gradient-to-br from-stone-900 to-stone-950 border border-stone-800 shadow-xl space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-sm font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
-              <i data-lucide="sword" class="w-4 h-4"></i> Weapons &amp; Armor
+              <i data-lucide="shield" class="w-4 h-4"></i> Equipment &amp; Gear
             </h3>
-            <button id="add-weapon-btn" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow" title="Add or remove weapons from your kit">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Weapon
-            </button>
-          </div>
-          ${this.renderArmorSection(derived)}
-        </div>
-
-        <!-- Inventory & Wealth -->
-        <div class="p-5 rounded-2xl bg-stone-900 border border-stone-800 space-y-4 shadow">
-          <div class="flex items-center justify-between border-b border-stone-800 pb-3">
-            <h3 class="font-bold text-sm text-amber-400 uppercase tracking-wider flex items-center gap-2">
-              <i data-lucide="coins" class="w-4 h-4"></i> Character Currency
-            </h3>
-            <div class="flex items-center gap-3 text-xs">
-              <span class="text-amber-400 font-bold">GP: ${char.currency?.gp || 10}</span>
-              <span class="text-stone-300">SP: ${char.currency?.sp || 0}</span>
-              <span class="text-amber-600">CP: ${char.currency?.cp || 0}</span>
+            <div class="flex items-center gap-2">
+              <button id="add-weapon-btn" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow" title="Equip or remove weapons from your kit">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Equip Weapon
+              </button>
+              <button id="equip-armor-btn" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow" title="Choose armor and your shield">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Equip Armor
+              </button>
             </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-xl bg-stone-900/70 border border-stone-800">
+              <div class="text-[11px] uppercase tracking-wider text-stone-500 font-bold mb-2 flex items-center gap-1.5">
+                <i data-lucide="swords" class="w-3.5 h-3.5"></i> Equipped Weapons
+              </div>
+              ${derived.attacks.length ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${derived.attacks.map(a => `<span class="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-600/30 text-amber-200 text-xs font-bold">${a.name}</span>`).join('')}
+              </div>` : `<p class="text-xs text-stone-500 italic">Bare-handed — tap Equip Weapon to pick something sharp.</p>`}
+            </div>
+            <div class="p-3.5 rounded-xl bg-stone-900/70 border border-stone-800">
+              <div class="text-[11px] uppercase tracking-wider text-stone-500 font-bold mb-2 flex items-center gap-1.5">
+                <i data-lucide="shield" class="w-3.5 h-3.5"></i> Worn Armor
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${wornIllegal ? 'bg-rose-500/10 border border-rose-700/50 text-rose-300' : 'bg-emerald-500/10 border border-emerald-600/30 text-emerald-200'}">${equipped ? equipped.name : 'Unarmored'}${char.hasShield ? ' + Shield' : ''}</span>
+                <span class="text-xs text-stone-400">AC <strong class="text-amber-400 font-medieval">${derived.armorClass}</strong></span>
+              </div>
+              ${wornIllegal ? `<div class="text-[11px] text-rose-300 font-semibold mt-2">⚠ ${heroClassName}s can't wear ${equipped.name} — tap Equip Armor to remove it.</div>` : ''}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="text-[11px] uppercase tracking-wider text-stone-500 font-bold flex items-center gap-1.5">
+              <i data-lucide="coins" class="w-3.5 h-3.5"></i> Coin Purse
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-600/40 text-amber-300 text-xs font-bold">${coins.gp || 10} gp</span>
+            <span class="px-2.5 py-1 rounded-lg bg-stone-800 border border-stone-700 text-stone-300 text-xs font-bold">${coins.sp || 0} sp</span>
+            <span class="px-2.5 py-1 rounded-lg bg-stone-800 border border-stone-700 text-stone-400 text-xs font-bold">${coins.cp || 0} cp</span>
           </div>
 
           <div>
-            <div class="text-xs font-bold text-stone-400 mb-2">Inventory Items:</div>
-            <div class="flex flex-wrap gap-1.5">
-              ${(char.inventory || []).map(item => `
-                <span class="px-3 py-1.5 rounded-lg bg-stone-950 border border-stone-800 text-stone-200 text-xs">
-                  ${item}
-                </span>
-              `).join('')}
+            <div class="text-[11px] uppercase tracking-wider text-stone-500 font-bold mb-2 flex items-center gap-1.5">
+              <i data-lucide="backpack" class="w-3.5 h-3.5"></i> Backpack
             </div>
+            ${(char.inventory || []).length ? `
+            <div class="flex flex-wrap gap-1.5">
+              ${(char.inventory || []).map(item => `<span class="px-2.5 py-1 rounded-lg bg-stone-950 border border-stone-800 text-stone-200 text-xs">${item}</span>`).join('')}
+            </div>` : `<p class="text-xs text-stone-500 italic">Empty — gear you add with Equip Weapon lands here too.</p>`}
           </div>
         </div>
 
         <!-- Personality & Backstory -->
-        <div class="flex items-center justify-between gap-3 flex-wrap">
-          <h3 class="text-sm font-bold uppercase tracking-wider text-amber-400">Personality &amp; Backstory</h3>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
+            <i data-lucide="feather" class="w-4 h-4"></i> Personality &amp; Backstory
+          </h3>
           <button type="button" id="sheet-edit-details-btn" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow">
             <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit Details
           </button>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="p-4 rounded-xl bg-stone-900 border border-stone-800">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1">Personality Traits</h4>
-            <p class="text-xs text-stone-300 leading-relaxed">${char.personalityTraits || 'None specified.'}</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="p-4 rounded-xl bg-stone-900 border border-stone-800 hover:border-stone-700 transition">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1.5 flex items-center gap-1.5"><i data-lucide="smile" class="w-3.5 h-3.5"></i> Personality Traits</h4>
+            <p class="text-xs text-stone-300 leading-relaxed">${char.personalityTraits || '<span class="italic text-stone-500">None yet — tap Edit Details to write one.</span>'}</p>
           </div>
-          <div class="p-4 rounded-xl bg-stone-900 border border-stone-800">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1">Ideals</h4>
-            <p class="text-xs text-stone-300 leading-relaxed">${char.ideals || 'None specified.'}</p>
+          <div class="p-4 rounded-xl bg-stone-900 border border-stone-800 hover:border-stone-700 transition">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1.5 flex items-center gap-1.5"><i data-lucide="sun" class="w-3.5 h-3.5"></i> Ideals</h4>
+            <p class="text-xs text-stone-300 leading-relaxed">${char.ideals || '<span class="italic text-stone-500">None yet — tap Edit Details to write one.</span>'}</p>
           </div>
-          <div class="p-4 rounded-xl bg-stone-900 border border-stone-800">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1">Bonds</h4>
-            <p class="text-xs text-stone-300 leading-relaxed">${char.bonds || 'None specified.'}</p>
+          <div class="p-4 rounded-xl bg-stone-900 border border-stone-800 hover:border-stone-700 transition">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1.5 flex items-center gap-1.5"><i data-lucide="link" class="w-3.5 h-3.5"></i> Bonds</h4>
+            <p class="text-xs text-stone-300 leading-relaxed">${char.bonds || '<span class="italic text-stone-500">None yet — tap Edit Details to write one.</span>'}</p>
           </div>
-          <div class="p-4 rounded-xl bg-stone-900 border border-stone-800">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1">Flaws</h4>
-            <p class="text-xs text-stone-300 leading-relaxed">${char.flaws || 'None specified.'}</p>
+          <div class="p-4 rounded-xl bg-stone-900 border border-stone-800 hover:border-stone-700 transition">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1.5 flex items-center gap-1.5"><i data-lucide="flame" class="w-3.5 h-3.5"></i> Flaws</h4>
+            <p class="text-xs text-stone-300 leading-relaxed">${char.flaws || '<span class="italic text-stone-500">None yet — tap Edit Details to write one.</span>'}</p>
           </div>
         </div>
 
-        <div class="p-4 rounded-xl bg-stone-900 border border-stone-800">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">Backstory</h4>
-          <p class="text-xs text-stone-300 leading-relaxed">${char.backstory || 'No backstory recorded yet.'}</p>
+        <div class="p-4 rounded-xl bg-gradient-to-br from-stone-900 to-stone-950 border border-stone-800">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1.5 flex items-center gap-1.5"><i data-lucide="book-open" class="w-3.5 h-3.5"></i> Backstory</h4>
+          <p class="text-xs text-stone-300 leading-relaxed">${char.backstory || '<span class="italic text-stone-500">No backstory recorded yet — every hero has one worth writing down.</span>'}</p>
         </div>
 
       </div>
@@ -2192,38 +2259,9 @@ export class CharacterSheet {
       });
     });
 
-    // Armor & shield changes from the Combat tab — one tap to equip,
-    // AC recalculates immediately. Anything the class isn't trained
-    // with is refused (the row is locked, and this guard backs it up).
-    document.querySelectorAll('.armor-equip-btn').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const key = btn.getAttribute('data-armor-key');
-        if (key && !canEquipArmor(this.character.classId, key, false, this.character.subraceId)) {
-          const name = (CLASSES[this.character.classId] || {}).name || 'This class';
-          await window.dndApp.ask({ title: 'Not Trained', message: `${name}s can't wear ${ARMOR[key] ? ARMOR[key].name : 'that armor'}. ${armorTrainingNote(this.character.classId)}`, confirmText: 'OK' });
-          return;
-        }
-        this.character.equippedArmor = key || null;
-        this.save();
-        this.render();
-      });
-    });
-    document.getElementById('remove-illegal-armor-btn')?.addEventListener('click', () => {
-      this.character.equippedArmor = null;
-      this.save();
-      this.render();
-    });
-    document.getElementById('toggle-shield-btn')?.addEventListener('click', async () => {
-      const shieldKey = this.character.classId === 'druid' ? 'Wooden Shield' : 'Shield';
-      if (!this.character.hasShield && !canEquipArmor(this.character.classId, shieldKey, true, this.character.subraceId)) {
-        const name = (CLASSES[this.character.classId] || {}).name || 'This class';
-        await window.dndApp.ask({ title: 'Not Trained', message: `${name}s don't train with shields. ${armorTrainingNote(this.character.classId)}`, confirmText: 'OK' });
-        return;
-      }
-      this.character.hasShield = !this.character.hasShield;
-      this.save();
-      this.render();
-    });
+    // Equip Armor opens the armor picker (the modal manages equipping
+    // itself); Equip Weapon keeps its id binding above.
+    document.getElementById('equip-armor-btn')?.addEventListener('click', () => this.openEquipArmorModal());
 
     // Add / remove weapons from the kit (also manages inventory).
     document.getElementById('add-weapon-btn')?.addEventListener('click', () => {
