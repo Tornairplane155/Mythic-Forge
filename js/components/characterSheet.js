@@ -13,18 +13,33 @@ import { CONDITIONS } from '../data/conditions.js';
 
 // Backpack item icons: a few familiar keywords pick a fitting icon,
 // everything else packs into a generic parcel. Purely cosmetic.
+// First matching row wins, so specific entries sit on top.
 const ITEM_ICONS = [
-  [/torch|candle|lantern/i, 'flame'],
-  [/potion|acid|oil|vial|flask|poison|water/i, 'flask-conical'],
+  [/potion of healing|healer|medic/i, 'heart-pulse'],
+  [/torch|candle/i, 'flame'],
+  [/lamp|lantern/i, 'lamp'],
+  [/potion|acid|oil|vial|flask|poison|antitoxin|water/i, 'flask-conical'],
   [/rope|chain/i, 'cable'],
+  [/grappl|hook/i, 'anchor'],
   [/rations|food|bread|meal/i, 'wheat'],
-  [/map|scroll|book|journal|letter/i, 'map'],
+  [/fish/i, 'fish'],
+  [/map|scroll|case/i, 'map'],
+  [/book|journal|spellbook/i, 'book-open'],
+  [/paper|parchment|ink|pen|wax|chalk/i, 'file-text'],
   [/key/i, 'key'],
-  [/coin|gem|treasure|jewel/i, 'gem'],
+  [/lock|manacle/i, 'lock'],
+  [/bell|whistle/i, 'bell'],
+  [/hourglass/i, 'hourglass'],
+  [/coin|gem|treasure|jewel|signet/i, 'gem'],
+  [/holy symbol|reliquar|amulet/i, 'cross'],
+  [/spyglass/i, 'telescope'],
   [/bedroll|blanket|tent/i, 'tent'],
-  [/backpack|bag|pouch|sack/i, 'backpack'],
+  [/backpack|bag|pouch|sack|basket|barrel|bucket|chest|pot|jug|quiver/i, 'backpack'],
+  [/hammer|shovel|crowbar|pick|ram|thieves|tools|climb|block and tackle|piton|spike|pole|ladder/i, 'wrench'],
+  [/cloth|robe/i, 'shirt'],
+  [/abacus|scale/i, 'calculator'],
   [/shield/i, 'shield'],
-  [/sword|dagger|axe|hammer|blade|bow|crossbow|mace|spear|weapon/i, 'sword'],
+  [/sword|dagger|axe|blade|bow|crossbow|mace|spear|weapon/i, 'sword'],
   [/arrows|bolts|ammo|needle/i, 'crosshair']
 ];
 const itemIcon = (name) => {
