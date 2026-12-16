@@ -40332,6 +40332,91 @@ class CharacterSheet {
     renderRows();
   }
 
+  // 💰 Add Coins — house-style purse manager. Each denomination gets
+  // instant tap-to-adjust steppers (taps save immediately and refresh
+  // the chips behind the overlay); spending never drops below zero.
+  // No auto-conversion — 1 gp = 10 sp = 100 cp is carried by hand,
+  // like a real adventurer.
+  openAddCoinsModal() {
+    const char = this.character;
+    // Normalize the purse on open: legacy heroes without a stored
+    // currency object start at the classic 10 gp, real values win.
+    char.currency = { gp: 10, sp: 0, cp: 0, ...(char.currency || {}) };
+    let host = document.getElementById('add-coins-modal-root');
+    if (host) host.remove();
+    host = document.createElement('div');
+    host.id = 'add-coins-modal-root';
+    document.body.appendChild(host);
+
+    const DENOMS = [
+      { key: 'gp', name: 'Gold', steps: [-100, -50, -10, -1, 1, 10, 50, 100] },
+      { key: 'sp', name: 'Silver', steps: [-10, -1, 1, 10, 50] },
+      { key: 'cp', name: 'Copper', steps: [-10, -1, 1, 10] }
+    ];
+    const balanceOf = (k) => parseInt(char.currency[k], 10) || 0;
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'fixed inset-0 z-[70] backdrop-blur-md flex items-center justify-center p-4';
+    backdrop.style.background = 'rgba(43,26,12,0.65)';
+    host.appendChild(backdrop);
+    const close = () => host.remove();
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+
+    backdrop.innerHTML = `
+      <div class="leather-panel rounded-2xl max-w-md w-full max-h-[88vh] flex flex-col overflow-hidden animate-slide-down" role="dialog" aria-modal="true">
+        <div class="leather-header px-6 py-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="coins" class="w-6 h-6 on-parchment-crimson"></i>
+            <div>
+              <h3 class="text-xl font-bold font-medieval on-parchment-crimson">💰 Coin Purse — ${char.name}</h3>
+              <p class="text-xs on-parchment-muted">Tap to add loot or spend it — every tap saves instantly.</p>
+            </div>
+          </div>
+          <button type="button" id="add-coins-close-btn" class="p-1.5 rounded-lg on-parchment transition hover:bg-black/10" title="Close">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-5 overflow-y-auto flex-1 space-y-3">
+          ${DENOMS.map(d => `
+          <div class="p-3.5 rounded-xl bg-stone-900/70 border border-stone-800">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-stone-100">${d.name} <span class="text-xs text-stone-500 font-normal">(${d.key})</span></span>
+              <span id="coin-balance-${d.key}" class="text-2xl font-black font-medieval text-amber-800">${balanceOf(d.key)}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
+              ${d.steps.map(n => `
+              <button type="button" class="coin-adjust-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition shrink-0 ${n < 0 ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}" data-coin="${d.key}" data-delta="${n}">
+                ${n > 0 ? '+' : ''}${n}
+              </button>`).join('')}
+            </div>
+          </div>
+          `).join('')}
+        </div>
+        <div class="leather-header px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <span class="text-[11px] on-parchment-muted">1 gp = 10 sp &amp; 1 sp = 10 cp — the app never converts for you; carry your own change.</span>
+          <button type="button" id="add-coins-done-btn" class="px-5 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white text-sm font-black transition shrink-0">Done</button>
+        </div>
+      </div>
+    `;
+    if (window.lucide) window.lucide.createIcons();
+    backdrop.querySelector('#add-coins-close-btn')?.addEventListener('click', close);
+    backdrop.querySelector('#add-coins-done-btn')?.addEventListener('click', close);
+
+    backdrop.querySelectorAll('.coin-adjust-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const coin = btn.getAttribute('data-coin');
+        const delta = parseInt(btn.getAttribute('data-delta'), 10) || 0;
+        // Spending can never drop the purse below zero.
+        char.currency[coin] = Math.max(0, balanceOf(coin) + delta);
+        this.save();
+        const bal = backdrop.querySelector(`#coin-balance-${coin}`);
+        if (bal) bal.textContent = char.currency[coin];
+        // Refresh the Coin Purse chips on the sheet behind the overlay.
+        this.render();
+      });
+    });
+  }
+
   // Add / remove weapons from the character's kit. Adding a weapon
   // equips it (it appears in the attacks list with live bonuses) AND
   // records it in the inventory. Every weapon from the Equipment
@@ -41115,9 +41200,12 @@ class CharacterSheet {
             <div class="text-[11px] uppercase tracking-wider text-stone-500 font-bold flex items-center gap-1.5">
               <i data-lucide="coins" class="w-3.5 h-3.5"></i> Coin Purse
             </div>
-            <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-600/40 text-amber-800 text-xs font-bold">${coins.gp || 10} gp</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-600/40 text-amber-800 text-xs font-bold">${coins.gp ?? 10} gp</span>
             <span class="px-2.5 py-1 rounded-lg bg-stone-500/30 border border-stone-700/50 text-stone-700 text-xs font-bold">${coins.sp || 0} sp</span>
             <span class="px-2.5 py-1 rounded-lg bg-stone-500/30 border border-stone-700/50 text-stone-700 text-xs font-bold">${coins.cp || 0} cp</span>
+            <button id="add-coins-btn" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow shrink-0" title="Add loot or spend coins — saves instantly">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Coins
+            </button>
           </div>
 
           <div>
@@ -41531,8 +41619,10 @@ class CharacterSheet {
     });
 
     // Equip Armor opens the armor picker (the modal manages equipping
-    // itself); Equip Weapon keeps its id binding above.
+    // itself); Equip Weapon keeps its id binding above. Add Coins
+    // opens the purse manager.
     document.getElementById('equip-armor-btn')?.addEventListener('click', () => this.openEquipArmorModal());
+    document.getElementById('add-coins-btn')?.addEventListener('click', () => this.openAddCoinsModal());
 
     // Add / remove weapons from the kit (also manages inventory).
     document.getElementById('add-weapon-btn')?.addEventListener('click', () => {
