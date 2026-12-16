@@ -129,7 +129,7 @@ function openIntroStep({ headerIcon, title, subtitle, introText, sectionsHtml, t
       <!-- Footer -->
       <div class="px-6 py-4 bg-stone-950 border-t border-stone-800 flex items-center justify-between gap-3">
         <span class="text-[11px] text-stone-500 hidden sm:block">${footerNote}</span>
-        <button type="button" id="feature-intro-got-it-btn" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 text-sm font-bold shadow-lg transition flex items-center gap-1.5">
+        <button type="button" id="feature-intro-got-it-btn" class="px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 text-sm font-bold shadow-lg transition flex items-center gap-1.5">
           <i data-lucide="${buttonIcon}" class="w-4 h-4"></i> ${buttonLabel}
         </button>
       </div>

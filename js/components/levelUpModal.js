@@ -433,7 +433,7 @@ export function openLevelUpModal(character, onComplete, diceRollerOrOptions, tar
                   Continue
                 </button>
               ` : `
-                <button id="confirm-levelup-btn" ${isRolling || !hpRollReady || (page === 'features' && needsAsi && selectedAsiAbilities.length === 0) ? 'disabled style="opacity:0.5;cursor:not-allowed"' : ''} class="px-6 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 text-xs font-bold shadow-lg transition">
+                <button id="confirm-levelup-btn" ${isRolling || !hpRollReady || (page === 'features' && needsAsi && selectedAsiAbilities.length === 0) ? 'disabled style="opacity:0.5;cursor:not-allowed"' : ''} class="px-6 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold shadow-lg transition">
                   Confirm Level ${targetLevel}!
                 </button>
               `}

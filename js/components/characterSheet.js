@@ -139,7 +139,7 @@ export class CharacterSheet {
         </div>
         <div class="px-6 py-4 bg-stone-950 border-t border-stone-800 flex items-center justify-between gap-3">
           <span class="text-[11px] text-stone-500 hidden sm:block">Need inspiration? The background's personality suggestions are in its full description (Features tab).</span>
-          <button type="button" id="edit-details-save-btn" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 text-sm font-bold shadow-lg transition flex items-center gap-1.5">
+          <button type="button" id="edit-details-save-btn" class="px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 text-sm font-bold shadow-lg transition flex items-center gap-1.5">
             <i data-lucide="save" class="w-4 h-4"></i> Save Details
           </button>
         </div>
@@ -431,7 +431,7 @@ export class CharacterSheet {
             </button>
 
             ${char.level < 20 && !char.isDead ? `
-              <button id="sheet-levelup-btn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 font-bold text-xs transition flex items-center gap-1.5 shadow-lg">
+              <button id="sheet-levelup-btn" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-xs transition flex items-center gap-1.5 shadow-lg">
                 <i data-lucide="chevrons-up" class="w-4 h-4"></i> Level Up!
               </button>
             ` : ''}
@@ -705,7 +705,7 @@ export class CharacterSheet {
           <input id="sheet-note-title" placeholder="Title (optional)" maxlength="80" class="w-full bg-stone-950 border border-stone-700 rounded-xl px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500" value="${editing ? (editing.title || '').replace(/"/g, '&quot;') : ''}">
           <textarea id="sheet-note-text" rows="5" placeholder="Session moments, loot, promises, secrets… saved to ${char.name}'s journal." class="w-full bg-stone-950 border border-stone-700 rounded-xl px-3 py-2 text-sm text-stone-100 outline-none focus:border-amber-500 resize-y">${editing ? (editing.text || '') : ''}</textarea>
           <div class="flex items-center gap-2">
-            <button id="sheet-note-save-btn" class="flex-1 px-3 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 font-bold text-xs transition flex items-center justify-center gap-1.5 shadow">
+            <button id="sheet-note-save-btn" class="flex-1 px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-xs transition flex items-center justify-center gap-1.5 shadow">
               <i data-lucide="pen-line" class="w-3.5 h-3.5"></i> ${editing ? 'Save Changes' : 'Add Note'}
             </button>
             ${editing ? `<button id="sheet-note-cancel-btn" class="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs font-bold border border-stone-700 transition">Cancel</button>` : ''}
@@ -776,7 +776,7 @@ export class CharacterSheet {
             ${active.length ? `
             <button id="clear-conditions-btn" class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs font-bold border border-stone-700 transition" title="Remove every condition">Clear All</button>
             ` : ''}
-            <button id="add-condition-btn" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow" title="Browse every PHB condition, explained">
+            <button id="add-condition-btn" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow" title="Browse every PHB condition, explained">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Condition
             </button>
           </div>
@@ -1809,10 +1809,10 @@ export class CharacterSheet {
               <i data-lucide="shield" class="w-4 h-4"></i> Equipment &amp; Gear
             </h3>
             <div class="flex items-center gap-2">
-              <button id="add-weapon-btn" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow" title="Equip or remove weapons from your kit">
+              <button id="add-weapon-btn" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow" title="Equip or remove weapons from your kit">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i> Equip Weapon
               </button>
-              <button id="equip-armor-btn" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow" title="Choose armor and your shield">
+              <button id="equip-armor-btn" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow" title="Choose armor and your shield">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i> Equip Armor
               </button>
             </div>
@@ -1845,8 +1845,8 @@ export class CharacterSheet {
               <i data-lucide="coins" class="w-3.5 h-3.5"></i> Coin Purse
             </div>
             <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-600/40 text-amber-800 text-xs font-bold">${coins.gp || 10} gp</span>
-            <span class="px-2.5 py-1 rounded-lg bg-stone-500/25 border border-stone-600/40 text-stone-800 text-xs font-bold">${coins.sp || 0} sp</span>
-            <span class="px-2.5 py-1 rounded-lg bg-stone-500/25 border border-stone-600/40 text-stone-700 text-xs font-bold">${coins.cp || 0} cp</span>
+            <span class="px-2.5 py-1 rounded-lg bg-stone-500/30 border border-stone-700/50 text-stone-700 text-xs font-bold">${coins.sp || 0} sp</span>
+            <span class="px-2.5 py-1 rounded-lg bg-stone-500/30 border border-stone-700/50 text-stone-700 text-xs font-bold">${coins.cp || 0} cp</span>
           </div>
 
           <div>

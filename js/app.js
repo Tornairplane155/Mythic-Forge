@@ -1086,7 +1086,7 @@ class App {
               <button id="create-new-char-btn" class="px-6 py-3 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white font-black text-sm shadow-xl transition transform hover:scale-105 active:scale-95 flex items-center gap-2">
                 <i data-lucide="plus-circle" class="w-5 h-5"></i> Create New Character
               </button>
-              <button id="generate-random-hero-btn" class="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white font-bold text-sm border-2 border-amber-800 transition flex items-center gap-2 shadow-xl">
+              <button id="generate-random-hero-btn" class="px-5 py-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm border-2 border-amber-800 transition flex items-center gap-2 shadow-xl">
                 <i data-lucide="sparkles" class="w-4 h-4" style="color:#fff"></i> Quick Play (Random Hero)
               </button>
             </div>

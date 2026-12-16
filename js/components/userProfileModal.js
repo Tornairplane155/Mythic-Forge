@@ -34,7 +34,7 @@ function cloudSectionHtml() {
         </div>
         <p class="text-[11px] text-stone-400">Signed in as <strong class="text-stone-200">${cloudUser.email}</strong></p>
         <div class="flex flex-wrap gap-2 pt-1">
-          <button type="button" id="cloud-backup-btn" class="px-3 py-2 rounded-lg bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 text-xs font-bold transition flex items-center gap-1.5">
+          <button type="button" id="cloud-backup-btn" class="px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5">
             <i data-lucide="upload-cloud" class="w-4 h-4"></i> Back up my characters
           </button>
           <button type="button" id="cloud-restore-btn" class="px-3 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold border border-stone-700 transition flex items-center gap-1.5">
@@ -139,7 +139,7 @@ export function openUserProfileModal() {
           <button type="button" id="profile-remove-btn" class="px-3 py-2 rounded-lg text-stone-500 hover:text-red-400 text-xs font-medium transition">
             Remove profile
           </button>
-          <button type="button" id="profile-save-btn" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 text-sm font-bold shadow-lg transition flex items-center gap-1.5">
+          <button type="button" id="profile-save-btn" class="px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 text-sm font-bold shadow-lg transition flex items-center gap-1.5">
             <i data-lucide="save" class="w-4 h-4"></i> Save Profile
           </button>
         </div>

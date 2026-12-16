@@ -721,7 +721,7 @@ export class DiceRoller {
           </details>
         </div>
 
-        <button id="toggle-dice-drawer-btn" class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-white font-bold text-sm shadow-xl transition transform hover:scale-105 active:scale-95" style="border:2px solid rgba(92,58,33,0.4);">
+        <button id="toggle-dice-drawer-btn" class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-xl transition transform hover:scale-105 active:scale-95" style="border:2px solid rgba(92,58,33,0.4);">
           <i data-lucide="dices" class="w-5 h-5"></i>
           <span>Dice Tray</span>
         </button>
