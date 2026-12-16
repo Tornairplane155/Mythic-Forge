@@ -1143,19 +1143,12 @@ export class CharacterSheet {
       <div class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-base font-bold font-medieval text-amber-300">Equipped Weapons &amp; Attacks</h3>
-          <div class="flex items-center gap-2">
-            <span class="text-xs text-stone-400">Click any attack or damage to roll with modifiers</span>
-            <button id="add-weapon-btn" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow" title="Add or remove weapons from your kit">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Weapon
-            </button>
-          </div>
+          <span class="text-xs text-stone-400">Click any attack or damage to roll with modifiers • add or swap weapons &amp; armor on the Inventory tab</span>
         </div>
 
         ${this.renderKiPanel(derived)}
 
         ${this.renderConditionsPanel()}
-
-        ${this.renderArmorSection(derived)}
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           ${derived.attacks.map(atk => `
@@ -1763,7 +1756,20 @@ export class CharacterSheet {
 
     return `
       <div class="space-y-6">
-        
+
+        <!-- Weapons & Armor: everything equips here -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
+              <i data-lucide="sword" class="w-4 h-4"></i> Weapons &amp; Armor
+            </h3>
+            <button id="add-weapon-btn" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow" title="Add or remove weapons from your kit">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Weapon
+            </button>
+          </div>
+          ${this.renderArmorSection(derived)}
+        </div>
+
         <!-- Inventory & Wealth -->
         <div class="p-5 rounded-2xl bg-stone-900 border border-stone-800 space-y-4 shadow">
           <div class="flex items-center justify-between border-b border-stone-800 pb-3">
