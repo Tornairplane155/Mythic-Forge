@@ -24592,7 +24592,20 @@ function findArmorKeyByName(text) {
   return keys.find(k => lower.includes(k.toLowerCase())) || null;
 }
 
-__MF["js/data/equipment.js"] = { ARMOR, WEAPONS, GEAR, findArmorKeyByName };
+// True when an inventory string is already tracked by its own equippers
+// and shouldn't repeat in the Backpack: weapons equipped via Equip
+// Weapon (shown as Equipped Weapons chips), the worn armor, and the
+// shield. Loot that ISN'T equipped (a spare sword found in a chest)
+// stays in the pack — only the equipped copy hides.
+function isEquippedElsewhere(character, item) {
+  const clean = String(item).split(' (')[0].trim();
+  if ((character.weapons || []).includes(clean) && WEAPONS[clean]) return true;
+  if (character.hasShield && /shield/i.test(item)) return true;
+  const key = findArmorKeyByName(item);
+  return !!key && key === character.equippedArmor;
+}
+
+__MF["js/data/equipment.js"] = { ARMOR, WEAPONS, GEAR, findArmorKeyByName, isEquippedElsewhere };
 })();
 
 /* ===== js/data/classes.js ===== */
@@ -36164,6 +36177,7 @@ const { CLASSES } = __MF["js/data/classes.js"];
 const { BACKGROUNDS } = __MF["js/data/backgrounds.js"];
 const { SPELLS } = __MF["js/data/spells.js"];
 const { SUBCLASSES, PACT_BOONS, ELDRITCH_INVOCATIONS } = __MF["js/data/subclasses.js"];
+const { isEquippedElsewhere } = __MF["js/data/equipment.js"];
 const { calculateDerivedStats, formatModifier } = __MF["js/services/characterModel.js"];
 
 function base64ToUint8Array(base64) {
@@ -36448,7 +36462,9 @@ async function generateCharacterPDF(character) {
   setText('AttacksSpellcasting', attacksSpellText);
 
   // 7. Equipment & Wealth
-  let equipText = (character.inventory || []).join('\n');
+  // Gear and loot only — equipped weapons (printed in the attack
+  // boxes above), worn armor, and the shield never repeat here.
+  let equipText = (character.inventory || []).filter(item => !isEquippedElsewhere(character, item)).join('\n');
   setText('Equipment', equipText);
   if (character.currency) {
     setText('CP', character.currency.cp || '0');
@@ -39366,7 +39382,7 @@ const { BACKGROUNDS } = __MF["js/data/backgrounds.js"];
 const { SPELLS, bySpellName, spellBadgeClass, getSpellsForClass, isPreparedClass, isKnownOnlyClass } = __MF["js/data/spells.js"];
 const { openBackgroundDetailModal } = __MF["js/components/backgroundDetailModal.js"];
 const { calculateDerivedStats, formatModifier } = __MF["js/services/characterModel.js"];
-const { ARMOR, WEAPONS, GEAR } = __MF["js/data/equipment.js"];
+const { ARMOR, WEAPONS, GEAR, isEquippedElsewhere } = __MF["js/data/equipment.js"];
 const { isFavorite } = __MF["js/services/favoritesService.js"];
 const { saveCharacter, exportCharacterToJSON } = __MF["js/services/storageService.js"];
 const { getNotes, saveNote, deleteNote } = __MF["js/services/notesService.js"];
@@ -40771,13 +40787,12 @@ class CharacterSheet {
         btn.addEventListener('click', () => {
           const name = btn.getAttribute('data-weapon');
           const weapons = char.weapons || [];
-          const inventory = char.inventory || [];
+          // Weapons are tracked by char.weapons only — the Backpack is
+          // for gear and loot, never a second copy of your equipped kit.
           if (weapons.includes(name)) {
             char.weapons = weapons.filter(w => w !== name);
-            char.inventory = inventory.filter(i => i !== name);
           } else {
             char.weapons = [...weapons, name];
-            char.inventory = inventory.includes(name) ? inventory : [...inventory, name];
           }
           this.save();
           this.render();
@@ -41466,15 +41481,15 @@ class CharacterSheet {
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-sm font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
               <i data-lucide="backpack" class="w-4 h-4"></i> Backpack
-              <span class="text-xs text-stone-500 font-normal normal-case">(${(char.inventory || []).length} item${(char.inventory || []).length === 1 ? '' : 's'})</span>
+              <span class="text-xs text-stone-500 font-normal normal-case">(${(char.inventory || []).filter(item => !isEquippedElsewhere(char, item)).length} item${(char.inventory || []).filter(item => !isEquippedElsewhere(char, item)).length === 1 ? '' : 's'})</span>
             </h3>
             <button id="add-item-btn" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow" title="Add gear from the PHB list or any custom loot">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Item
             </button>
           </div>
-          ${(char.inventory || []).length ? `
+          ${(char.inventory || []).filter(item => !isEquippedElsewhere(char, item)).length ? `
           <div class="flex flex-wrap gap-2">
-            ${(char.inventory || []).map(item => `
+            ${(char.inventory || []).filter(item => !isEquippedElsewhere(char, item)).map(item => `
             <span class="flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-lg bg-stone-950 border border-stone-800 hover:border-stone-600 transition" title="Tap ✕ to drop one">
               <i data-lucide="${itemIcon(item)}" class="w-3.5 h-3.5 text-amber-800 shrink-0"></i>
               <span class="text-xs text-stone-100">${item}</span>

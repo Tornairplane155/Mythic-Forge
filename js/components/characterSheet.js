@@ -5,7 +5,7 @@ import { BACKGROUNDS } from '../data/backgrounds.js';
 import { SPELLS, bySpellName, spellBadgeClass, getSpellsForClass, isPreparedClass, isKnownOnlyClass } from '../data/spells.js';
 import { openBackgroundDetailModal } from './backgroundDetailModal.js';
 import { calculateDerivedStats, formatModifier } from '../services/characterModel.js';
-import { ARMOR, WEAPONS, GEAR } from '../data/equipment.js';
+import { ARMOR, WEAPONS, GEAR, isEquippedElsewhere } from '../data/equipment.js';
 import { isFavorite } from '../services/favoritesService.js';
 import { saveCharacter, exportCharacterToJSON } from '../services/storageService.js';
 import { getNotes, saveNote, deleteNote } from '../services/notesService.js';
@@ -1410,13 +1410,12 @@ export class CharacterSheet {
         btn.addEventListener('click', () => {
           const name = btn.getAttribute('data-weapon');
           const weapons = char.weapons || [];
-          const inventory = char.inventory || [];
+          // Weapons are tracked by char.weapons only — the Backpack is
+          // for gear and loot, never a second copy of your equipped kit.
           if (weapons.includes(name)) {
             char.weapons = weapons.filter(w => w !== name);
-            char.inventory = inventory.filter(i => i !== name);
           } else {
             char.weapons = [...weapons, name];
-            char.inventory = inventory.includes(name) ? inventory : [...inventory, name];
           }
           this.save();
           this.render();
@@ -2105,15 +2104,15 @@ export class CharacterSheet {
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-sm font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
               <i data-lucide="backpack" class="w-4 h-4"></i> Backpack
-              <span class="text-xs text-stone-500 font-normal normal-case">(${(char.inventory || []).length} item${(char.inventory || []).length === 1 ? '' : 's'})</span>
+              <span class="text-xs text-stone-500 font-normal normal-case">(${(char.inventory || []).filter(item => !isEquippedElsewhere(char, item)).length} item${(char.inventory || []).filter(item => !isEquippedElsewhere(char, item)).length === 1 ? '' : 's'})</span>
             </h3>
             <button id="add-item-btn" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow" title="Add gear from the PHB list or any custom loot">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Item
             </button>
           </div>
-          ${(char.inventory || []).length ? `
+          ${(char.inventory || []).filter(item => !isEquippedElsewhere(char, item)).length ? `
           <div class="flex flex-wrap gap-2">
-            ${(char.inventory || []).map(item => `
+            ${(char.inventory || []).filter(item => !isEquippedElsewhere(char, item)).map(item => `
             <span class="flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-lg bg-stone-950 border border-stone-800 hover:border-stone-600 transition" title="Tap ✕ to drop one">
               <i data-lucide="${itemIcon(item)}" class="w-3.5 h-3.5 text-amber-800 shrink-0"></i>
               <span class="text-xs text-stone-100">${item}</span>

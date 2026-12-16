@@ -4,6 +4,7 @@ import { CLASSES } from '../data/classes.js';
 import { BACKGROUNDS } from '../data/backgrounds.js';
 import { SPELLS } from '../data/spells.js';
 import { SUBCLASSES, PACT_BOONS, ELDRITCH_INVOCATIONS } from '../data/subclasses.js';
+import { isEquippedElsewhere } from '../data/equipment.js';
 import { calculateDerivedStats, formatModifier } from './characterModel.js';
 
 function base64ToUint8Array(base64) {
@@ -288,7 +289,9 @@ export async function generateCharacterPDF(character) {
   setText('AttacksSpellcasting', attacksSpellText);
 
   // 7. Equipment & Wealth
-  let equipText = (character.inventory || []).join('\n');
+  // Gear and loot only — equipped weapons (printed in the attack
+  // boxes above), worn armor, and the shield never repeat here.
+  let equipText = (character.inventory || []).filter(item => !isEquippedElsewhere(character, item)).join('\n');
   setText('Equipment', equipText);
   if (character.currency) {
     setText('CP', character.currency.cp || '0');

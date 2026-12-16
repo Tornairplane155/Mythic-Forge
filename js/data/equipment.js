@@ -191,3 +191,16 @@ export function findArmorKeyByName(text) {
     .sort((a, b) => b.length - a.length);
   return keys.find(k => lower.includes(k.toLowerCase())) || null;
 }
+
+// True when an inventory string is already tracked by its own equippers
+// and shouldn't repeat in the Backpack: weapons equipped via Equip
+// Weapon (shown as Equipped Weapons chips), the worn armor, and the
+// shield. Loot that ISN'T equipped (a spare sword found in a chest)
+// stays in the pack — only the equipped copy hides.
+export function isEquippedElsewhere(character, item) {
+  const clean = String(item).split(' (')[0].trim();
+  if ((character.weapons || []).includes(clean) && WEAPONS[clean]) return true;
+  if (character.hasShield && /shield/i.test(item)) return true;
+  const key = findArmorKeyByName(item);
+  return !!key && key === character.equippedArmor;
+}
