@@ -4,7 +4,7 @@ import { CLASSES } from '../data/classes.js';
 import { BACKGROUNDS } from '../data/backgrounds.js';
 import { SPELLS } from '../data/spells.js';
 import { SUBCLASSES, PACT_BOONS, ELDRITCH_INVOCATIONS } from '../data/subclasses.js';
-import { isEquippedElsewhere } from '../data/equipment.js';
+import { isTrackedElsewhere, normalizeInventory } from '../data/equipment.js';
 import { calculateDerivedStats, formatModifier } from './characterModel.js';
 
 function base64ToUint8Array(base64) {
@@ -289,9 +289,13 @@ export async function generateCharacterPDF(character) {
   setText('AttacksSpellcasting', attacksSpellText);
 
   // 7. Equipment & Wealth
-  // Gear and loot only — equipped weapons (printed in the attack
-  // boxes above), worn armor, and the shield never repeat here.
-  let equipText = (character.inventory || []).filter(item => !isEquippedElsewhere(character, item)).join('\n');
+  // Gear and loot only — weapons, armor, shields, and coins all have
+  // their own homes (attack boxes, AC line, the purse) and never
+  // repeat here. Quantities and importance travel with each item.
+  let equipText = normalizeInventory(character.inventory)
+    .filter(it => !isTrackedElsewhere(character, it.name))
+    .map(it => `${it.name}${it.qty > 1 ? ' x' + it.qty : ''}${it.important ? ' *' : ''}`)
+    .join('\n');
   setText('Equipment', equipText);
   if (character.currency) {
     setText('CP', character.currency.cp || '0');

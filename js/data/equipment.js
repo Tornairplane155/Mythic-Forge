@@ -192,15 +192,43 @@ export function findArmorKeyByName(text) {
   return keys.find(k => lower.includes(k.toLowerCase())) || null;
 }
 
-// True when an inventory string is already tracked by its own equippers
-// and shouldn't repeat in the Backpack: weapons equipped via Equip
-// Weapon (shown as Equipped Weapons chips), the worn armor, and the
-// shield. Loot that ISN'T equipped (a spare sword found in a chest)
-// stays in the pack — only the equipped copy hides.
-export function isEquippedElsewhere(character, item) {
-  const clean = String(item).split(' (')[0].trim();
-  if ((character.weapons || []).includes(clean) && WEAPONS[clean]) return true;
-  if (character.hasShield && /shield/i.test(item)) return true;
-  const key = findArmorKeyByName(item);
-  return !!key && key === character.equippedArmor;
+// Items tracked by their own sections never appear in the Backpack:
+// weapons (Equip Weapon + the attack list), armor and shields (Equip
+// Armor), and coins (the Coin Purse). Everything else — torches,
+// rations, rope, potions, loot — stays in the pack.
+export function isTrackedElsewhere(character, item) {
+  const name = String(item);
+  const clean = name.split(' (')[0].trim();
+  if (WEAPONS[clean]) return true;
+  if (findArmorKeyByName(name)) return true;
+  if (/shield/i.test(name)) return true;
+  if (/\b\d+\s*(cp|sp|ep|gp|pp)\b/i.test(name)) return true;
+  if (/^\s*\d+\s+(gold|silver|copper|platinum|electrum)\s*(pieces|coins)?\s*$/i.test(name)) return true;
+  return false;
+}
+
+// Ammunition stacks as UNITS (single bolts, arrows, bullets) — the
+// number is what you spend per shot and regain per bundle bought.
+export const AMMUNITION = {
+  'Arrows (20)': 20,
+  'Crossbow Bolts (20)': 20,
+  'Sling Bullets (20)': 20,
+  'Blowgun Needles (50)': 50
+};
+
+// Inventory entries are stacking items: { name, qty, important }.
+// Ammo qty counts single units; everything else counts copies. Legacy
+// string inventories migrate on the fly — one string becomes one
+// copy, or one full bundle for ammunition.
+export function normalizeInventory(inv) {
+  const items = [];
+  for (const entry of inv || []) {
+    const it = typeof entry === 'string'
+      ? { name: entry, qty: AMMUNITION[entry] || 1, important: false }
+      : entry;
+    const ex = items.find(m => m.name === it.name);
+    if (ex) ex.qty = (ex.qty || 1) + (it.qty || 1);
+    else items.push({ name: it.name, qty: it.qty || 1, important: !!it.important });
+  }
+  return items;
 }

@@ -5,7 +5,7 @@ import { BACKGROUNDS } from '../data/backgrounds.js';
 import { SPELLS, bySpellName, spellBadgeClass, getSpellsForClass, isPreparedClass, isKnownOnlyClass } from '../data/spells.js';
 import { openBackgroundDetailModal } from './backgroundDetailModal.js';
 import { calculateDerivedStats, formatModifier } from '../services/characterModel.js';
-import { ARMOR, WEAPONS, GEAR, isEquippedElsewhere } from '../data/equipment.js';
+import { ARMOR, WEAPONS, GEAR, AMMUNITION, normalizeInventory, isTrackedElsewhere, findArmorKeyByName } from '../data/equipment.js';
 import { isFavorite } from '../services/favoritesService.js';
 import { saveCharacter, exportCharacterToJSON } from '../services/storageService.js';
 import { getNotes, saveNote, deleteNote } from '../services/notesService.js';
@@ -1248,8 +1248,11 @@ export class CharacterSheet {
     backdrop.querySelector('#add-item-done-btn')?.addEventListener('click', close);
 
     const renderRows = () => {
-      const inv = char.inventory || [];
-      const count = (name) => inv.filter(i => i === name).length;
+      const items = normalizeInventory(char.inventory);
+      const count = (name) => {
+        const m = items.find(x => x.name === name);
+        return m ? (m.qty || 0) : 0;
+      };
       const list = backdrop.querySelector('#add-item-list');
       list.innerHTML = `
         <div class="space-y-2">
@@ -1258,6 +1261,7 @@ export class CharacterSheet {
             <input id="custom-item-input" class="flex-1 bg-stone-950 border border-stone-700 rounded-xl px-3 py-2 text-sm outline-none focus:border-amber-500" placeholder="Anything your hero picks up…" maxlength="60">
             <button type="button" id="custom-item-add-btn" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shrink-0">Add</button>
           </div>
+          <p id="custom-item-hint" class="text-[11px] text-rose-700 font-semibold min-h-[1rem]"></p>
         </div>
         <div class="space-y-2">
           <div class="text-[11px] uppercase tracking-wider text-stone-500 font-bold">Adventuring gear — tap to pack</div>
@@ -1270,7 +1274,7 @@ export class CharacterSheet {
                   <span class="font-bold text-xs text-stone-100 flex items-center gap-1.5">
                     <i data-lucide="${itemIcon(name)}" class="w-3.5 h-3.5 text-amber-800 shrink-0"></i> ${name}
                   </span>
-                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${n ? 'bg-emerald-500/20 text-emerald-800' : 'bg-stone-800 text-stone-500'}">${n ? 'x' + n + ' packed' : g.cost}</span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${n ? 'bg-emerald-500/20 text-emerald-800' : 'bg-stone-800 text-stone-500'}">${n ? '×' + n + ' packed' : g.cost}</span>
                 </div>
                 <div class="text-[11px] text-stone-400 mt-1 leading-snug">${g.effect}</div>
               </button>`;
@@ -1280,28 +1284,43 @@ export class CharacterSheet {
       `;
       if (window.lucide) window.lucide.createIcons();
 
-      const addCustom = () => {
-        const input = backdrop.querySelector('#custom-item-input');
-        const name = (input?.value || '').trim();
-        if (!name) return;
-        char.inventory = [...(char.inventory || []), name];
+      // Stack-aware add: ammo merges as whole bundles (units), other
+      // items merge as copies. Coins, weapons, and armor are politely
+      // refused — each has a home of its own.
+      const addItem = (name) => {
+        const items = normalizeInventory(char.inventory);
+        const ex = items.find(m => m.name === name);
+        if (ex) ex.qty += AMMUNITION[name] || 1;
+        else items.push({ name, qty: AMMUNITION[name] || 1, important: false });
+        char.inventory = items;
         this.save();
         renderRows();
         this.render();
-        const fresh = backdrop.querySelector('#custom-item-input');
-        if (fresh) fresh.value = '';
+      };
+      const addCustom = () => {
+        const input = backdrop.querySelector('#custom-item-input');
+        const hint = backdrop.querySelector('#custom-item-hint');
+        const name = (input?.value || '').trim();
+        if (hint) hint.textContent = '';
+        if (!name) return;
+        const clean = name.split(' (')[0].trim();
+        if (WEAPONS[clean] || findArmorKeyByName(name)) {
+          if (hint) hint.textContent = 'Weapons and armor equip through their own buttons — try Equip Weapon / Equip Armor.';
+          return;
+        }
+        if (/\b\d+\s*(cp|sp|ep|gp|pp)\b/i.test(name) || /^\s*\d+\s+(gold|silver|copper|platinum|electrum)\s*(pieces|coins)?\s*$/i.test(name)) {
+          if (hint) hint.textContent = 'That sounds like coins — use the Add Coins button to grow your purse instead.';
+          return;
+        }
+        addItem(name);
+        if (input) input.value = '';
       };
       backdrop.querySelector('#custom-item-add-btn')?.addEventListener('click', addCustom);
       backdrop.querySelector('#custom-item-input')?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); addCustom(); }
       });
       list.querySelectorAll('.gear-pick-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          char.inventory = [...(char.inventory || []), btn.getAttribute('data-gear')];
-          this.save();
-          renderRows();
-          this.render();
-        });
+        btn.addEventListener('click', () => addItem(btn.getAttribute('data-gear')));
       });
     };
     renderRows();
@@ -2043,6 +2062,22 @@ export class CharacterSheet {
     const wornIllegal = !!equipped && !canEquipArmor(char.classId, char.equippedArmor, false, char.subraceId);
     const heroClassName = (CLASSES[char.classId] || {}).name || 'This class';
     const coins = char.currency || {};
+    // Stacking item model: { name, qty, important }. Ammo quantities
+    // count single units; everything else counts copies. Legacy string
+    // inventories migrate automatically on first render.
+    const packItems = normalizeInventory(char.inventory);
+    if (JSON.stringify(packItems) !== JSON.stringify(char.inventory)) {
+      char.inventory = packItems;
+      this.save();
+    }
+    const visiblePack = packItems
+      .filter(it => !isTrackedElsewhere(char, it.name))
+      .sort((a, b) => (b.important ? 1 : 0) - (a.important ? 1 : 0));
+    const esc = (s) => String(s).replace(/"/g, '&quot;');
+    const starBtn = (it) => `
+      <button type="button" class="item-star-btn p-0.5 rounded transition shrink-0 ${it.important ? 'text-amber-600' : 'text-stone-400 hover:text-amber-700'}" data-item="${esc(it.name)}" title="${it.important ? 'Important — tap to unstar' : 'Mark as important'}">
+        <i data-lucide="star" class="w-3 h-3 ${it.important ? 'fill-current' : ''}"></i>
+      </button>`;
 
     return `
       <div class="space-y-6">
@@ -2099,24 +2134,42 @@ export class CharacterSheet {
 
         </div>
 
-        <!-- Backpack: the full kit, item by item -->
+        <!-- Backpack: searchable, stacking, star-able -->
         <div class="p-5 rounded-2xl bg-stone-900 border border-stone-800 shadow-xl space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-sm font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
               <i data-lucide="backpack" class="w-4 h-4"></i> Backpack
-              <span class="text-xs text-stone-500 font-normal normal-case">(${(char.inventory || []).filter(item => !isEquippedElsewhere(char, item)).length} item${(char.inventory || []).filter(item => !isEquippedElsewhere(char, item)).length === 1 ? '' : 's'})</span>
+              <span class="text-xs text-stone-500 font-normal normal-case">(${visiblePack.length} item${visiblePack.length === 1 ? '' : 's'})</span>
             </h3>
             <button id="add-item-btn" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow" title="Add gear from the PHB list or any custom loot">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Item
             </button>
           </div>
-          ${(char.inventory || []).filter(item => !isEquippedElsewhere(char, item)).length ? `
-          <div class="flex flex-wrap gap-2">
-            ${(char.inventory || []).filter(item => !isEquippedElsewhere(char, item)).map(item => `
-            <span class="flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-lg bg-stone-950 border border-stone-800 hover:border-stone-600 transition" title="Tap ✕ to drop one">
-              <i data-lucide="${itemIcon(item)}" class="w-3.5 h-3.5 text-amber-800 shrink-0"></i>
-              <span class="text-xs text-stone-100">${item}</span>
-              <button class="item-remove-btn p-0.5 rounded text-stone-500 hover:text-rose-800 transition shrink-0" data-item="${item.replace(/"/g, '&quot;')}" title="Remove one">
+          ${visiblePack.length ? `
+          <input id="backpack-search" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-1.5 text-xs outline-none focus:border-amber-500" placeholder="Search the pack…" value="${esc(this.backpackSearch || '')}">
+          <div id="pack-chips" class="flex flex-wrap gap-2">
+            ${visiblePack.map(it => AMMUNITION[it.name] ? `
+            <span class="pack-chip flex flex-wrap items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg bg-stone-950 border ${it.important ? 'border-amber-700/60' : 'border-amber-700/40'} transition" data-search="${esc(it.name).toLowerCase()}">
+              <i data-lucide="crosshair" class="w-3.5 h-3.5 text-amber-800 shrink-0"></i>
+              <span class="text-xs text-stone-100">${it.name}</span>
+              <span class="flex items-center gap-1">
+                <button type="button" class="ammo-adjust-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 border border-amber-700/30 text-amber-800 hover:bg-amber-500/25 transition" data-item="${esc(it.name)}" data-delta="-5">−5</button>
+                <button type="button" class="ammo-adjust-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 border border-amber-700/30 text-amber-800 hover:bg-amber-500/25 transition" data-item="${esc(it.name)}" data-delta="-1">−</button>
+                <span class="text-xs font-black font-medieval text-amber-700 min-w-[1.5rem] text-center">${it.qty}</span>
+                <button type="button" class="ammo-adjust-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 border border-amber-700/30 text-amber-800 hover:bg-amber-500/25 transition" data-item="${esc(it.name)}" data-delta="1">+</button>
+                <button type="button" class="ammo-adjust-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 border border-amber-700/30 text-amber-800 hover:bg-amber-500/25 transition" data-item="${esc(it.name)}" data-delta="5">+5</button>
+              </span>
+              ${starBtn(it)}
+              <button type="button" class="item-remove-all-btn p-0.5 rounded text-stone-500 hover:text-rose-800 transition shrink-0" data-item="${esc(it.name)}" title="Discard the whole stack">
+                <i data-lucide="x" class="w-3 h-3"></i>
+              </button>
+            </span>` : `
+            <span class="pack-chip flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-lg bg-stone-950 border ${it.important ? 'border-amber-700/50' : 'border-stone-800 hover:border-stone-600'} transition" data-search="${esc(it.name).toLowerCase()}">
+              <i data-lucide="${itemIcon(it.name)}" class="w-3.5 h-3.5 ${it.important ? 'text-amber-600' : 'text-amber-800'} shrink-0"></i>
+              <span class="text-xs text-stone-100">${it.name}</span>
+              ${it.qty > 1 ? `<span class="text-[10px] font-bold text-stone-500">×${it.qty}</span>` : ''}
+              ${starBtn(it)}
+              <button type="button" class="item-remove-btn p-0.5 rounded text-stone-500 hover:text-rose-800 transition shrink-0" data-item="${esc(it.name)}" title="Remove one">
                 <i data-lucide="x" class="w-3 h-3"></i>
               </button>
             </span>`).join('')}
@@ -2532,15 +2585,40 @@ export class CharacterSheet {
     document.getElementById('equip-armor-btn')?.addEventListener('click', () => this.openEquipArmorModal());
     document.getElementById('add-coins-btn')?.addEventListener('click', () => this.openAddCoinsModal());
     document.getElementById('add-item-btn')?.addEventListener('click', () => this.openAddItemModal());
+    // Backpack: search filters chips live; stars pin items to the
+    // top; ammo steppers adjust unit counts; ✕ removes one (or a
+    // whole ammo stack). Mutations run on a normalized copy and the
+    // filtered result (qty > 0) is written back.
+    const packSearch = document.getElementById('backpack-search');
+    const applyPackSearch = () => {
+      const q = (packSearch?.value || '').toLowerCase().trim();
+      document.querySelectorAll('.pack-chip').forEach(chip => {
+        chip.classList.toggle('hidden', !!q && !(chip.getAttribute('data-search') || '').includes(q));
+      });
+    };
+    packSearch?.addEventListener('input', () => { this.backpackSearch = packSearch.value; applyPackSearch(); });
+    if (packSearch?.value) applyPackSearch();
+    const mutatePack = (name, fn) => {
+      const items = normalizeInventory(this.character.inventory);
+      const it = items.find(x => x.name === name);
+      if (it) fn(it);
+      this.character.inventory = items.filter(x => (x.qty || 0) > 0);
+      this.save();
+      this.render();
+    };
+    document.querySelectorAll('.item-star-btn').forEach(btn => {
+      btn.addEventListener('click', () => mutatePack(btn.getAttribute('data-item'), it => { it.important = !it.important; }));
+    });
     document.querySelectorAll('.item-remove-btn').forEach(btn => {
+      btn.addEventListener('click', () => mutatePack(btn.getAttribute('data-item'), it => { it.qty = (it.qty || 1) - 1; }));
+    });
+    document.querySelectorAll('.item-remove-all-btn').forEach(btn => {
+      btn.addEventListener('click', () => mutatePack(btn.getAttribute('data-item'), it => { it.qty = 0; }));
+    });
+    document.querySelectorAll('.ammo-adjust-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        // Drop ONE of the named item (duplicates stay).
-        const name = btn.getAttribute('data-item');
-        const inv = this.character.inventory || [];
-        const idx = inv.indexOf(name);
-        if (idx >= 0) inv.splice(idx, 1);
-        this.save();
-        this.render();
+        const delta = parseInt(btn.getAttribute('data-delta'), 10) || 0;
+        mutatePack(btn.getAttribute('data-item'), it => { it.qty = Math.max(0, (it.qty || 0) + delta); });
       });
     });
 
