@@ -39680,6 +39680,22 @@ const { generateCharacterPDF } = __MF["js/services/pdfExportService.js"];
 const { openLevelUpModal } = __MF["js/components/levelUpModal.js"];
 const { openRulesModal } = __MF["js/components/rulesModal.js"];
 
+// PHB 2014: exhaustion level 6 is death. Called after any exhaustion
+// change — when the effective level reaches 6 the hero dies: HP drops
+// to 0 and the dead flag trips so the death banner, roster skull and
+// all dead-gating take over. Lowering the level later does NOT revive
+// them; only the DM revive (which drops exhaustion to 5) does.
+function applyExhaustionDeath(char) {
+  const hasLegacy = (char.conditions || []).includes('exhaustion');
+  const level = Math.max(char.exhaustion || 0, hasLegacy ? 1 : 0);
+  if (level >= 6 && !char.isDead) {
+    char.exhaustion = 6;
+    char.currentHp = 0;
+    char.deathSaves = { successes: 0, failures: 0 };
+    char.isDead = true;
+  }
+}
+
 // Plain-English alignment guide for the Edit Details modal. Each of the
 // classic nine alignments gets a one-line description plus a familiar
 // example, so brand-new players can pick one without opening the
@@ -39916,7 +39932,7 @@ class CharacterSheet {
     if (!entry || !Number.isFinite(entry.total)) return;
     const char = this.character;
     char.deathSaves = char.deathSaves || { successes: 0, failures: 0 };
-    if (char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) return;
+    if (char.isDead || char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) return;
     if (entry.isCrit) {
       char.deathSaves = { successes: 0, failures: 0 };
       char.currentHp = 1;
@@ -40165,21 +40181,21 @@ class CharacterSheet {
               <div class="mt-4 p-3 rounded-xl bg-red-950/30 border border-red-800/40 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="text-xs font-bold text-red-800">Death Saves:</div>
-                  <div class="flex items-center gap-4 text-xs font-bold ${(char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'opacity-50' : ''}">
+                  <div class="flex items-center gap-4 text-xs font-bold ${(char.isDead || char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'opacity-50' : ''}">
                     <div class="flex items-center gap-1 text-emerald-700">
                       <span>Pass:</span>
-                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="success" data-idx="1" ${char.deathSaves.successes >= 1 ? 'checked' : ''} ${(char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'disabled' : ''}>
-                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="success" data-idx="2" ${char.deathSaves.successes >= 2 ? 'checked' : ''} ${(char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'disabled' : ''}>
-                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="success" data-idx="3" ${char.deathSaves.successes >= 3 ? 'checked' : ''} ${(char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'disabled' : ''}>
+                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="success" data-idx="1" ${char.deathSaves.successes >= 1 ? 'checked' : ''} ${(char.isDead || char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'disabled' : ''}>
+                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="success" data-idx="2" ${char.deathSaves.successes >= 2 ? 'checked' : ''} ${(char.isDead || char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'disabled' : ''}>
+                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="success" data-idx="3" ${char.deathSaves.successes >= 3 ? 'checked' : ''} ${(char.isDead || char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'disabled' : ''}>
                     </div>
                     <div class="flex items-center gap-1 text-rose-700">
                       <span>Fail:</span>
-                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="failure" data-idx="1" ${char.deathSaves.failures >= 1 ? 'checked' : ''} ${(char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'disabled' : ''}>
-                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="failure" data-idx="2" ${char.deathSaves.failures >= 2 ? 'checked' : ''} ${(char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'disabled' : ''}>
-                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="failure" data-idx="3" ${char.deathSaves.failures >= 3 ? 'checked' : ''} ${(char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'disabled' : ''}>
+                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="failure" data-idx="1" ${char.deathSaves.failures >= 1 ? 'checked' : ''} ${(char.isDead || char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'disabled' : ''}>
+                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="failure" data-idx="2" ${char.deathSaves.failures >= 2 ? 'checked' : ''} ${(char.isDead || char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'disabled' : ''}>
+                      <input type="checkbox" class="death-save-box w-4 h-4" data-type="failure" data-idx="3" ${char.deathSaves.failures >= 3 ? 'checked' : ''} ${(char.isDead || char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3) ? 'disabled' : ''}>
                     </div>
                   </div>
-                  ${(char.deathSaves && (char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3)) ? `
+                  ${(char.isDead || (char.deathSaves && (char.deathSaves.successes >= 3 || char.deathSaves.failures >= 3))) ? `
                   <button class="px-3 py-1.5 rounded-lg bg-stone-800 text-stone-500 text-xs font-bold border border-stone-700 cursor-not-allowed flex items-center gap-1.5" disabled title="${char.isDead ? 'Dead — revive from the banner above to roll again' : 'Stable — the death save sequence is complete'}">
                     ${char.isDead ? '☠ Dead — no more death saves' : '✔ Stable — no more death saves'}
                   </button>
@@ -40458,11 +40474,8 @@ class CharacterSheet {
           <span class="text-xs italic" style="color:#8b6f3a">${char.name} is fighting fit — nothing ails them.</span>
         `}
         ${active.map(({ id, c }) => `
-          <span class="condition-chip-btn flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-lg bg-rose-500/15 border border-rose-700/40 text-rose-800 text-xs font-bold transition cursor-pointer hover:bg-rose-500/25" data-condition="${id}" title="Tap to read the full description">
+          <span class="condition-chip-btn flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-700/40 text-rose-800 text-xs font-bold transition cursor-pointer hover:bg-rose-500/25" data-condition="${id}" title="Tap to read the description and remove it">
             <i data-lucide="${c.icon}" class="w-3.5 h-3.5 text-rose-700 shrink-0"></i> ${c.name}
-            <button class="condition-remove-btn p-0.5 rounded text-rose-800/70 hover:text-rose-900 transition shrink-0" data-condition="${id}" title="Remove — the effect has ended">
-              <i data-lucide="x" class="w-3 h-3"></i>
-            </button>
           </span>`).join('')}
         ${anyState ? `
         <button id="clear-conditions-btn" class="ml-auto p-1.5 rounded-lg bg-stone-800 hover:bg-red-500/15 border border-stone-700 hover:border-red-700/50 text-stone-600 hover:text-red-700 transition shrink-0" title="Clear all conditions and exhaustion" aria-label="Clear all conditions and exhaustion">
@@ -40662,6 +40675,7 @@ class CharacterSheet {
         const cur = Math.max(char.exhaustion || 0, hasLegacy ? 1 : 0);
         char.exhaustion = (cur === l) ? 0 : l;
         if (hasLegacy) char.conditions = char.conditions.filter(other => other !== 'exhaustion');
+        applyExhaustionDeath(char);
         this.save();
         this.render();
         const cardEl = host.querySelector('.condition-pick-card[data-condition="exhaustion"]');
@@ -41298,6 +41312,7 @@ class CharacterSheet {
       const hasLegacy = (char.conditions || []).includes('exhaustion');
       char.exhaustion = Math.max(0, Math.min(6, v));
       if (hasLegacy) char.conditions = char.conditions.filter(c => c !== 'exhaustion');
+      applyExhaustionDeath(char);
       this.save();
       renderRows();
       this.render();
@@ -42421,15 +42436,18 @@ class CharacterSheet {
     // DM revive — clears the dead flag and resets death saves. Hit
     // points stay as they are; heal with the +1/+5 buttons.
     document.getElementById('revive-char-btn')?.addEventListener('click', async () => {
+      const killedByExhaustion = (this.character.exhaustion || 0) >= 6;
       const ok = await window.dndApp.ask({
         title: `Revive ${this.character.name}?`,
-        message: 'Mark them as alive again? Death saves reset — hit points stay as they are, so heal them with the +1 / +5 buttons.',
+        message: 'Mark them as alive again? Death saves reset — hit points stay as they are, so heal them with the +1 / +5 buttons.'
+          + (killedByExhaustion ? ' Exhaustion level 6 was what killed them, so revive drops it to 5.' : ''),
         confirmText: 'Mark as Alive',
         cancelText: 'Cancel'
       });
       if (!ok) return;
       this.character.isDead = false;
       this.character.deathSaves = { successes: 0, failures: 0 };
+      if ((this.character.exhaustion || 0) >= 6) this.character.exhaustion = 5;
       this.save();
       this.render();
     });
@@ -42739,25 +42757,17 @@ class CharacterSheet {
       });
     });
 
-    // Conditions: Add opens the explained picker; each badge's ✕
-    // removes that one. Exhaustion manages via its own modal. Nothing
+    // Conditions: Add opens the explained picker; tapping a chip opens
+    // its description with Remove in the footer; the compact eraser
+    // clears everything. Exhaustion manages via its own modal. Nothing
     // is ever cleared automatically (except the PHB rule: a long rest
-    // removes one exhaustion level).
+    // removes one exhaustion level, and level 6 is death).
     document.getElementById('add-condition-btn')?.addEventListener('click', () => this.openAddConditionModal());
     document.getElementById('clear-conditions-btn')?.addEventListener('click', () => {
       this.character.conditions = [];
       this.character.exhaustion = 0;
       this.save();
       this.render();
-    });
-    document.querySelectorAll('.condition-remove-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const id = btn.getAttribute('data-condition');
-        this.character.conditions = (this.character.conditions || []).filter(c => c !== id);
-        this.save();
-        this.render();
-      });
     });
     document.querySelectorAll('.condition-chip-btn').forEach(chip => {
       chip.addEventListener('click', () => this.openConditionDetailModal(chip.getAttribute('data-condition')));
