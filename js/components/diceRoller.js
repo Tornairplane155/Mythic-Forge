@@ -208,7 +208,10 @@ export class DiceRoller {
 
     const r = this.computeRollPool(effectivePool, modClamped, useMode);
     const entry = this.makeEntry(r, { pool: effectivePool, modifier: modClamped, label, damageType });
-    entry.hideResultUntilSettled = !!hideResultUntilSettled;
+    // Advantage/disadvantage: roll the dice one at a time and keep the
+    // verdict hidden until the second die lands — suspense first.
+    const isAdvDisRoll = useMode === 'advantage' || useMode === 'disadvantage';
+    entry.hideResultUntilSettled = !!hideResultUntilSettled || isAdvDisRoll;
 
     // One tumbling die per actual die value (adv/dis shows both d20s).
     let diceSpecs = [];
@@ -353,10 +356,11 @@ export class DiceRoller {
     // forever, while still showing every die's tumble.
     const isAbility = !!(entry && entry.isAbilityRoll);
     const isFast = !!(entry && entry.fastSequential);
-    // Faster tumble for batch "Roll All" ability rolls (was 300ms stagger /
-    // 600ms duration — now sped up a bit).
-    const staggerMs = isFast ? 200 : (isAbility ? 500 : 70);
+    // Advantage/disadvantage rolls come one die at a time: the second
+    // d20 waits for the first to land, plus a beat of suspense.
+    const isAdvDis = !!(entry && (entry.mode === 'advantage' || entry.mode === 'disadvantage') && entry.d20Rolls && entry.d20Rolls.length > 1);
     const animDuration = isFast ? 450 : (isAbility ? 750 : 1150);
+    const staggerMs = isFast ? 200 : (isAbility ? 500 : (isAdvDis ? animDuration + 450 : 70));
     const canvases = overlay.querySelectorAll('.dice-3d-canvas');
     canvases.forEach((cv, i) => {
       this.renderer.animate(cv, {
