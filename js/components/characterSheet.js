@@ -835,9 +835,6 @@ export class CharacterSheet {
               <i data-lucide="x" class="w-3 h-3"></i>
             </button>
           </span>`).join('')}
-        ${anyState ? `
-          <button id="clear-conditions-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition" title="Remove every condition and all exhaustion">Clear All</button>
-        ` : ''}
         <button id="add-condition-btn" class="ml-auto px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow shrink-0" title="Browse every PHB condition, explained — rests never clear them; remove when the effect ends">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Condition
         </button>
@@ -3051,17 +3048,11 @@ export class CharacterSheet {
       });
     });
 
-    // Conditions: Add opens the explained picker; badges and Clear All
-    // manage the list. Exhaustion levels step with their own buttons.
-    // Nothing is ever cleared automatically (except the PHB rule:
-    // a long rest removes one exhaustion level).
+    // Conditions: Add opens the explained picker; each badge's ✕
+    // removes that one. Exhaustion manages via its own modal. Nothing
+    // is ever cleared automatically (except the PHB rule: a long rest
+    // removes one exhaustion level).
     document.getElementById('add-condition-btn')?.addEventListener('click', () => this.openAddConditionModal());
-    document.getElementById('clear-conditions-btn')?.addEventListener('click', () => {
-      this.character.conditions = [];
-      this.character.exhaustion = 0;
-      this.save();
-      this.render();
-    });
     document.querySelectorAll('.condition-remove-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-condition');
