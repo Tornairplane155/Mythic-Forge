@@ -4,7 +4,7 @@ import { CLASSES } from '../data/classes.js';
 import { BACKGROUNDS } from '../data/backgrounds.js';
 import { SPELLS } from '../data/spells.js';
 import { SUBCLASSES, PACT_BOONS, ELDRITCH_INVOCATIONS } from '../data/subclasses.js';
-import { isTrackedElsewhere, normalizeInventory } from '../data/equipment.js';
+import { isTrackedElsewhere, normalizeInventory, ammoLabel } from '../data/equipment.js';
 import { calculateDerivedStats, formatModifier } from './characterModel.js';
 
 function base64ToUint8Array(base64) {
@@ -294,7 +294,7 @@ export async function generateCharacterPDF(character) {
   // repeat here. Quantities and importance travel with each item.
   let equipText = normalizeInventory(character.inventory)
     .filter(it => !isTrackedElsewhere(character, it.name))
-    .map(it => `${it.name}${it.qty > 1 ? ' x' + it.qty : ''}${it.important ? ' *' : ''}`)
+    .map(it => `${ammoLabel(it.name)}${it.qty > 1 ? ' x' + it.qty : ''}${it.important ? ' *' : ''}`)
     .join('\n');
   setText('Equipment', equipText);
   if (character.currency) {

@@ -76,10 +76,10 @@ export const WEAPONS = {
 // Equip Weapon / Equip Armor pickers.
 export const GEAR = {
   // Ammunition
-  'Arrows (20)': { name: 'Arrows (20)', cost: '1 gp', weight: 1, effect: 'Ammunition for shortbows and longbows.' },
-  'Crossbow Bolts (20)': { name: 'Crossbow Bolts (20)', cost: '1 gp', weight: 1.5, effect: 'Ammunition for crossbows.' },
-  'Sling Bullets (20)': { name: 'Sling Bullets (20)', cost: '4 cp', weight: 1.5, effect: 'Ammunition for slings.' },
-  'Blowgun Needles (50)': { name: 'Blowgun Needles (50)', cost: '1 gp', weight: 1, effect: 'Ammunition for blowguns.' },
+  'Arrows (20)': { name: 'Arrows (20)', cost: '1 gp', weight: 1, effect: 'Ammunition for shortbows and longbows. Sold in bundles of 20 — packing one adds 20 to your quiver count.' },
+  'Crossbow Bolts (20)': { name: 'Crossbow Bolts (20)', cost: '1 gp', weight: 1.5, effect: 'Ammunition for crossbows. Sold in bundles of 20 — packing one adds 20 to your count.' },
+  'Sling Bullets (20)': { name: 'Sling Bullets (20)', cost: '4 cp', weight: 1.5, effect: 'Ammunition for slings. Sold in bundles of 20 — packing one adds 20 to your count.' },
+  'Blowgun Needles (50)': { name: 'Blowgun Needles (50)', cost: '1 gp', weight: 1, effect: 'Ammunition for blowguns. Sold in bundles of 50 — packing one adds 50 to your count.' },
 
   // Throwables and consumables
   'Acid (vial)': { name: 'Acid (vial)', cost: '25 gp', weight: 1, effect: 'Splash within 5 ft or throw up to 20 ft: 2d6 acid damage on hit.' },
@@ -215,6 +215,13 @@ export const AMMUNITION = {
   'Sling Bullets (20)': 20,
   'Blowgun Needles (50)': 50
 };
+
+// Display name for ammunition: strips the bundle suffix so a chip
+// reads "Crossbow Bolts" — the counter beside it holds the units.
+// (Storage keys keep their PHB names; this is display only.)
+export const ammoLabel = (name) => AMMUNITION[name]
+  ? name.replace(/\s*\(\d+\)\s*$/, '')
+  : name;
 
 // Inventory entries are stacking items: { name, qty, important }.
 // Ammo qty counts single units; everything else counts copies. Legacy

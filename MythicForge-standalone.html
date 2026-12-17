@@ -24476,10 +24476,10 @@ const WEAPONS = {
 // Equip Weapon / Equip Armor pickers.
 const GEAR = {
   // Ammunition
-  'Arrows (20)': { name: 'Arrows (20)', cost: '1 gp', weight: 1, effect: 'Ammunition for shortbows and longbows.' },
-  'Crossbow Bolts (20)': { name: 'Crossbow Bolts (20)', cost: '1 gp', weight: 1.5, effect: 'Ammunition for crossbows.' },
-  'Sling Bullets (20)': { name: 'Sling Bullets (20)', cost: '4 cp', weight: 1.5, effect: 'Ammunition for slings.' },
-  'Blowgun Needles (50)': { name: 'Blowgun Needles (50)', cost: '1 gp', weight: 1, effect: 'Ammunition for blowguns.' },
+  'Arrows (20)': { name: 'Arrows (20)', cost: '1 gp', weight: 1, effect: 'Ammunition for shortbows and longbows. Sold in bundles of 20 — packing one adds 20 to your quiver count.' },
+  'Crossbow Bolts (20)': { name: 'Crossbow Bolts (20)', cost: '1 gp', weight: 1.5, effect: 'Ammunition for crossbows. Sold in bundles of 20 — packing one adds 20 to your count.' },
+  'Sling Bullets (20)': { name: 'Sling Bullets (20)', cost: '4 cp', weight: 1.5, effect: 'Ammunition for slings. Sold in bundles of 20 — packing one adds 20 to your count.' },
+  'Blowgun Needles (50)': { name: 'Blowgun Needles (50)', cost: '1 gp', weight: 1, effect: 'Ammunition for blowguns. Sold in bundles of 50 — packing one adds 50 to your count.' },
 
   // Throwables and consumables
   'Acid (vial)': { name: 'Acid (vial)', cost: '25 gp', weight: 1, effect: 'Splash within 5 ft or throw up to 20 ft: 2d6 acid damage on hit.' },
@@ -24616,6 +24616,13 @@ const AMMUNITION = {
   'Blowgun Needles (50)': 50
 };
 
+// Display name for ammunition: strips the bundle suffix so a chip
+// reads "Crossbow Bolts" — the counter beside it holds the units.
+// (Storage keys keep their PHB names; this is display only.)
+const ammoLabel = (name) => AMMUNITION[name]
+  ? name.replace(/\s*\(\d+\)\s*$/, '')
+  : name;
+
 // Inventory entries are stacking items: { name, qty, important }.
 // Ammo qty counts single units; everything else counts copies. Legacy
 // string inventories migrate on the fly — one string becomes one
@@ -24633,7 +24640,7 @@ function normalizeInventory(inv) {
   return items;
 }
 
-__MF["js/data/equipment.js"] = { ARMOR, WEAPONS, GEAR, findArmorKeyByName, isTrackedElsewhere, AMMUNITION, normalizeInventory };
+__MF["js/data/equipment.js"] = { ARMOR, WEAPONS, GEAR, findArmorKeyByName, isTrackedElsewhere, AMMUNITION, ammoLabel, normalizeInventory };
 })();
 
 /* ===== js/data/classes.js ===== */
@@ -36205,7 +36212,7 @@ const { CLASSES } = __MF["js/data/classes.js"];
 const { BACKGROUNDS } = __MF["js/data/backgrounds.js"];
 const { SPELLS } = __MF["js/data/spells.js"];
 const { SUBCLASSES, PACT_BOONS, ELDRITCH_INVOCATIONS } = __MF["js/data/subclasses.js"];
-const { isTrackedElsewhere, normalizeInventory } = __MF["js/data/equipment.js"];
+const { isTrackedElsewhere, normalizeInventory, ammoLabel } = __MF["js/data/equipment.js"];
 const { calculateDerivedStats, formatModifier } = __MF["js/services/characterModel.js"];
 
 function base64ToUint8Array(base64) {
@@ -36495,7 +36502,7 @@ async function generateCharacterPDF(character) {
   // repeat here. Quantities and importance travel with each item.
   let equipText = normalizeInventory(character.inventory)
     .filter(it => !isTrackedElsewhere(character, it.name))
-    .map(it => `${it.name}${it.qty > 1 ? ' x' + it.qty : ''}${it.important ? ' *' : ''}`)
+    .map(it => `${ammoLabel(it.name)}${it.qty > 1 ? ' x' + it.qty : ''}${it.important ? ' *' : ''}`)
     .join('\n');
   setText('Equipment', equipText);
   if (character.currency) {
@@ -39414,7 +39421,7 @@ const { BACKGROUNDS } = __MF["js/data/backgrounds.js"];
 const { SPELLS, bySpellName, spellBadgeClass, getSpellsForClass, isPreparedClass, isKnownOnlyClass } = __MF["js/data/spells.js"];
 const { openBackgroundDetailModal } = __MF["js/components/backgroundDetailModal.js"];
 const { calculateDerivedStats, formatModifier } = __MF["js/services/characterModel.js"];
-const { ARMOR, WEAPONS, GEAR, AMMUNITION, normalizeInventory, isTrackedElsewhere, findArmorKeyByName } = __MF["js/data/equipment.js"];
+const { ARMOR, WEAPONS, GEAR, AMMUNITION, normalizeInventory, isTrackedElsewhere, findArmorKeyByName, ammoLabel } = __MF["js/data/equipment.js"];
 const { isFavorite } = __MF["js/services/favoritesService.js"];
 const { saveCharacter, exportCharacterToJSON } = __MF["js/services/storageService.js"];
 const { getNotes, saveNote, deleteNote } = __MF["js/services/notesService.js"];
@@ -40681,7 +40688,7 @@ class CharacterSheet {
               <button type="button" class="gear-pick-btn p-2.5 rounded-lg border text-left transition ${n ? 'border-emerald-600/50 bg-emerald-500/10' : 'border-stone-800 bg-stone-900 hover:border-stone-700'}" data-gear="${name}">
                 <div class="flex items-center justify-between gap-2">
                   <span class="font-bold text-xs text-stone-100 flex items-center gap-1.5">
-                    <i data-lucide="${itemIcon(name)}" class="w-3.5 h-3.5 text-amber-800 shrink-0"></i> ${name}
+                    <i data-lucide="${itemIcon(name)}" class="w-3.5 h-3.5 text-amber-800 shrink-0"></i> ${ammoLabel(name)}
                   </span>
                   <span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${n ? 'bg-emerald-500/20 text-emerald-800' : 'bg-stone-800 text-stone-500'}">${n ? '×' + n + ' packed' : g.cost}</span>
                 </div>
@@ -41560,7 +41567,7 @@ class CharacterSheet {
             ${visiblePack.map(it => AMMUNITION[it.name] ? `
             <span class="pack-chip flex flex-wrap items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg bg-stone-950 border ${it.important ? 'border-amber-700/60' : 'border-amber-700/40'} transition" data-search="${esc(it.name).toLowerCase()}">
               <i data-lucide="crosshair" class="w-3.5 h-3.5 text-amber-800 shrink-0"></i>
-              <span class="text-xs text-stone-100">${it.name}</span>
+              <span class="text-xs text-stone-100">${ammoLabel(it.name)}</span>
               <span class="flex items-center gap-1">
                 <button type="button" class="ammo-adjust-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 border border-amber-700/30 text-amber-800 hover:bg-amber-500/25 transition" data-item="${esc(it.name)}" data-delta="-1">−</button>
                 <span class="text-xs font-black font-medieval text-amber-700 min-w-[1.5rem] text-center">${it.qty}</span>

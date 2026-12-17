@@ -5,7 +5,7 @@ import { BACKGROUNDS } from '../data/backgrounds.js';
 import { SPELLS, bySpellName, spellBadgeClass, getSpellsForClass, isPreparedClass, isKnownOnlyClass } from '../data/spells.js';
 import { openBackgroundDetailModal } from './backgroundDetailModal.js';
 import { calculateDerivedStats, formatModifier } from '../services/characterModel.js';
-import { ARMOR, WEAPONS, GEAR, AMMUNITION, normalizeInventory, isTrackedElsewhere, findArmorKeyByName } from '../data/equipment.js';
+import { ARMOR, WEAPONS, GEAR, AMMUNITION, normalizeInventory, isTrackedElsewhere, findArmorKeyByName, ammoLabel } from '../data/equipment.js';
 import { isFavorite } from '../services/favoritesService.js';
 import { saveCharacter, exportCharacterToJSON } from '../services/storageService.js';
 import { getNotes, saveNote, deleteNote } from '../services/notesService.js';
@@ -1272,7 +1272,7 @@ export class CharacterSheet {
               <button type="button" class="gear-pick-btn p-2.5 rounded-lg border text-left transition ${n ? 'border-emerald-600/50 bg-emerald-500/10' : 'border-stone-800 bg-stone-900 hover:border-stone-700'}" data-gear="${name}">
                 <div class="flex items-center justify-between gap-2">
                   <span class="font-bold text-xs text-stone-100 flex items-center gap-1.5">
-                    <i data-lucide="${itemIcon(name)}" class="w-3.5 h-3.5 text-amber-800 shrink-0"></i> ${name}
+                    <i data-lucide="${itemIcon(name)}" class="w-3.5 h-3.5 text-amber-800 shrink-0"></i> ${ammoLabel(name)}
                   </span>
                   <span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${n ? 'bg-emerald-500/20 text-emerald-800' : 'bg-stone-800 text-stone-500'}">${n ? '×' + n + ' packed' : g.cost}</span>
                 </div>
@@ -2151,7 +2151,7 @@ export class CharacterSheet {
             ${visiblePack.map(it => AMMUNITION[it.name] ? `
             <span class="pack-chip flex flex-wrap items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg bg-stone-950 border ${it.important ? 'border-amber-700/60' : 'border-amber-700/40'} transition" data-search="${esc(it.name).toLowerCase()}">
               <i data-lucide="crosshair" class="w-3.5 h-3.5 text-amber-800 shrink-0"></i>
-              <span class="text-xs text-stone-100">${it.name}</span>
+              <span class="text-xs text-stone-100">${ammoLabel(it.name)}</span>
               <span class="flex items-center gap-1">
                 <button type="button" class="ammo-adjust-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 border border-amber-700/30 text-amber-800 hover:bg-amber-500/25 transition" data-item="${esc(it.name)}" data-delta="-1">−</button>
                 <span class="text-xs font-black font-medieval text-amber-700 min-w-[1.5rem] text-center">${it.qty}</span>
