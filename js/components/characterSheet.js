@@ -1412,7 +1412,8 @@ export class CharacterSheet {
         </div>
         <div id="item-detail-body" class="p-5 overflow-y-auto flex-1 space-y-4"></div>
         <div class="leather-header px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-          <span class="text-[11px] on-parchment-muted">Everything saves the moment you tap.</span>
+          <button type="button" id="item-detail-remove-btn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600/90 hover:bg-rose-600 text-white transition flex items-center gap-1.5 shrink-0"></button>
+          <span class="text-[11px] on-parchment-muted mr-auto">Everything saves the moment you tap.</span>
           <button type="button" id="item-detail-done-btn" class="px-5 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white text-sm font-black transition shrink-0">Done</button>
         </div>
       </div>
@@ -1449,9 +1450,6 @@ export class CharacterSheet {
           <button type="button" id="item-detail-star-btn" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${it.important ? 'bg-amber-500/20 border border-amber-600/40 text-amber-800' : 'bg-stone-900 border border-stone-800 text-stone-600 hover:border-stone-600'}">
             <i data-lucide="star" class="w-3.5 h-3.5 ${it.important ? 'fill-current' : ''}"></i> ${it.important ? 'Important — tap to unstar' : 'Mark as important'}
           </button>
-          <button type="button" id="item-detail-remove-btn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600/90 hover:bg-rose-600 text-white transition flex items-center gap-1.5">
-            <i data-lucide="x" class="w-3.5 h-3.5"></i> ${isAmmo ? 'Discard all ' + it.qty : it.qty > 1 ? 'Remove one' : 'Remove'}
-          </button>
         </div>
       `;
       if (window.lucide) window.lucide.createIcons();
@@ -1462,10 +1460,17 @@ export class CharacterSheet {
         });
       });
       body.querySelector('#item-detail-star-btn')?.addEventListener('click', () => mutate(t => { t.important = !t.important; }));
-      body.querySelector('#item-detail-remove-btn')?.addEventListener('click', () => {
-        if (isAmmo) mutate(t => { t.qty = 0; });
-        else mutate(t => { t.qty = (t.qty || 1) - 1; });
-      });
+      // Removal lives in the footer, far from the star: label refreshes
+      // with the count, and onclick assignment keeps listeners from stacking.
+      const removeBtn = backdrop.querySelector('#item-detail-remove-btn');
+      if (removeBtn) {
+        removeBtn.innerHTML = `<i data-lucide="x" class="w-3.5 h-3.5"></i> ${isAmmo ? 'Discard all ' + it.qty : it.qty > 1 ? 'Remove one' : 'Remove'}`;
+        if (window.lucide) window.lucide.createIcons();
+        removeBtn.onclick = () => {
+          if (isAmmo) mutate(t => { t.qty = 0; });
+          else mutate(t => { t.qty = (t.qty || 1) - 1; });
+        };
+      }
     };
     renderRows();
   }
