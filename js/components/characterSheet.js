@@ -591,6 +591,9 @@ export class CharacterSheet {
 
         </div>
 
+        <!-- Conditions strip: always visible, never buried in a tab -->
+        ${this.renderConditionsPanel()}
+
         <!-- Core Combat Stats Row -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
           
@@ -792,11 +795,9 @@ export class CharacterSheet {
   // armor from the Equipment guide, each with its AC formula, cost,
   // stealth penalty, and Strength threshold. Equipping is one tap and
   // the AC card updates immediately.
-  // ⚠ Conditions panel (Combat tab): tap Add Condition to tag this
-  // hero with any of the fifteen PHB conditions. Each badge shows a
-  // one-line reminder of what it does (full explanation on hover and
-  // in the picker), and the list is never cleared automatically —
-  // remove a condition when its effect ends.
+  // ⚠ Conditions strip — always visible above the tabs, never buried
+  // in a tab pane. Compact chips (hover for the one-line reminder, ✕ to
+  // clear one), Clear All, and the Add Condition picker.
   renderConditionsPanel() {
     const char = this.character;
     const active = (char.conditions || [])
@@ -804,39 +805,25 @@ export class CharacterSheet {
       .filter(x => x.c);
 
     return `
-      <div class="p-4 rounded-xl bg-stone-950 border border-stone-800 space-y-3 shadow">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h4 class="font-bold text-sm font-medieval text-stone-100 flex items-center gap-2">
-            <i data-lucide="activity" class="w-4 h-4 text-amber-400"></i> Conditions
-          </h4>
-          <div class="flex items-center gap-2">
-            ${active.length ? `
-            <button id="clear-conditions-btn" class="px-3 py-1.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs font-bold border border-stone-700 transition" title="Remove every condition">Clear All</button>
-            ` : ''}
-            <button id="add-condition-btn" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow" title="Browse every PHB condition, explained">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Condition
-            </button>
-          </div>
-        </div>
+      <div class="p-3.5 rounded-2xl bg-stone-900 border ${active.length ? 'border-rose-700/40' : 'border-stone-800'} shadow-xl flex flex-wrap items-center gap-2">
+        <span class="text-xs uppercase tracking-wider font-bold ${active.length ? 'text-rose-800' : 'text-stone-500'} flex items-center gap-1.5">
+          <i data-lucide="activity" class="w-4 h-4"></i> Conditions
+        </span>
         ${active.length === 0 ? `
-          <p class="text-xs text-stone-400 leading-relaxed">No conditions — ${char.name} is fighting fit. If a spell or monster tags them with Blinded, Poisoned, Prone or friends, tap <strong>Add Condition</strong>: every option comes explained, and each badge here reminds you what it does.</p>
-        ` : `
-          <div class="space-y-2">
-            ${active.map(({ id, c }) => `
-            <div class="p-2.5 rounded-lg bg-stone-900 border border-rose-500/40 flex items-start gap-2.5">
-              <i data-lucide="${c.icon}" class="w-5 h-5 text-rose-400 shrink-0 mt-0.5"></i>
-              <div class="min-w-0 flex-1">
-                <div class="font-bold text-sm text-stone-100">${c.name}</div>
-                <div class="text-xs text-stone-300 mt-0.5 leading-snug" title="${c.description}">${c.summary}</div>
-              </div>
-              <button class="condition-remove-btn p-1.5 rounded-lg text-stone-500 hover:text-rose-300 hover:bg-stone-800 transition shrink-0" data-condition="${id}" title="Remove — the effect has ended">
-                <i data-lucide="x" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
-            `).join('')}
-          </div>
-          <p class="text-[10px] text-stone-500 leading-relaxed">Rests never clear conditions — remove a badge when its effect ends. Full rules: Rules Cheat Sheet → Conditions.</p>
-        `}
+          <span class="text-xs italic" style="color:#8b6f3a">${char.name} is fighting fit — nothing ails them.</span>
+        ` : active.map(({ id, c }) => `
+          <span class="flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-lg bg-rose-500/15 border border-rose-700/40 text-rose-800 text-xs font-bold" title="${c.summary}">
+            <i data-lucide="${c.icon}" class="w-3.5 h-3.5 text-rose-700 shrink-0"></i> ${c.name}
+            <button class="condition-remove-btn p-0.5 rounded text-rose-800/70 hover:text-rose-900 transition shrink-0" data-condition="${id}" title="Remove — the effect has ended">
+              <i data-lucide="x" class="w-3 h-3"></i>
+            </button>
+          </span>`).join('')}
+        ${active.length ? `
+          <button id="clear-conditions-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition" title="Remove every condition">Clear All</button>
+        ` : ''}
+        <button id="add-condition-btn" class="ml-auto px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow shrink-0" title="Browse every PHB condition, explained — rests never clear them; remove when the effect ends">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Condition
+        </button>
       </div>
     `;
   }
@@ -1608,8 +1595,6 @@ export class CharacterSheet {
         </div>
 
         ${this.renderKiPanel(derived)}
-
-        ${this.renderConditionsPanel()}
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           ${derived.attacks.map(atk => `
