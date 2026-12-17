@@ -920,9 +920,9 @@ export class CharacterSheet {
         <button type="button" class="condition-pick-card p-3 rounded-xl border text-left transition ${isActive ? 'border-rose-600/50 bg-rose-500/10' : 'border-stone-800 bg-stone-900 hover:border-stone-700'}" data-condition="${id}">
           <div class="flex items-center justify-between gap-2">
             <span class="font-bold text-sm text-stone-100 flex items-center gap-1.5">
-              <i data-lucide="${c.icon}" class="w-4 h-4 ${isActive ? 'text-rose-400' : 'text-amber-400'}"></i> ${c.name}
+              <i data-lucide="${c.icon}" class="w-4 h-4 ${isActive ? 'text-rose-700' : 'text-amber-400'}"></i> ${c.name}
             </span>
-            <span class="condition-active-tag text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isActive ? 'bg-rose-500/20 border border-rose-600/40 text-rose-300' : 'bg-stone-800 text-stone-500'}">${isActive ? '✓ Active' : 'Add'}</span>
+            <span class="condition-active-tag text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isActive ? 'is-active bg-rose-700 border border-rose-800 shadow-sm' : 'bg-stone-800 text-stone-500'}">${isActive ? '✓ Active' : 'Add'}</span>
           </div>
           <div class="text-[11px] text-stone-400 mt-1.5 leading-relaxed">${c.description}</div>
         </button>
@@ -941,7 +941,7 @@ export class CharacterSheet {
             <span class="font-bold text-sm text-stone-100 flex items-center gap-1.5">
               <i data-lucide="battery-low" class="w-4 h-4 text-rose-400"></i> Exhaustion
             </span>
-            <span class="condition-active-tag text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${level ? 'bg-rose-500/20 border border-rose-600/40 text-rose-300' : 'bg-stone-800 text-stone-500'}">${level ? 'Level ' + level : 'Add'}</span>
+            <span class="condition-active-tag text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${level ? 'is-active bg-rose-700 border border-rose-800 shadow-sm' : 'bg-stone-800 text-stone-500'}">${level ? 'Level ' + level : 'Add'}</span>
           </div>
           <div class="text-[11px] text-stone-400 mt-1.5 leading-relaxed">${c.description}</div>
           <div class="flex flex-wrap items-center gap-1.5 mt-2.5 pt-2.5" style="border-top:1px dotted rgba(92,58,33,0.35)">
@@ -1011,10 +1011,10 @@ export class CharacterSheet {
         const tag = btn.querySelector('.condition-active-tag');
         if (tag) {
           tag.textContent = nowActive ? '✓ Active' : 'Add';
-          tag.className = `condition-active-tag text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${nowActive ? 'bg-rose-500/20 border border-rose-600/40 text-rose-300' : 'bg-stone-800 text-stone-500'}`;
+          tag.className = `condition-active-tag text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${nowActive ? 'is-active bg-rose-700 border border-rose-800 shadow-sm' : 'bg-stone-800 text-stone-500'}`;
         }
         const iconEl = btn.querySelector('svg');
-        if (iconEl) iconEl.classList.toggle('text-rose-400', nowActive);
+        if (iconEl) iconEl.classList.toggle('text-rose-700', nowActive);
         this.render();
       });
     });
@@ -1042,7 +1042,7 @@ export class CharacterSheet {
           const tag = cardEl.querySelector('.condition-active-tag');
           if (tag) {
             tag.textContent = lvl ? 'Level ' + lvl : 'Add';
-            tag.className = `condition-active-tag text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${lvl ? 'bg-rose-500/20 border border-rose-600/40 text-rose-300' : 'bg-stone-800 text-stone-500'}`;
+            tag.className = `condition-active-tag text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${lvl ? 'is-active bg-rose-700 border border-rose-800 shadow-sm' : 'bg-stone-800 text-stone-500'}`;
           }
         }
       });

@@ -202,6 +202,13 @@ select.book-input { font-family: Georgia, serif; }
 .leather-panel .bg-stone-900\/90, .leather-panel .bg-stone-950\/90,
 .leather-panel .bg-stone-800 { background-color: #fffdf5 !important; box-shadow: none !important; }
 .leather-panel .border-stone-700, .leather-panel .border-stone-800 { border-color: rgba(92, 58, 33, 0.35) !important; }
+/* Active-state pills in the Condition picker: solid crimson with white
+   lettering. Beats the .leather-panel .text-white ink remap above. */
+.leather-panel .condition-active-tag.is-active {
+  background-color: #b9342a !important;
+  border: 1px solid #7f1d1d !important;
+  color: #ffffff !important;
+}
 .leather-panel input, .leather-panel select, .leather-panel textarea {
   background: #fffdf5 !important;
   color: #3e2812 !important;
