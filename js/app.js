@@ -17,16 +17,23 @@ import { SPELLS, bySpellName } from './data/spells.js';
 import { calculateDerivedStats } from './services/characterModel.js';
 import { getFavorites, toggleFavorite } from './services/favoritesService.js';
 import { getNotes, saveNote, deleteNote } from './services/notesService.js';
-import { CONDITIONS } from './data/conditions.js';
+import { CONDITIONS, exhaustionEffectText } from './data/conditions.js';
 
 // Tiny rose pills for a hero's active conditions, shown on the roster
 // card and folder rows the same way the ☠ DEAD badge marks the fallen.
 // Hovering a pill shows the one-line reminder of what it does.
-const conditionPills = (c) => (c.conditions || [])
-  .map(id => CONDITIONS[id])
-  .filter(Boolean)
-  .map(cond => `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-rose-950/70 border border-rose-700 text-rose-200 whitespace-nowrap" title="${cond.summary}">${cond.name}</span>`)
-  .join('');
+// Exhaustion shows its level (1-6, PHB cumulative).
+const conditionPills = (c) => {
+  const hasLegacyExh = (c.conditions || []).includes('exhaustion');
+  const exh = Math.max(c.exhaustion || 0, hasLegacyExh ? 1 : 0);
+  const exhPill = exh ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-rose-950/70 border border-rose-700 text-rose-200 whitespace-nowrap" title="${exhaustionEffectText(exh)} — a long rest removes one level">Exhaustion ${exh}</span>` : '';
+  return exhPill + (c.conditions || [])
+    .filter(id => id !== 'exhaustion')
+    .map(id => CONDITIONS[id])
+    .filter(Boolean)
+    .map(cond => `<span class="text-[11px] font-bold px-2 py-0.5 rounded bg-rose-950/70 border border-rose-700 text-rose-200 whitespace-nowrap" title="${cond.summary}">${cond.name}</span>`)
+    .join('');
+};
 
 class App {
   constructor() {

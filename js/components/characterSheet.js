@@ -9,7 +9,7 @@ import { ARMOR, WEAPONS, GEAR, AMMUNITION, normalizeInventory, isTrackedElsewher
 import { isFavorite } from '../services/favoritesService.js';
 import { saveCharacter, exportCharacterToJSON } from '../services/storageService.js';
 import { getNotes, saveNote, deleteNote } from '../services/notesService.js';
-import { CONDITIONS } from '../data/conditions.js';
+import { CONDITIONS, EXHAUSTION_LEVEL_EFFECTS, exhaustionEffectText } from '../data/conditions.js';
 
 // Backpack item icons: a few familiar keywords pick a fitting icon,
 // everything else packs into a generic parcel. Purely cosmetic.
@@ -800,26 +800,41 @@ export class CharacterSheet {
   // clear one), Clear All, and the Add Condition picker.
   renderConditionsPanel() {
     const char = this.character;
+    // Exhaustion is level-based (1-6) and tracked on char.exhaustion;
+    // a legacy 'exhaustion' entry in conditions counts as level 1.
+    const hasLegacyExh = (char.conditions || []).includes('exhaustion');
+    const exhaustion = Math.max(char.exhaustion || 0, hasLegacyExh ? 1 : 0);
     const active = (char.conditions || [])
+      .filter(id => id !== 'exhaustion')
       .map(id => ({ id, c: CONDITIONS[id] }))
       .filter(x => x.c);
+    const anyState = active.length > 0 || exhaustion > 0;
 
     return `
-      <div class="p-3.5 rounded-2xl bg-stone-900 border ${active.length ? 'border-rose-700/40' : 'border-stone-800'} shadow-xl flex flex-wrap items-center gap-2">
-        <span class="text-xs uppercase tracking-wider font-bold ${active.length ? 'text-rose-800' : 'text-stone-500'} flex items-center gap-1.5">
+      <div class="p-3.5 rounded-2xl bg-stone-900 border ${anyState ? 'border-rose-700/40' : 'border-stone-800'} shadow-xl flex flex-wrap items-center gap-2">
+        <span class="text-xs uppercase tracking-wider font-bold ${anyState ? 'text-rose-800' : 'text-stone-500'} flex items-center gap-1.5">
           <i data-lucide="activity" class="w-4 h-4"></i> Conditions
         </span>
-        ${active.length === 0 ? `
+        ${exhaustion > 0 ? `
+        <span class="flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg bg-rose-500/15 border border-rose-700/40 text-rose-800 text-xs font-bold" title="Level ${exhaustion}: ${exhaustionEffectText(exhaustion)} — a long rest removes one level.">
+          <i data-lucide="battery-low" class="w-3.5 h-3.5 text-rose-700 shrink-0"></i> Exhaustion ${exhaustion}
+          <span class="flex items-center gap-1">
+            <button type="button" class="exh-adjust-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/15 border border-rose-700/30 text-rose-800 hover:bg-rose-500/25 transition" data-exh-delta="-1" title="Recover one level">−</button>
+            <button type="button" class="exh-adjust-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/15 border border-rose-700/30 text-rose-800 hover:bg-rose-500/25 transition" data-exh-delta="1" ${exhaustion >= 6 ? 'disabled' : ''} title="Worsen one level (6 = death)">+</button>
+          </span>
+        </span>` : ''}
+        ${anyState ? '' : `
           <span class="text-xs italic" style="color:#8b6f3a">${char.name} is fighting fit — nothing ails them.</span>
-        ` : active.map(({ id, c }) => `
+        `}
+        ${active.map(({ id, c }) => `
           <span class="flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-lg bg-rose-500/15 border border-rose-700/40 text-rose-800 text-xs font-bold" title="${c.summary}">
             <i data-lucide="${c.icon}" class="w-3.5 h-3.5 text-rose-700 shrink-0"></i> ${c.name}
             <button class="condition-remove-btn p-0.5 rounded text-rose-800/70 hover:text-rose-900 transition shrink-0" data-condition="${id}" title="Remove — the effect has ended">
               <i data-lucide="x" class="w-3 h-3"></i>
             </button>
           </span>`).join('')}
-        ${active.length ? `
-          <button id="clear-conditions-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition" title="Remove every condition">Clear All</button>
+        ${anyState ? `
+          <button id="clear-conditions-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 transition" title="Remove every condition and all exhaustion">Clear All</button>
         ` : ''}
         <button id="add-condition-btn" class="ml-auto px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow shrink-0" title="Browse every PHB condition, explained — rests never clear them; remove when the effect ends">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Condition
@@ -857,6 +872,30 @@ export class CharacterSheet {
       `;
     };
 
+    // Exhaustion is level-based (1-6): tap a level to set it, tap the
+    // current level again to clear. A div (not a button) so the level
+    // buttons can nest inside.
+    const exhaustionCard = (c) => {
+      const hasLegacy = (char.conditions || []).includes('exhaustion');
+      const level = Math.max(char.exhaustion || 0, hasLegacy ? 1 : 0);
+      return `
+        <div class="condition-pick-card p-3 rounded-xl border text-left transition ${level ? 'border-rose-600/50 bg-rose-500/10' : 'bg-stone-950 border-stone-800 hover:border-stone-600'}" data-condition="exhaustion">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-sm text-stone-100 flex items-center gap-1.5">
+              <i data-lucide="battery-low" class="w-4 h-4 text-rose-400"></i> Exhaustion
+            </span>
+            <span class="condition-active-tag text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${level ? 'bg-rose-500/20 border border-rose-600/40 text-rose-300' : 'bg-stone-800 text-stone-500'}">${level ? 'Level ' + level : 'Add'}</span>
+          </div>
+          <div class="text-[11px] text-stone-400 mt-1.5 leading-relaxed">${c.description}</div>
+          <div class="flex flex-wrap items-center gap-1.5 mt-2.5 pt-2.5" style="border-top:1px dotted rgba(92,58,33,0.35)">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-stone-500">Level</span>
+            ${[1, 2, 3, 4, 5, 6].map(l => `
+            <button type="button" class="exh-level-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${level === l ? 'bg-rose-600 text-white' : 'bg-stone-800 border border-stone-700 text-stone-500 hover:border-rose-700/50'}" data-exh-level="${l}" title="${l}. ${EXHAUSTION_LEVEL_EFFECTS[l - 1]}${l > 1 ? ' (plus everything above it)' : ''}">${l}</button>`).join('')}
+          </div>
+        </div>
+      `;
+    };
+
     const backdrop = document.createElement('div');
     backdrop.className = 'fixed inset-0 z-[70] backdrop-blur-md flex items-center justify-center p-4';
     backdrop.style.background = 'rgba(43,26,12,0.65)';
@@ -876,7 +915,7 @@ export class CharacterSheet {
         </div>
         <div class="p-5 overflow-y-auto flex-1">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            ${Object.entries(CONDITIONS).map(([id, c]) => card(id, c)).join('')}
+            ${Object.entries(CONDITIONS).map(([id, c]) => id === 'exhaustion' ? exhaustionCard(c) : card(id, c)).join('')}
           </div>
         </div>
         <div class="leather-header px-6 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -896,6 +935,8 @@ export class CharacterSheet {
     backdrop.querySelectorAll('.condition-pick-card').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-condition');
+        // Exhaustion manages its own levels via its inner buttons.
+        if (id === 'exhaustion') return;
         char.conditions = char.conditions || [];
         const i = char.conditions.indexOf(id);
         const nowActive = i < 0;
@@ -918,6 +959,35 @@ export class CharacterSheet {
         const iconEl = btn.querySelector('svg');
         if (iconEl) iconEl.classList.toggle('text-rose-400', nowActive);
         this.render();
+      });
+    });
+
+    // Exhaustion level buttons: tap a level to set it, tap the current
+    // level again to clear. Card refreshes in place — no re-animation.
+    host.querySelectorAll('.exh-level-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const l = parseInt(btn.getAttribute('data-exh-level'), 10) || 0;
+        const hasLegacy = (char.conditions || []).includes('exhaustion');
+        const cur = Math.max(char.exhaustion || 0, hasLegacy ? 1 : 0);
+        char.exhaustion = (cur === l) ? 0 : l;
+        if (hasLegacy) char.conditions = char.conditions.filter(other => other !== 'exhaustion');
+        this.save();
+        this.render();
+        const cardEl = host.querySelector('.condition-pick-card[data-condition="exhaustion"]');
+        if (cardEl) {
+          const lvl = char.exhaustion || 0;
+          cardEl.className = `condition-pick-card p-3 rounded-xl border text-left transition ${lvl ? 'border-rose-600/50 bg-rose-500/10' : 'bg-stone-950 border-stone-800 hover:border-stone-600'}`;
+          cardEl.querySelectorAll('.exh-level-btn').forEach(b => {
+            const bl = parseInt(b.getAttribute('data-exh-level'), 10);
+            b.className = `exh-level-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${lvl === bl ? 'bg-rose-600 text-white' : 'bg-stone-800 border border-stone-700 text-stone-500 hover:border-rose-700/50'}`;
+          });
+          const tag = cardEl.querySelector('.condition-active-tag');
+          if (tag) {
+            tag.textContent = lvl ? 'Level ' + lvl : 'Add';
+            tag.className = `condition-active-tag text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${lvl ? 'bg-rose-500/20 border border-rose-600/40 text-rose-300' : 'bg-stone-800 text-stone-500'}`;
+          }
+        }
       });
     });
   }
@@ -2510,8 +2580,15 @@ export class CharacterSheet {
           this.character.spells.expendedSlots = {};
         }
         if (isKiMonk) this.character.kiSpent = 0;
+        // PHB: finishing a long rest removes one level of exhaustion.
+        const hadLegacyExh = (this.character.conditions || []).includes('exhaustion');
+        const exhLevel = Math.max(this.character.exhaustion || 0, hadLegacyExh ? 1 : 0);
+        if (exhLevel > 0) {
+          this.character.exhaustion = exhLevel - 1;
+          if (hadLegacyExh) this.character.conditions = this.character.conditions.filter(c => c !== 'exhaustion');
+        }
         this.save();
-        await window.dndApp.ask({ title: 'Long Rest', message: `Long Rest complete! Fully healed and spell slots refreshed.${isKiMonk ? ' All Ki points are restored.' : ''}`, confirmText: 'OK' });
+        await window.dndApp.ask({ title: 'Long Rest', message: `Long Rest complete! Fully healed and spell slots refreshed.${isKiMonk ? ' All Ki points are restored.' : ''}${exhLevel > 0 ? ' One level of exhaustion fades.' : ''}`, confirmText: 'OK' });
         this.render();
     });
 
@@ -2873,10 +2950,13 @@ export class CharacterSheet {
     });
 
     // Conditions: Add opens the explained picker; badges and Clear All
-    // manage the list. Nothing is ever cleared automatically.
+    // manage the list. Exhaustion levels step with their own buttons.
+    // Nothing is ever cleared automatically (except the PHB rule:
+    // a long rest removes one exhaustion level).
     document.getElementById('add-condition-btn')?.addEventListener('click', () => this.openAddConditionModal());
     document.getElementById('clear-conditions-btn')?.addEventListener('click', () => {
       this.character.conditions = [];
+      this.character.exhaustion = 0;
       this.save();
       this.render();
     });
@@ -2884,6 +2964,17 @@ export class CharacterSheet {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-condition');
         this.character.conditions = (this.character.conditions || []).filter(c => c !== id);
+        this.save();
+        this.render();
+      });
+    });
+    document.querySelectorAll('.exh-adjust-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const delta = parseInt(btn.getAttribute('data-exh-delta'), 10) || 0;
+        const hasLegacy = (this.character.conditions || []).includes('exhaustion');
+        const cur = Math.max(this.character.exhaustion || 0, hasLegacy ? 1 : 0);
+        this.character.exhaustion = Math.max(0, Math.min(6, cur + delta));
+        if (hasLegacy) this.character.conditions = this.character.conditions.filter(c => c !== 'exhaustion');
         this.save();
         this.render();
       });

@@ -95,3 +95,19 @@ export const CONDITIONS = {
     description: "Measured in levels 1-6, each adding to the last: 1 — disadvantage on ability checks; 2 — speed halved; 3 — disadvantage on attack rolls and saving throws; 4 — hit point maximum halved; 5 — speed reduced to 0; 6 — death. A long rest removes one level; resting a full day with adequate food and drink removes all of it."
   }
 };
+
+// PHB exhaustion: six cumulative levels, each adding to the last.
+// A long rest removes one level; a full day of rest with food and
+// drink clears them all.
+export const EXHAUSTION_LEVEL_EFFECTS = [
+  'Disadvantage on ability checks',
+  'Speed halved',
+  'Disadvantage on attack rolls and saving throws',
+  'Hit point maximum halved',
+  'Speed reduced to 0',
+  'Death'
+];
+export function exhaustionEffectText(level) {
+  if (!level || level < 1 || level > 6) return '';
+  return EXHAUSTION_LEVEL_EFFECTS.slice(0, level).join(' · ');
+}
