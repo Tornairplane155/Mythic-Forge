@@ -287,11 +287,23 @@ export const PACKS = {
   }
 };
 
+// Items whose count is a live use-tracker: ammunition (arrows fired)
+// and rations (days of food eaten). Their chips show the count up
+// front and the detail modal gives them big -/+ steppers.
+export const isTrackedItem = (name) => !!AMMUNITION[name] || name === 'Rations (1 day)';
+
+// Legacy starter-kit strings that predate the gear-table keys — they
+// normalize onto the real items so they track and describe correctly.
+const INVENTORY_ALIASES = {
+  'Rations (5 days)': { name: 'Rations (1 day)', qty: 5 },
+  'Torch (x4)': { name: 'Torch', qty: 4 },
+  '50 ft hempen rope': { name: 'Rope, hempen (50 feet)', qty: 1 }
+};
+
 // Inventory entries are stacking items: { name, qty, important }.
 // Ammo qty counts single units; everything else counts copies. Packs
-// expand into their contents (SRD list). Legacy string inventories
-// migrate on the fly — one string becomes one copy, or one full
-// bundle for ammunition.
+// expand into their contents (SRD list) and legacy aliases map onto
+// the real gear keys. String inventories migrate on the fly.
 export function normalizeInventory(inv) {
   const items = [];
   const push = (name, qty, important, desc) => {
@@ -307,12 +319,17 @@ export function normalizeInventory(inv) {
     const it = typeof entry === 'string'
       ? { name: entry, qty: AMMUNITION[entry] || 1, important: false }
       : entry;
-    const pack = PACKS[it.name];
-    if (pack) {
-      // A pack is its contents: unpack into the real, trackable items.
-      for (const [n, q] of pack.contents) push(n, q, false, null);
+    const alias = INVENTORY_ALIASES[it.name];
+    if (alias) {
+      push(alias.name, alias.qty, false, null);
     } else {
-      push(it.name, it.qty, it.important, it.desc);
+      const pack = PACKS[it.name];
+      if (pack) {
+        // A pack is its contents: unpack into the real, trackable items.
+        for (const [n, q] of pack.contents) push(n, q, false, null);
+      } else {
+        push(it.name, it.qty, it.important, it.desc);
+      }
     }
   }
   return items;

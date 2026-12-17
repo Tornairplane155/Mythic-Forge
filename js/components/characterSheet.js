@@ -5,7 +5,7 @@ import { BACKGROUNDS } from '../data/backgrounds.js';
 import { SPELLS, bySpellName, spellBadgeClass, getSpellsForClass, isPreparedClass, isKnownOnlyClass } from '../data/spells.js';
 import { openBackgroundDetailModal } from './backgroundDetailModal.js';
 import { calculateDerivedStats, formatModifier } from '../services/characterModel.js';
-import { ARMOR, WEAPONS, GEAR, AMMUNITION, normalizeInventory, isTrackedElsewhere, findArmorKeyByName, ammoLabel } from '../data/equipment.js';
+import { ARMOR, WEAPONS, GEAR, AMMUNITION, normalizeInventory, isTrackedElsewhere, findArmorKeyByName, ammoLabel, isTrackedItem } from '../data/equipment.js';
 import { isFavorite } from '../services/favoritesService.js';
 import { saveCharacter, exportCharacterToJSON } from '../services/storageService.js';
 import { getNotes, saveNote, deleteNote } from '../services/notesService.js';
@@ -1395,6 +1395,7 @@ export class CharacterSheet {
     backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
 
     const isAmmo = !!AMMUNITION[name];
+    const isTracked = isTrackedItem(name);
     const gear = GEAR[name];
 
     backdrop.innerHTML = `
@@ -1404,7 +1405,7 @@ export class CharacterSheet {
             <i data-lucide="${itemIcon(name)}" class="w-6 h-6 on-parchment-crimson"></i>
             <div>
               <h3 class="text-xl font-bold font-medieval on-parchment-crimson">${isAmmo ? ammoLabel(name) : name}</h3>
-              <p class="text-xs on-parchment-muted">${isAmmo ? 'Ammunition — the counter tracks every unit' : gear ? gear.cost + (gear.weight ? ' • ' + gear.weight + ' lb.' : '') + ' • adventuring gear' : 'Custom loot'}</p>
+              <p class="text-xs on-parchment-muted">${isTracked ? (isAmmo ? 'Ammunition — the counter tracks every unit' : 'Food — each point of the counter is one day of rations') : gear ? gear.cost + (gear.weight ? ' • ' + gear.weight + ' lb.' : '') + ' • adventuring gear' : 'Custom loot'}</p>
             </div>
           </div>
           <button type="button" id="item-detail-close-btn" class="p-1.5 rounded-lg on-parchment transition hover:bg-black/10" title="Close">
@@ -1441,7 +1442,7 @@ export class CharacterSheet {
         ${desc
           ? `<p class="text-xs text-stone-400 leading-relaxed">${desc}</p>`
           : `<p class="text-xs text-stone-500 italic leading-relaxed">Your own loot — no rulebook entry, just the story you gave it.</p>`}
-        ${isAmmo ? `
+        ${isTracked ? `
         <div class="flex items-center justify-center gap-4 py-3.5 px-4 rounded-xl bg-stone-900 border border-stone-800">
           <button type="button" class="item-detail-adjust-btn px-4 py-2 rounded-xl text-lg font-bold bg-amber-500/15 border border-amber-700/30 text-amber-800 hover:bg-amber-500/25 transition" data-delta="-1">−</button>
           <span class="text-3xl font-black font-medieval text-amber-700 min-w-[3.5rem] text-center">${it.qty}</span>
@@ -1465,10 +1466,10 @@ export class CharacterSheet {
       // with the count, and onclick assignment keeps listeners from stacking.
       const removeBtn = backdrop.querySelector('#item-detail-remove-btn');
       if (removeBtn) {
-        removeBtn.innerHTML = `<i data-lucide="x" class="w-3.5 h-3.5"></i> ${isAmmo ? 'Discard all ' + it.qty : it.qty > 1 ? 'Remove one' : 'Remove'}`;
+        removeBtn.innerHTML = `<i data-lucide="x" class="w-3.5 h-3.5"></i> ${isTracked ? 'Discard all ' + it.qty : it.qty > 1 ? 'Remove one' : 'Remove'}`;
         if (window.lucide) window.lucide.createIcons();
         removeBtn.onclick = () => {
-          if (isAmmo) mutate(t => { t.qty = 0; });
+          if (isTracked) mutate(t => { t.qty = 0; });
           else mutate(t => { t.qty = (t.qty || 1) - 1; });
         };
       }
@@ -2298,7 +2299,7 @@ export class CharacterSheet {
             <button type="button" class="pack-chip flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-stone-950 border ${it.important ? 'border-amber-700/50' : 'border-stone-800 hover:border-stone-600'} transition cursor-pointer text-left" data-search="${esc(ammoLabel(it.name)).toLowerCase()}" data-item="${esc(it.name)}" title="Tap to inspect">
               <i data-lucide="${itemIcon(it.name)}" class="w-3.5 h-3.5 ${it.important ? 'text-amber-600' : 'text-amber-800'} shrink-0"></i>
               <span class="text-xs text-stone-100">${AMMUNITION[it.name] ? ammoLabel(it.name) : it.name}</span>
-              ${AMMUNITION[it.name]
+              ${isTrackedItem(it.name)
                 ? `<span class="text-xs font-black font-medieval text-amber-700">${it.qty}</span>`
                 : (it.qty > 1 ? `<span class="text-[10px] font-bold text-stone-500">×${it.qty}</span>` : '')}
               ${it.important ? '<i data-lucide="star" class="w-3 h-3 text-amber-600 fill-current shrink-0"></i>' : ''}
