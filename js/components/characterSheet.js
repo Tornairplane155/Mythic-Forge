@@ -2435,9 +2435,6 @@ export class CharacterSheet {
             <button type="button" class="coin-chip-btn px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-600/40 text-amber-800 text-xs font-bold transition cursor-pointer shrink-0" title="Tap to add or spend coins">${coins.gp ?? 10} gp</button>
             <button type="button" class="coin-chip-btn px-2.5 py-1 rounded-lg bg-stone-500/30 border border-stone-700/50 text-stone-700 text-xs font-bold transition cursor-pointer shrink-0" title="Tap to add or spend coins">${coins.sp || 0} sp</button>
             <button type="button" class="coin-chip-btn px-2.5 py-1 rounded-lg bg-stone-500/30 border border-stone-700/50 text-stone-700 text-xs font-bold transition cursor-pointer shrink-0" title="Tap to add or spend coins">${coins.cp || 0} cp</button>
-            <button id="add-coins-btn" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow shrink-0" title="Add loot or spend coins — saves instantly">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Coins
-            </button>
           </div>
 
         </div>
@@ -2898,7 +2895,6 @@ export class CharacterSheet {
     // itself); Equip Weapon keeps its id binding above. Add Coins
     // opens the purse manager.
     document.getElementById('equip-armor-btn')?.addEventListener('click', () => this.openEquipArmorModal());
-    document.getElementById('add-coins-btn')?.addEventListener('click', () => this.openAddCoinsModal());
     document.getElementById('add-item-btn')?.addEventListener('click', () => this.openAddItemModal());
     // Backpack: search filters chips live; tapping any chip opens its
     // detail modal (description, ammo counter, star, removal).
