@@ -40424,7 +40424,7 @@ class CharacterSheet {
           <span class="text-xs italic" style="color:#8b6f3a">${char.name} is fighting fit — nothing ails them.</span>
         `}
         ${active.map(({ id, c }) => `
-          <span class="flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-lg bg-rose-500/15 border border-rose-700/40 text-rose-800 text-xs font-bold" title="${c.summary}">
+          <span class="condition-chip-btn flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-lg bg-rose-500/15 border border-rose-700/40 text-rose-800 text-xs font-bold transition cursor-pointer hover:bg-rose-500/25" data-condition="${id}" title="Tap to read the full description">
             <i data-lucide="${c.icon}" class="w-3.5 h-3.5 text-rose-700 shrink-0"></i> ${c.name}
             <button class="condition-remove-btn p-0.5 rounded text-rose-800/70 hover:text-rose-900 transition shrink-0" data-condition="${id}" title="Remove — the effect has ended">
               <i data-lucide="x" class="w-3 h-3"></i>
@@ -40435,6 +40435,64 @@ class CharacterSheet {
         </button>
       </div>
     `;
+  }
+
+  // 📖 Condition detail — tap any strip chip to read the full PHB
+  // description. The remove button lives in the footer opposite Done
+  // (matching the item detail modal's layout).
+  openConditionDetailModal(id) {
+    const char = this.character;
+    const c = CONDITIONS[id];
+    if (!c) return;
+    let host = document.getElementById('condition-detail-modal-root');
+    if (host) host.remove();
+    host = document.createElement('div');
+    host.id = 'condition-detail-modal-root';
+    document.body.appendChild(host);
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'fixed inset-0 z-[70] backdrop-blur-md flex items-center justify-center p-4';
+    backdrop.style.background = 'rgba(43,26,12,0.65)';
+    host.appendChild(backdrop);
+    const close = () => host.remove();
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+
+    const isActive = (char.conditions || []).includes(id);
+    backdrop.innerHTML = `
+      <div class="leather-panel rounded-2xl max-w-md w-full max-h-[88vh] flex flex-col overflow-hidden animate-slide-down" role="dialog" aria-modal="true">
+        <div class="leather-header px-6 py-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="${c.icon}" class="w-6 h-6 on-parchment-crimson"></i>
+            <div>
+              <h3 class="text-xl font-bold font-medieval on-parchment-crimson">${c.name}</h3>
+              <p class="text-xs on-parchment-muted">${c.summary}</p>
+            </div>
+          </div>
+          <button type="button" id="condition-detail-close-btn" class="p-1.5 rounded-lg on-parchment transition hover:bg-black/10" title="Close">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="p-5 overflow-y-auto flex-1">
+          <p class="text-sm text-stone-300 leading-relaxed">${c.description}</p>
+          ${id === 'exhaustion' ? '' : ''}
+        </div>
+        <div class="leather-header px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          ${isActive ? `
+          <button type="button" id="condition-detail-remove-btn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600/90 hover:bg-rose-600 text-white transition flex items-center gap-1.5 shrink-0" title="Remove this condition">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i> Remove
+          </button>` : `<span class="text-[11px] on-parchment-muted mr-auto">Not currently active.</span>`}
+          <button type="button" id="condition-detail-done-btn" class="px-5 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white text-sm font-black transition shrink-0">Done</button>
+        </div>
+      </div>
+    `;
+    backdrop.querySelector('#condition-detail-close-btn')?.addEventListener('click', close);
+    backdrop.querySelector('#condition-detail-done-btn')?.addEventListener('click', close);
+    backdrop.querySelector('#condition-detail-remove-btn')?.addEventListener('click', () => {
+      this.character.conditions = (this.character.conditions || []).filter(cond => cond !== id);
+      this.save();
+      close();
+      this.render();
+    });
   }
 
   // Add Condition picker: all fifteen PHB conditions, each fully
@@ -42649,12 +42707,16 @@ class CharacterSheet {
     // removes one exhaustion level).
     document.getElementById('add-condition-btn')?.addEventListener('click', () => this.openAddConditionModal());
     document.querySelectorAll('.condition-remove-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
         const id = btn.getAttribute('data-condition');
         this.character.conditions = (this.character.conditions || []).filter(c => c !== id);
         this.save();
         this.render();
       });
+    });
+    document.querySelectorAll('.condition-chip-btn').forEach(chip => {
+      chip.addEventListener('click', () => this.openConditionDetailModal(chip.getAttribute('data-condition')));
     });
     document.querySelectorAll('.exh-chip-btn').forEach(btn => {
       btn.addEventListener('click', () => this.openExhaustionModal());
