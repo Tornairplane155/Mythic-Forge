@@ -24542,6 +24542,8 @@ const GEAR = {
   'Fishing Tackle': { name: 'Fishing Tackle', cost: '1 gp', weight: 4, effect: 'Hooks, lines, sinkers, and lures for feeding yourself by the water.' },
   "Scale, merchant's": { name: "Scale, merchant's", cost: '5 gp', weight: 3, effect: 'A small balance for weighing coins and goods.' },
   'Abacus': { name: 'Abacus', cost: '2 gp', weight: 2, effect: 'A counting frame — for the wizard who does the party books.' },
+  'Tinderbox': { name: 'Tinderbox', cost: '5 sp', weight: 1, effect: 'Flint, fire steel, and tinder — light a fire (or anything flammable) with one action. Included in most packs.' },
+  'Mess Kit': { name: 'Mess Kit', cost: '2 sp', weight: 1, effect: 'A tin box with a cup and simple cutlery — eat like an adventurer with standards.' },
 
   // Restraints and security
   'Chain (10 feet)': { name: 'Chain (10 feet)', cost: '5 gp', weight: 20, effect: 'AC 13, 10 HP. Can be burst with a DC 20 Strength check.' },
@@ -24623,28 +24625,100 @@ const ammoLabel = (name) => AMMUNITION[name]
   ? name.replace(/\s*\(\d+\)\s*$/, '')
   : name;
 
+// PHB equipment packs — carrying a pack means carrying its contents
+// (official SRD list). Any pack name found in an inventory expands
+// into the real items automatically, so starter kits and loot both
+// unpack themselves into usable, trackable gear.
+const PACKS = {
+  "Burglar's Pack": {
+    cost: '16 gp',
+    contents: [
+      ['Backpack', 1], ['Ball Bearings (bag of 1000)', 1], ['String (10 feet)', 1],
+      ['Bell', 1], ['Candle', 5], ['Crowbar', 1], ['Hammer', 1], ['Piton (10)', 1],
+      ['Lantern (hooded)', 1], ['Oil (flask)', 2], ['Rations (1 day)', 5],
+      ['Tinderbox', 1], ['Waterskin', 1], ['Rope, hempen (50 feet)', 1]
+    ]
+  },
+  "Diplomat's Pack": {
+    cost: '39 gp',
+    contents: [
+      ['Chest', 1], ['Case (map or scroll)', 2], ['Clothes (fine)', 1],
+      ['Ink (1 ounce bottle)', 1], ['Ink Pen', 1], ['Lamp', 1], ['Oil (flask)', 2],
+      ['Paper (one sheet)', 5], ['Perfume (vial)', 1], ['Sealing Wax', 1], ['Soap', 1]
+    ]
+  },
+  "Dungeoneer's Pack": {
+    cost: '12 gp',
+    contents: [
+      ['Backpack', 1], ['Crowbar', 1], ['Hammer', 1], ['Piton (10)', 1],
+      ['Torch', 10], ['Tinderbox', 1], ['Rations (1 day)', 10], ['Waterskin', 1],
+      ['Rope, hempen (50 feet)', 1]
+    ]
+  },
+  "Entertainer's Pack": {
+    cost: '40 gp',
+    contents: [
+      ['Backpack', 1], ['Bedroll', 1], ['Costume', 2], ['Candle', 5],
+      ['Rations (1 day)', 5], ['Waterskin', 1], ['Disguise Kit', 1]
+    ]
+  },
+  "Explorer's Pack": {
+    cost: '10 gp',
+    contents: [
+      ['Backpack', 1], ['Bedroll', 1], ['Mess Kit', 1], ['Tinderbox', 1],
+      ['Torch', 10], ['Rations (1 day)', 10], ['Waterskin', 1],
+      ['Rope, hempen (50 feet)', 1]
+    ]
+  },
+  "Priest's Pack": {
+    cost: '19 gp',
+    contents: [
+      ['Backpack', 1], ['Blanket', 1], ['Candle', 10], ['Tinderbox', 1],
+      ['Alms Box', 1], ['Block of Incense', 2], ['Censer', 1], ['Vestments', 1],
+      ['Rations (1 day)', 2], ['Waterskin', 1]
+    ]
+  },
+  "Scholar's Pack": {
+    cost: '40 gp',
+    contents: [
+      ['Backpack', 1], ['Book of Lore', 1], ['Ink (1 ounce bottle)', 1],
+      ['Ink Pen', 1], ['Parchment (one sheet)', 10], ['Bag of Sand', 1], ['Small Knife', 1]
+    ]
+  }
+};
+
 // Inventory entries are stacking items: { name, qty, important }.
-// Ammo qty counts single units; everything else counts copies. Legacy
-// string inventories migrate on the fly — one string becomes one
-// copy, or one full bundle for ammunition.
+// Ammo qty counts single units; everything else counts copies. Packs
+// expand into their contents (SRD list). Legacy string inventories
+// migrate on the fly — one string becomes one copy, or one full
+// bundle for ammunition.
 function normalizeInventory(inv) {
   const items = [];
+  const push = (name, qty, important, desc) => {
+    const ex = items.find(m => m.name === name);
+    if (ex) {
+      ex.qty = (ex.qty || 1) + (qty || 1);
+      if (desc && !ex.desc) ex.desc = desc;
+    } else {
+      items.push({ name, qty: qty || 1, important: !!important, desc: desc || null });
+    }
+  };
   for (const entry of inv || []) {
     const it = typeof entry === 'string'
       ? { name: entry, qty: AMMUNITION[entry] || 1, important: false }
       : entry;
-    const ex = items.find(m => m.name === it.name);
-    if (ex) {
-      ex.qty = (ex.qty || 1) + (it.qty || 1);
-      if (it.desc && !ex.desc) ex.desc = it.desc;
+    const pack = PACKS[it.name];
+    if (pack) {
+      // A pack is its contents: unpack into the real, trackable items.
+      for (const [n, q] of pack.contents) push(n, q, false, null);
     } else {
-      items.push({ name: it.name, qty: it.qty || 1, important: !!it.important, desc: it.desc || null });
+      push(it.name, it.qty, it.important, it.desc);
     }
   }
   return items;
 }
 
-__MF["js/data/equipment.js"] = { ARMOR, WEAPONS, GEAR, findArmorKeyByName, isTrackedElsewhere, AMMUNITION, ammoLabel, normalizeInventory };
+__MF["js/data/equipment.js"] = { ARMOR, WEAPONS, GEAR, findArmorKeyByName, isTrackedElsewhere, AMMUNITION, ammoLabel, PACKS, normalizeInventory };
 })();
 
 /* ===== js/data/classes.js ===== */
@@ -39436,12 +39510,13 @@ const { CONDITIONS } = __MF["js/data/conditions.js"];
 // First matching row wins, so specific entries sit on top.
 const ITEM_ICONS = [
   [/potion of healing|healer|medic/i, 'heart-pulse'],
-  [/torch|candle/i, 'flame'],
+  [/torch|candle|tinderbox/i, 'flame'],
   [/lamp|lantern/i, 'lamp'],
   [/potion|acid|oil|vial|flask|poison|antitoxin|water/i, 'flask-conical'],
-  [/rope|chain/i, 'cable'],
+  [/rope|chain|string/i, 'cable'],
   [/grappl|hook/i, 'anchor'],
   [/rations|food|bread|meal/i, 'wheat'],
+  [/mess kit/i, 'utensils'],
   [/fish/i, 'fish'],
   [/map|scroll|case/i, 'map'],
   [/book|journal|spellbook/i, 'book-open'],
@@ -39456,7 +39531,7 @@ const ITEM_ICONS = [
   [/bedroll|blanket|tent/i, 'tent'],
   [/backpack|bag|pouch|sack|basket|barrel|bucket|chest|pot|jug|quiver/i, 'backpack'],
   [/hammer|shovel|crowbar|pick|ram|thieves|tools|climb|block and tackle|piton|spike|pole|ladder/i, 'wrench'],
-  [/cloth|robe/i, 'shirt'],
+  [/cloth|robe|costume/i, 'shirt'],
   [/abacus|scale/i, 'calculator'],
   [/shield/i, 'shield'],
   [/sword|dagger|axe|blade|bow|crossbow|mace|spear|weapon/i, 'sword'],
