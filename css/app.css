@@ -255,6 +255,33 @@ h2.font-medieval, h3.font-medieval { text-shadow: 0 1px 0 rgba(255,255,255,0.5);
 
 /* Subtle red accent on primary headings via red-400 (readable dark red) */
 .text-red-400, .text-red-500 { color: #b9342a !important; }
+
+/* Condition-altered stats — vivid alarm red with a tinted chip/panel so
+   they read as "wrong" at a glance, never close to the dark ink. */
+.stat-altered { color: #dc2626 !important; font-weight: 800 !important; }
+.stat-altered-pill {
+  display: inline-block;
+  color: #dc2626 !important;
+  background-color: #fde3dc !important;
+  border: 1px solid rgba(220, 38, 38, 0.5) !important;
+  border-radius: 0.4rem;
+  padding: 0 0.4rem;
+  font-weight: 800 !important;
+}
+.stat-card-altered {
+  background-color: #fde3dc !important;
+  border: 2px solid #dc2626 !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15) !important;
+}
+.stat-altered-tag {
+  display: inline-block;
+  background-color: #dc2626 !important;
+  color: #ffffff !important;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em;
+}
 .text-emerald-300, .text-emerald-400 { color: #166534 !important; }
 
 /* Links / small alt text keep contrast */

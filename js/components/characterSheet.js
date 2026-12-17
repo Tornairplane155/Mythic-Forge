@@ -498,7 +498,7 @@ export class CharacterSheet {
                   <i data-lucide="heart" class="w-4 h-4 text-red-500"></i> Hit Points (HP)
                 </span>
                 <span class="text-xs text-stone-400 font-medium" ${maxHpAltered ? 'title="Exhaustion level 4 halves your hit point maximum"' : ''}>
-                  Max: <strong class="${maxHpAltered ? 'text-red-700' : 'text-stone-200'}">${derived.maxHp}</strong> | Temp: <strong class="text-amber-300">${char.tempHp || 0}</strong>
+                  Max: <strong class="${maxHpAltered ? 'stat-altered-pill' : 'text-stone-200'}">${derived.maxHp}</strong> | Temp: <strong class="text-amber-300">${char.tempHp || 0}</strong>
                 </span>
               </div>
 
@@ -509,7 +509,7 @@ export class CharacterSheet {
 
               <div class="flex items-center justify-between">
                 <div class="text-3xl font-black font-medieval ${char.currentHp === 0 ? 'text-red-500 animate-pulse' : 'text-stone-100'}">
-                  ${Math.min(char.currentHp, derived.maxHp)} <span class="${maxHpAltered ? 'text-red-700 font-bold' : 'text-stone-500'} text-lg font-normal">/ ${derived.maxHp}</span>
+                  ${Math.min(char.currentHp, derived.maxHp)} <span class="${maxHpAltered ? 'stat-altered' : 'text-stone-500'} text-lg font-normal">/ ${derived.maxHp}</span>
                   ${char.currentHp === 0 ? '<span class="text-xs text-red-400 font-sans ml-2">(Unconscious!)</span>' : ''}
                 </div>
 
@@ -624,13 +624,13 @@ export class CharacterSheet {
           </div>
 
           <!-- Speed -->
-          <div class="p-4 rounded-2xl bg-stone-900 border ${speedAltered ? 'border-red-700/50' : 'border-stone-800'} text-center shadow-lg" ${speedAltered ? 'title="Altered — a condition or exhaustion has reduced your speed"' : ''}>
+          <div class="p-4 rounded-2xl bg-stone-900 border ${speedAltered ? 'stat-card-altered' : 'border-stone-800'} text-center shadow-lg" ${speedAltered ? 'title="Altered — a condition or exhaustion has reduced your speed"' : ''}>
             <span class="text-[11px] uppercase tracking-wider text-stone-400 font-bold flex items-center justify-center gap-1">
-              <i data-lucide="footprints" class="w-3.5 h-3.5 ${speedAltered ? 'text-red-500' : 'text-amber-400'}"></i> Speed
+              <i data-lucide="footprints" class="w-3.5 h-3.5 ${speedAltered ? 'stat-altered' : 'text-amber-400'}"></i> Speed
             </span>
-            <div class="text-3xl font-black font-medieval ${speedAltered ? 'text-red-700' : 'text-stone-100'} mt-1">${derived.speed} <span class="text-sm font-normal text-stone-500">ft</span></div>
+            <div class="text-3xl font-black font-medieval ${speedAltered ? 'stat-altered' : 'text-stone-100'} mt-1">${derived.speed} <span class="text-sm font-normal text-stone-500">ft</span></div>
             ${speedAltered
-              ? '<span class="text-[10px] text-red-700 mt-0.5 block font-bold">Altered by conditions</span>'
+              ? '<span class="stat-altered-tag text-[10px] mt-1.5">Altered by conditions</span>'
               : '<span class="text-[10px] text-stone-500 mt-0.5 block">Per combat turn</span>'}
           </div>
 
