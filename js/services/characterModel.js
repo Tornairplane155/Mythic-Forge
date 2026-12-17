@@ -1,6 +1,7 @@
 import { RACES } from '../data/races.js';
 import { CLASSES } from '../data/classes.js';
 import { ARMOR, WEAPONS } from '../data/equipment.js';
+import { SPEED_ZERO_CONDITIONS } from '../data/conditions.js';
 
 // Hard cap for ability scores. The normal progression tops out via Ability
 // Score Improvements around 20–22; players may deliberately overcap past that
@@ -48,6 +49,11 @@ export function calculateDerivedStats(character) {
   const charClass = CLASSES[character.classId];
   const level = character.level || 1;
   const profBonus = getProficiencyBonus(level);
+  // Exhaustion level (PHB 1-6; a legacy 'exhaustion' condition = 1).
+  const exhaustion = Math.max(
+    character.exhaustion || 0,
+    (character.conditions || []).includes('exhaustion') ? 1 : 0
+  );
 
   // Compute final ability scores including racial bonuses
   const finalAbilities = { ...character.baseAbilities };
@@ -207,6 +213,8 @@ export function calculateDerivedStats(character) {
     maxHp += level;
   }
   // Ensure minimum HP is 1
+  // Exhaustion level 4 halves the hit point maximum (PHB).
+  if (exhaustion >= 4) maxHp = Math.floor(maxHp / 2);
   maxHp = Math.max(1, maxHp);
 
   // Speed (quick-create menu allows a custom walking speed)
@@ -232,6 +240,11 @@ export function calculateDerivedStats(character) {
     speed -= 10;
   }
   if (character.customSpeed) speed = character.customSpeed;
+  // Conditions and exhaustion move speed (PHB): several conditions pin
+  // it to 0, exhaustion level 2 halves it, level 5 zeroes it.
+  if ((character.conditions || []).some(c => SPEED_ZERO_CONDITIONS.includes(c))) speed = 0;
+  else if (exhaustion >= 5) speed = 0;
+  else if (exhaustion >= 2) speed = Math.floor(speed / 2);
 
   // Spellcasting stats
   let spellSaveDC = null;

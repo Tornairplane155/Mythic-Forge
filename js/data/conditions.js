@@ -111,3 +111,39 @@ export function exhaustionEffectText(level) {
   if (!level || level < 1 || level > 6) return '';
   return EXHAUSTION_LEVEL_EFFECTS.slice(0, level).join(' · ');
 }
+
+// Conditions that pin a hero's speed to 0 (PHB): grappled, restrained,
+// paralyzed, stunned, unconscious, petrified.
+export const SPEED_ZERO_CONDITIONS = ['grappled', 'restrained', 'paralyzed', 'stunned', 'unconscious', 'petrified'];
+
+// Mechanical roll tilt (PHB): poisoned, blinded, frightened, prone and
+// restrained tilt attacks; poisoned, blinded and frightened tilt checks
+// and initiative; exhaustion 1 tilts checks, 3 tilts attacks and saves;
+// restrained tilts DEX saves; invisibility grants attack advantage.
+// Advantage and disadvantage cancel each other. Returns
+// { mode: 'advantage'|'disadvantage'|'', why: 'Poisoned' }.
+export function rollModeInfo(conditions, exhaustion, kind, stat) {
+  const cond = conditions || [];
+  const exh = exhaustion || 0;
+  const reasons = [];
+  let disadv = false;
+  let adv = false;
+  const flag = (id) => {
+    disadv = true;
+    reasons.push((CONDITIONS[id] && CONDITIONS[id].name) || id);
+  };
+  if (kind === 'attack') {
+    ['poisoned', 'blinded', 'frightened', 'prone', 'restrained'].forEach(id => { if (cond.includes(id)) flag(id); });
+    if (exh >= 3) { disadv = true; reasons.push('Exhaustion'); }
+    if (cond.includes('invisible')) adv = true;
+  } else if (kind === 'check' || kind === 'initiative') {
+    ['poisoned', 'blinded', 'frightened'].forEach(id => { if (cond.includes(id)) flag(id); });
+    if (exh >= 1) { disadv = true; reasons.push('Exhaustion'); }
+  } else if (kind === 'save') {
+    if (exh >= 3) { disadv = true; reasons.push('Exhaustion'); }
+    if (stat === 'dex' && cond.includes('restrained')) flag('restrained');
+  }
+  if (adv && disadv) return { mode: '', why: 'advantage and disadvantage cancel' };
+  const why = [...new Set(reasons)].slice(0, 2).join(', ');
+  return { mode: adv ? 'advantage' : (disadv ? 'disadvantage' : ''), why };
+}

@@ -768,7 +768,7 @@ class App {
                       </div>
                       <div class="min-w-0 flex-1">
                         <div class="font-bold text-xs text-stone-100 truncate">${c.name}${c.isDead ? ' <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-red-950/70 border border-red-700 text-red-200 whitespace-nowrap">☠ DEAD</span>' : ''}</div>
-                        <div class="text-[10px] text-stone-400 truncate">Level ${c.level} ${charClass.name} • ${c.isDead ? 0 : c.currentHp}/${derived.maxHp} HP • AC ${derived.armorClass}</div>
+                        <div class="text-[10px] text-stone-400 truncate">Level ${c.level} ${charClass.name} • ${c.isDead ? 0 : Math.min(c.currentHp, derived.maxHp)}/${derived.maxHp} HP • AC ${derived.armorClass}</div>
                         ${conditionPills(c) ? `<div class="flex flex-wrap items-center gap-1 mt-1">${conditionPills(c)}</div>` : ''}
                       </div>
                       <select class="move-folder-select book-input text-[10px] px-1 py-1 max-w-[100px]" data-id="${c.id}" title="Move to folder">
@@ -801,7 +801,7 @@ class App {
                   </div>
                   <div class="min-w-0 flex-1">
                     <div class="font-bold text-xs text-stone-100 truncate">${c.name}</div>
-                    <div class="text-[10px] text-stone-400 truncate">Level ${c.level} ${charClass.name} • ${c.currentHp}/${derived.maxHp} HP • AC ${derived.armorClass}</div>
+                    <div class="text-[10px] text-stone-400 truncate">Level ${c.level} ${charClass.name} • ${Math.min(c.currentHp, derived.maxHp)}/${derived.maxHp} HP • AC ${derived.armorClass}</div>
                     ${conditionPills(c) ? `<div class="flex flex-wrap items-center gap-1 mt-1">${conditionPills(c)}</div>` : ''}
                   </div>
                   ${folders.length ? `
@@ -1148,7 +1148,7 @@ class App {
                       <div class="grid grid-cols-3 gap-2 py-3 border-y ${c.isDead ? 'border-red-800/60' : 'border-stone-800/80'} text-center my-3 text-xs">
                         <div>
                           <span class="text-[10px] uppercase ${c.isDead ? 'text-red-400' : 'text-stone-500'} font-bold block">HP</span>
-                          <span class="font-medieval font-bold ${c.isDead ? 'text-red-500' : 'text-red-400'}">${c.isDead ? 0 : c.currentHp} / ${derived.maxHp}</span>
+                          <span class="font-medieval font-bold ${c.isDead ? 'text-red-500' : 'text-red-400'}">${c.isDead ? 0 : Math.min(c.currentHp, derived.maxHp)} / ${derived.maxHp}</span>
                         </div>
                         <div>
                           <span class="text-[10px] uppercase text-stone-500 font-bold block">AC</span>

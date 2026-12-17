@@ -9,7 +9,7 @@ import { ARMOR, WEAPONS, GEAR, AMMUNITION, normalizeInventory, isTrackedElsewher
 import { isFavorite } from '../services/favoritesService.js';
 import { saveCharacter, exportCharacterToJSON } from '../services/storageService.js';
 import { getNotes, saveNote, deleteNote } from '../services/notesService.js';
-import { CONDITIONS, EXHAUSTION_LEVEL_EFFECTS, exhaustionEffectText } from '../data/conditions.js';
+import { CONDITIONS, EXHAUSTION_LEVEL_EFFECTS, exhaustionEffectText, rollModeInfo } from '../data/conditions.js';
 
 // Backpack item icons: a few familiar keywords pick a fitting icon,
 // everything else packs into a generic parcel. Purely cosmetic.
@@ -505,7 +505,7 @@ export class CharacterSheet {
 
               <div class="flex items-center justify-between">
                 <div class="text-3xl font-black font-medieval ${char.currentHp === 0 ? 'text-red-500 animate-pulse' : 'text-stone-100'}">
-                  ${char.currentHp} <span class="text-stone-500 text-lg font-normal">/ ${derived.maxHp}</span>
+                  ${Math.min(char.currentHp, derived.maxHp)} <span class="text-stone-500 text-lg font-normal">/ ${derived.maxHp}</span>
                   ${char.currentHp === 0 ? '<span class="text-xs text-red-400 font-sans ml-2">(Unconscious!)</span>' : ''}
                 </div>
 
@@ -2509,6 +2509,15 @@ export class CharacterSheet {
     `;
   }
 
+  // Conditions tilt rolls mechanically (PHB): returns the roll mode
+  // plus a label note explaining why — ("Poisoned — disadvantage").
+  condRollOpts(kind, stat) {
+    const hasLegacy = (this.character.conditions || []).includes('exhaustion');
+    const exh = Math.max(this.character.exhaustion || 0, hasLegacy ? 1 : 0);
+    const info = rollModeInfo(this.character.conditions || [], exh, kind, stat);
+    return info.mode ? { mode: info.mode, note: ` (${info.why} — ${info.mode})` } : { mode: undefined, note: '' };
+  }
+
   bindEvents(derived) {
     // Back button
     document.getElementById('sheet-back-btn')?.addEventListener('click', () => {
@@ -2676,11 +2685,13 @@ export class CharacterSheet {
 
     // Roll Initiative
     document.getElementById('roll-initiative-card')?.addEventListener('click', () => {
+      const { mode, note } = this.condRollOpts('initiative');
       this.diceRoller.roll({
         die: 20,
         count: 1,
         modifier: derived.initiative,
-        label: `${this.character.name} Initiative`
+        label: `${this.character.name} Initiative${note}`,
+        mode
       });
     });
 
@@ -2737,7 +2748,8 @@ export class CharacterSheet {
       btn.addEventListener('click', (e) => {
         const mod = parseInt(e.currentTarget.getAttribute('data-mod'), 10);
         const name = e.currentTarget.getAttribute('data-name');
-        this.diceRoller.roll({ die: 20, count: 1, modifier: mod, label: name });
+        const { mode, note } = this.condRollOpts('check');
+        this.diceRoller.roll({ die: 20, count: 1, modifier: mod, label: name + note, mode });
       });
     });
 
@@ -2746,7 +2758,9 @@ export class CharacterSheet {
       btn.addEventListener('click', (e) => {
         const mod = parseInt(e.currentTarget.getAttribute('data-mod'), 10);
         const name = e.currentTarget.getAttribute('data-name');
-        this.diceRoller.roll({ die: 20, count: 1, modifier: mod, label: name });
+        const stat = e.currentTarget.getAttribute('data-stat');
+        const { mode, note } = this.condRollOpts('save', stat);
+        this.diceRoller.roll({ die: 20, count: 1, modifier: mod, label: name + note, mode });
       });
     });
 
@@ -2755,7 +2769,8 @@ export class CharacterSheet {
       btn.addEventListener('click', (e) => {
         const bonus = parseInt(e.currentTarget.getAttribute('data-bonus'), 10);
         const name = e.currentTarget.getAttribute('data-name');
-        this.diceRoller.roll({ die: 20, count: 1, modifier: bonus, label: name });
+        const { mode, note } = this.condRollOpts('attack');
+        this.diceRoller.roll({ die: 20, count: 1, modifier: bonus, label: name + note, mode });
       });
     });
 
@@ -2786,7 +2801,8 @@ export class CharacterSheet {
       btn.addEventListener('click', (e) => {
         const bonus = parseInt(e.currentTarget.getAttribute('data-bonus'), 10);
         const name = e.currentTarget.getAttribute('data-name');
-        this.diceRoller.roll({ die: 20, count: 1, modifier: bonus, label: name });
+        const { mode, note } = this.condRollOpts('check');
+        this.diceRoller.roll({ die: 20, count: 1, modifier: bonus, label: name + note, mode });
       });
     });
 
@@ -2994,7 +3010,8 @@ export class CharacterSheet {
         const kind = btn.getAttribute('data-ki-roll');
         const { d, martialDie, atkMod, unarmedAtk } = kiDerived();
         if (kind === 'unarmed-attack') {
-          this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Unarmed Strike Attack' });
+          const { mode, note } = this.condRollOpts('attack');
+          this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Unarmed Strike Attack' + note, mode });
         } else if (kind === 'unarmed-damage') {
           this.diceRoller.roll({ die: martialDie, count: 1, modifier: atkMod, label: 'Unarmed Strike Damage', damageType: 'bludgeoning' });
         } else if (kind === 'deflect') {
@@ -3024,8 +3041,9 @@ export class CharacterSheet {
         // unarmed strikes immediately — they ARE the bonus action.
         if (action === 'flurry') {
           const { unarmedAtk } = kiDerived();
-          this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Flurry of Blows — Strike 1 (unarmed)' });
-          this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Flurry of Blows — Strike 2 (unarmed)' });
+          const { mode, note } = this.condRollOpts('attack');
+          this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Flurry of Blows — Strike 1 (unarmed)' + note, mode });
+          this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Flurry of Blows — Strike 2 (unarmed)' + note, mode });
         }
         this.render();
       });
