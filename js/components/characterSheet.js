@@ -9,7 +9,7 @@ import { ARMOR, WEAPONS, GEAR, AMMUNITION, normalizeInventory, isTrackedElsewher
 import { isFavorite } from '../services/favoritesService.js';
 import { saveCharacter, exportCharacterToJSON } from '../services/storageService.js';
 import { getNotes, saveNote, deleteNote } from '../services/notesService.js';
-import { CONDITIONS, EXHAUSTION_LEVEL_EFFECTS, exhaustionEffectText, rollModeInfo } from '../data/conditions.js';
+import { CONDITIONS, EXHAUSTION_LEVEL_EFFECTS, exhaustionEffectText, rollModeInfo, isSpeedAltered, isMaxHpAltered } from '../data/conditions.js';
 
 // Backpack item icons: a few familiar keywords pick a fitting icon,
 // everything else packs into a generic parcel. Purely cosmetic.
@@ -434,6 +434,10 @@ export class CharacterSheet {
     let hpColor = 'bg-emerald-500';
     if (hpPercent <= 25) hpColor = 'bg-red-500';
     else if (hpPercent <= 50) hpColor = 'bg-amber-500';
+    // Red flags: stats a condition or exhaustion has mechanically
+    // changed (halved speed, halved hit point maximum).
+    const speedAltered = isSpeedAltered(char.conditions, char.exhaustion);
+    const maxHpAltered = isMaxHpAltered(char.conditions, char.exhaustion);
 
     this.container.innerHTML = `
       <div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
@@ -493,8 +497,8 @@ export class CharacterSheet {
                 <span class="text-xs uppercase tracking-wider text-stone-400 font-bold flex items-center gap-1.5">
                   <i data-lucide="heart" class="w-4 h-4 text-red-500"></i> Hit Points (HP)
                 </span>
-                <span class="text-xs text-stone-400 font-medium">
-                  Max: <strong class="text-stone-200">${derived.maxHp}</strong> | Temp: <strong class="text-amber-300">${char.tempHp || 0}</strong>
+                <span class="text-xs text-stone-400 font-medium" ${maxHpAltered ? 'title="Exhaustion level 4 halves your hit point maximum"' : ''}>
+                  Max: <strong class="${maxHpAltered ? 'text-red-700' : 'text-stone-200'}">${derived.maxHp}</strong> | Temp: <strong class="text-amber-300">${char.tempHp || 0}</strong>
                 </span>
               </div>
 
@@ -505,7 +509,7 @@ export class CharacterSheet {
 
               <div class="flex items-center justify-between">
                 <div class="text-3xl font-black font-medieval ${char.currentHp === 0 ? 'text-red-500 animate-pulse' : 'text-stone-100'}">
-                  ${Math.min(char.currentHp, derived.maxHp)} <span class="text-stone-500 text-lg font-normal">/ ${derived.maxHp}</span>
+                  ${Math.min(char.currentHp, derived.maxHp)} <span class="${maxHpAltered ? 'text-red-700 font-bold' : 'text-stone-500'} text-lg font-normal">/ ${derived.maxHp}</span>
                   ${char.currentHp === 0 ? '<span class="text-xs text-red-400 font-sans ml-2">(Unconscious!)</span>' : ''}
                 </div>
 
@@ -620,12 +624,14 @@ export class CharacterSheet {
           </div>
 
           <!-- Speed -->
-          <div class="p-4 rounded-2xl bg-stone-900 border border-stone-800 text-center shadow-lg">
+          <div class="p-4 rounded-2xl bg-stone-900 border ${speedAltered ? 'border-red-700/50' : 'border-stone-800'} text-center shadow-lg" ${speedAltered ? 'title="Altered — a condition or exhaustion has reduced your speed"' : ''}>
             <span class="text-[11px] uppercase tracking-wider text-stone-400 font-bold flex items-center justify-center gap-1">
-              <i data-lucide="footprints" class="w-3.5 h-3.5 text-amber-400"></i> Speed
+              <i data-lucide="footprints" class="w-3.5 h-3.5 ${speedAltered ? 'text-red-500' : 'text-amber-400'}"></i> Speed
             </span>
-            <div class="text-3xl font-black font-medieval text-stone-100 mt-1">${derived.speed} <span class="text-sm font-normal text-stone-500">ft</span></div>
-            <span class="text-[10px] text-stone-500 mt-0.5 block">Per combat turn</span>
+            <div class="text-3xl font-black font-medieval ${speedAltered ? 'text-red-700' : 'text-stone-100'} mt-1">${derived.speed} <span class="text-sm font-normal text-stone-500">ft</span></div>
+            ${speedAltered
+              ? '<span class="text-[10px] text-red-700 mt-0.5 block font-bold">Altered by conditions</span>'
+              : '<span class="text-[10px] text-stone-500 mt-0.5 block">Per combat turn</span>'}
           </div>
 
           <!-- Proficiency Bonus -->

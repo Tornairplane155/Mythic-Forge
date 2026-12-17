@@ -122,6 +122,21 @@ export const SPEED_ZERO_CONDITIONS = ['grappled', 'restrained', 'paralyzed', 'st
 // restrained tilts DEX saves; invisibility grants attack advantage.
 // Advantage and disadvantage cancel each other. Returns
 // { mode: 'advantage'|'disadvantage'|'', why: 'Poisoned' }.
+// True when conditions or exhaustion have mechanically changed the
+// hero's speed (halved or zeroed) — for red highlighting on the sheet.
+export function isSpeedAltered(conditions, exhaustion) {
+  const cond = conditions || [];
+  const exh = Math.max(exhaustion || 0, cond.includes('exhaustion') ? 1 : 0);
+  return exh >= 2 || cond.some(c => SPEED_ZERO_CONDITIONS.includes(c));
+}
+
+// True when exhaustion level 4+ has halved the hit point maximum.
+export function isMaxHpAltered(conditions, exhaustion) {
+  const cond = conditions || [];
+  const exh = Math.max(exhaustion || 0, cond.includes('exhaustion') ? 1 : 0);
+  return exh >= 4;
+}
+
 export function rollModeInfo(conditions, exhaustion, kind, stat) {
   const cond = conditions || [];
   const exh = exhaustion || 0;

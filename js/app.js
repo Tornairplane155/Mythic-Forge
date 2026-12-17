@@ -17,7 +17,7 @@ import { SPELLS, bySpellName } from './data/spells.js';
 import { calculateDerivedStats } from './services/characterModel.js';
 import { getFavorites, toggleFavorite } from './services/favoritesService.js';
 import { getNotes, saveNote, deleteNote } from './services/notesService.js';
-import { CONDITIONS, exhaustionEffectText } from './data/conditions.js';
+import { CONDITIONS, exhaustionEffectText, isSpeedAltered, isMaxHpAltered } from './data/conditions.js';
 
 // Tiny rose pills for a hero's active conditions, shown on the roster
 // card and folder rows the same way the ☠ DEAD badge marks the fallen.
@@ -1148,7 +1148,7 @@ class App {
                       <div class="grid grid-cols-3 gap-2 py-3 border-y ${c.isDead ? 'border-red-800/60' : 'border-stone-800/80'} text-center my-3 text-xs">
                         <div>
                           <span class="text-[10px] uppercase ${c.isDead ? 'text-red-400' : 'text-stone-500'} font-bold block">HP</span>
-                          <span class="font-medieval font-bold ${c.isDead ? 'text-red-500' : 'text-red-400'}">${c.isDead ? 0 : Math.min(c.currentHp, derived.maxHp)} / ${derived.maxHp}</span>
+                          <span class="font-medieval font-bold ${isMaxHpAltered(c.conditions, c.exhaustion) ? 'text-red-700' : (c.isDead ? 'text-red-500' : 'text-red-400')}" ${isMaxHpAltered(c.conditions, c.exhaustion) ? 'title="Exhaustion level 4 halves the hit point maximum"' : ''}>${c.isDead ? 0 : Math.min(c.currentHp, derived.maxHp)} / ${derived.maxHp}</span>
                         </div>
                         <div>
                           <span class="text-[10px] uppercase text-stone-500 font-bold block">AC</span>
@@ -1156,7 +1156,7 @@ class App {
                         </div>
                         <div>
                           <span class="text-[10px] uppercase text-stone-500 font-bold block">Speed</span>
-                          <span class="font-medieval font-bold text-stone-300">${derived.speed} ft</span>
+                          <span class="font-medieval font-bold ${isSpeedAltered(c.conditions, c.exhaustion) ? 'text-red-700' : 'text-stone-300'}" ${isSpeedAltered(c.conditions, c.exhaustion) ? 'title="A condition or exhaustion has altered speed"' : ''}>${derived.speed} ft</span>
                         </div>
                       </div>
                     </div>

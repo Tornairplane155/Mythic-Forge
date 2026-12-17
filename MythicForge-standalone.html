@@ -34930,6 +34930,21 @@ const SPEED_ZERO_CONDITIONS = ['grappled', 'restrained', 'paralyzed', 'stunned',
 // restrained tilts DEX saves; invisibility grants attack advantage.
 // Advantage and disadvantage cancel each other. Returns
 // { mode: 'advantage'|'disadvantage'|'', why: 'Poisoned' }.
+// True when conditions or exhaustion have mechanically changed the
+// hero's speed (halved or zeroed) — for red highlighting on the sheet.
+function isSpeedAltered(conditions, exhaustion) {
+  const cond = conditions || [];
+  const exh = Math.max(exhaustion || 0, cond.includes('exhaustion') ? 1 : 0);
+  return exh >= 2 || cond.some(c => SPEED_ZERO_CONDITIONS.includes(c));
+}
+
+// True when exhaustion level 4+ has halved the hit point maximum.
+function isMaxHpAltered(conditions, exhaustion) {
+  const cond = conditions || [];
+  const exh = Math.max(exhaustion || 0, cond.includes('exhaustion') ? 1 : 0);
+  return exh >= 4;
+}
+
 function rollModeInfo(conditions, exhaustion, kind, stat) {
   const cond = conditions || [];
   const exh = exhaustion || 0;
@@ -34956,7 +34971,7 @@ function rollModeInfo(conditions, exhaustion, kind, stat) {
   return { mode: adv ? 'advantage' : (disadv ? 'disadvantage' : ''), why };
 }
 
-__MF["js/data/conditions.js"] = { CONDITIONS, EXHAUSTION_LEVEL_EFFECTS, exhaustionEffectText, SPEED_ZERO_CONDITIONS, rollModeInfo };
+__MF["js/data/conditions.js"] = { CONDITIONS, EXHAUSTION_LEVEL_EFFECTS, exhaustionEffectText, SPEED_ZERO_CONDITIONS, isSpeedAltered, isMaxHpAltered, rollModeInfo };
 })();
 
 /* ===== js/services/characterModel.js ===== */
@@ -39589,7 +39604,7 @@ const { ARMOR, WEAPONS, GEAR, AMMUNITION, normalizeInventory, isTrackedElsewhere
 const { isFavorite } = __MF["js/services/favoritesService.js"];
 const { saveCharacter, exportCharacterToJSON } = __MF["js/services/storageService.js"];
 const { getNotes, saveNote, deleteNote } = __MF["js/services/notesService.js"];
-const { CONDITIONS, EXHAUSTION_LEVEL_EFFECTS, exhaustionEffectText, rollModeInfo } = __MF["js/data/conditions.js"];
+const { CONDITIONS, EXHAUSTION_LEVEL_EFFECTS, exhaustionEffectText, rollModeInfo, isSpeedAltered, isMaxHpAltered } = __MF["js/data/conditions.js"];
 
 // Backpack item icons: a few familiar keywords pick a fitting icon,
 // everything else packs into a generic parcel. Purely cosmetic.
@@ -40014,6 +40029,10 @@ class CharacterSheet {
     let hpColor = 'bg-emerald-500';
     if (hpPercent <= 25) hpColor = 'bg-red-500';
     else if (hpPercent <= 50) hpColor = 'bg-amber-500';
+    // Red flags: stats a condition or exhaustion has mechanically
+    // changed (halved speed, halved hit point maximum).
+    const speedAltered = isSpeedAltered(char.conditions, char.exhaustion);
+    const maxHpAltered = isMaxHpAltered(char.conditions, char.exhaustion);
 
     this.container.innerHTML = `
       <div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
@@ -40073,8 +40092,8 @@ class CharacterSheet {
                 <span class="text-xs uppercase tracking-wider text-stone-400 font-bold flex items-center gap-1.5">
                   <i data-lucide="heart" class="w-4 h-4 text-red-500"></i> Hit Points (HP)
                 </span>
-                <span class="text-xs text-stone-400 font-medium">
-                  Max: <strong class="text-stone-200">${derived.maxHp}</strong> | Temp: <strong class="text-amber-300">${char.tempHp || 0}</strong>
+                <span class="text-xs text-stone-400 font-medium" ${maxHpAltered ? 'title="Exhaustion level 4 halves your hit point maximum"' : ''}>
+                  Max: <strong class="${maxHpAltered ? 'text-red-700' : 'text-stone-200'}">${derived.maxHp}</strong> | Temp: <strong class="text-amber-300">${char.tempHp || 0}</strong>
                 </span>
               </div>
 
@@ -40085,7 +40104,7 @@ class CharacterSheet {
 
               <div class="flex items-center justify-between">
                 <div class="text-3xl font-black font-medieval ${char.currentHp === 0 ? 'text-red-500 animate-pulse' : 'text-stone-100'}">
-                  ${Math.min(char.currentHp, derived.maxHp)} <span class="text-stone-500 text-lg font-normal">/ ${derived.maxHp}</span>
+                  ${Math.min(char.currentHp, derived.maxHp)} <span class="${maxHpAltered ? 'text-red-700 font-bold' : 'text-stone-500'} text-lg font-normal">/ ${derived.maxHp}</span>
                   ${char.currentHp === 0 ? '<span class="text-xs text-red-400 font-sans ml-2">(Unconscious!)</span>' : ''}
                 </div>
 
@@ -40200,12 +40219,14 @@ class CharacterSheet {
           </div>
 
           <!-- Speed -->
-          <div class="p-4 rounded-2xl bg-stone-900 border border-stone-800 text-center shadow-lg">
+          <div class="p-4 rounded-2xl bg-stone-900 border ${speedAltered ? 'border-red-700/50' : 'border-stone-800'} text-center shadow-lg" ${speedAltered ? 'title="Altered — a condition or exhaustion has reduced your speed"' : ''}>
             <span class="text-[11px] uppercase tracking-wider text-stone-400 font-bold flex items-center justify-center gap-1">
-              <i data-lucide="footprints" class="w-3.5 h-3.5 text-amber-400"></i> Speed
+              <i data-lucide="footprints" class="w-3.5 h-3.5 ${speedAltered ? 'text-red-500' : 'text-amber-400'}"></i> Speed
             </span>
-            <div class="text-3xl font-black font-medieval text-stone-100 mt-1">${derived.speed} <span class="text-sm font-normal text-stone-500">ft</span></div>
-            <span class="text-[10px] text-stone-500 mt-0.5 block">Per combat turn</span>
+            <div class="text-3xl font-black font-medieval ${speedAltered ? 'text-red-700' : 'text-stone-100'} mt-1">${derived.speed} <span class="text-sm font-normal text-stone-500">ft</span></div>
+            ${speedAltered
+              ? '<span class="text-[10px] text-red-700 mt-0.5 block font-bold">Altered by conditions</span>'
+              : '<span class="text-[10px] text-stone-500 mt-0.5 block">Per combat turn</span>'}
           </div>
 
           <!-- Proficiency Bonus -->
@@ -44686,7 +44707,7 @@ const { SPELLS, bySpellName } = __MF["js/data/spells.js"];
 const { calculateDerivedStats } = __MF["js/services/characterModel.js"];
 const { getFavorites, toggleFavorite } = __MF["js/services/favoritesService.js"];
 const { getNotes, saveNote, deleteNote } = __MF["js/services/notesService.js"];
-const { CONDITIONS, exhaustionEffectText } = __MF["js/data/conditions.js"];
+const { CONDITIONS, exhaustionEffectText, isSpeedAltered, isMaxHpAltered } = __MF["js/data/conditions.js"];
 
 // Tiny rose pills for a hero's active conditions, shown on the roster
 // card and folder rows the same way the ☠ DEAD badge marks the fallen.
@@ -45817,7 +45838,7 @@ class App {
                       <div class="grid grid-cols-3 gap-2 py-3 border-y ${c.isDead ? 'border-red-800/60' : 'border-stone-800/80'} text-center my-3 text-xs">
                         <div>
                           <span class="text-[10px] uppercase ${c.isDead ? 'text-red-400' : 'text-stone-500'} font-bold block">HP</span>
-                          <span class="font-medieval font-bold ${c.isDead ? 'text-red-500' : 'text-red-400'}">${c.isDead ? 0 : Math.min(c.currentHp, derived.maxHp)} / ${derived.maxHp}</span>
+                          <span class="font-medieval font-bold ${isMaxHpAltered(c.conditions, c.exhaustion) ? 'text-red-700' : (c.isDead ? 'text-red-500' : 'text-red-400')}" ${isMaxHpAltered(c.conditions, c.exhaustion) ? 'title="Exhaustion level 4 halves the hit point maximum"' : ''}>${c.isDead ? 0 : Math.min(c.currentHp, derived.maxHp)} / ${derived.maxHp}</span>
                         </div>
                         <div>
                           <span class="text-[10px] uppercase text-stone-500 font-bold block">AC</span>
@@ -45825,7 +45846,7 @@ class App {
                         </div>
                         <div>
                           <span class="text-[10px] uppercase text-stone-500 font-bold block">Speed</span>
-                          <span class="font-medieval font-bold text-stone-300">${derived.speed} ft</span>
+                          <span class="font-medieval font-bold ${isSpeedAltered(c.conditions, c.exhaustion) ? 'text-red-700' : 'text-stone-300'}" ${isSpeedAltered(c.conditions, c.exhaustion) ? 'title="A condition or exhaustion has altered speed"' : ''}>${derived.speed} ft</span>
                         </div>
                       </div>
                     </div>
