@@ -1248,7 +1248,11 @@ export class CharacterSheet {
             </div>
           </div>
           <div class="space-y-2">
-            <div class="text-[11px] uppercase tracking-wider text-stone-500 font-bold">Adventuring gear — tap to pack</div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-[11px] uppercase tracking-wider text-stone-500 font-bold">Adventuring gear — tap to pack</div>
+              <span id="gear-search-count" class="text-[10px] text-stone-500"></span>
+            </div>
+            <input id="gear-search" class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-1.5 text-xs outline-none focus:border-amber-500" placeholder="Search the gear list — torches, rope, potions, light…">
             <div id="gear-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
           </div>
         </div>
@@ -1285,7 +1289,7 @@ export class CharacterSheet {
       grid.innerHTML = Object.entries(GEAR).map(([name, g]) => {
         const n = count(name);
         return `
-        <button type="button" class="gear-pick-btn p-2.5 rounded-lg border text-left transition ${n ? 'border-emerald-600/50 bg-emerald-500/10' : 'border-stone-800 bg-stone-900 hover:border-stone-700'}" data-gear="${name}">
+        <button type="button" class="gear-pick-btn p-2.5 rounded-lg border text-left transition ${n ? 'border-emerald-600/50 bg-emerald-500/10' : 'border-stone-800 bg-stone-900 hover:border-stone-700'}" data-gear="${name}" data-search="${(name + ' ' + g.effect).toLowerCase()}">
           <div class="flex items-center justify-between gap-2">
             <span class="font-bold text-xs text-stone-100 flex items-center gap-1.5">
               <i data-lucide="${itemIcon(name)}" class="w-3.5 h-3.5 text-amber-800 shrink-0"></i> ${ammoLabel(name)}
@@ -1299,7 +1303,27 @@ export class CharacterSheet {
       grid.querySelectorAll('.gear-pick-btn').forEach(btn => {
         btn.addEventListener('click', () => addItem(btn.getAttribute('data-gear')));
       });
+      applyGearSearch();
     };
+
+    // Gear search: live filter over the 80-card list — matches names
+    // AND descriptions, so "fire" finds torches, oil, and alchemist's
+    // fire alike. Re-applied after every grid rebuild, and the count
+    // stays honest.
+    const gearSearch = backdrop.querySelector('#gear-search');
+    const applyGearSearch = () => {
+      const q = (gearSearch?.value || '').toLowerCase().trim();
+      const cards = [...backdrop.querySelectorAll('.gear-pick-btn')];
+      let visible = 0;
+      cards.forEach(card => {
+        const match = !q || (card.getAttribute('data-search') || '').includes(q);
+        card.classList.toggle('hidden', !match);
+        if (match) visible++;
+      });
+      const count = backdrop.querySelector('#gear-search-count');
+      if (count) count.textContent = q ? (visible ? `${visible} of ${cards.length} match${visible === 1 ? '' : 'es'}` : 'no matches — type loot into the custom line instead') : '';
+    };
+    gearSearch?.addEventListener('input', applyGearSearch);
 
     // Custom loot flow: guards first, then pack it, then offer to
     // describe the freshly minted find.
