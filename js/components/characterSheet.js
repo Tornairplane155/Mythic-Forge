@@ -816,13 +816,9 @@ export class CharacterSheet {
           <i data-lucide="activity" class="w-4 h-4"></i> Conditions
         </span>
         ${exhaustion > 0 ? `
-        <span class="flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-lg bg-rose-500/15 border border-rose-700/40 text-rose-800 text-xs font-bold" title="Level ${exhaustion}: ${exhaustionEffectText(exhaustion)} — a long rest removes one level.">
+        <button type="button" class="exh-chip-btn flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-700/40 text-rose-800 text-xs font-bold transition cursor-pointer" title="Level ${exhaustion}: ${exhaustionEffectText(exhaustion)} — tap to manage levels (a long rest removes one)">
           <i data-lucide="battery-low" class="w-3.5 h-3.5 text-rose-700 shrink-0"></i> Exhaustion ${exhaustion}
-          <span class="flex items-center gap-1">
-            <button type="button" class="exh-adjust-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/15 border border-rose-700/30 text-rose-800 hover:bg-rose-500/25 transition" data-exh-delta="-1" title="Recover one level">−</button>
-            <button type="button" class="exh-adjust-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/15 border border-rose-700/30 text-rose-800 hover:bg-rose-500/25 transition" data-exh-delta="1" ${exhaustion >= 6 ? 'disabled' : ''} title="Worsen one level (6 = death)">+</button>
-          </span>
-        </span>` : ''}
+        </button>` : ''}
         ${anyState ? '' : `
           <span class="text-xs italic" style="color:#8b6f3a">${char.name} is fighting fit — nothing ails them.</span>
         `}
@@ -1554,6 +1550,92 @@ export class CharacterSheet {
           else mutate(t => { t.qty = (t.qty || 1) - 1; });
         };
       }
+    };
+    renderRows();
+  }
+
+  // 🔋 Exhaustion detail — tap the strip chip to manage levels. The big
+  // -/+ counter moves the level; the ladder beneath shows every effect
+  // at or below the current one, so the stakes stay readable.
+  openExhaustionModal() {
+    const char = this.character;
+    let host = document.getElementById('exhaustion-modal-root');
+    if (host) host.remove();
+    host = document.createElement('div');
+    host.id = 'exhaustion-modal-root';
+    document.body.appendChild(host);
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'fixed inset-0 z-[70] backdrop-blur-md flex items-center justify-center p-4';
+    backdrop.style.background = 'rgba(43,26,12,0.65)';
+    host.appendChild(backdrop);
+    const close = () => host.remove();
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+
+    backdrop.innerHTML = `
+      <div class="leather-panel rounded-2xl max-w-md w-full max-h-[88vh] flex flex-col overflow-hidden animate-slide-down" role="dialog" aria-modal="true">
+        <div class="leather-header px-6 py-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="battery-low" class="w-6 h-6 on-parchment-crimson"></i>
+            <div>
+              <h3 class="text-xl font-bold font-medieval on-parchment-crimson">Exhaustion — ${char.name}</h3>
+              <p class="text-xs on-parchment-muted">Levels 1-6, each worse than the last.</p>
+            </div>
+          </div>
+          <button type="button" id="exhaustion-close-btn" class="p-1.5 rounded-lg on-parchment transition hover:bg-black/10" title="Close">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div id="exhaustion-body" class="p-5 overflow-y-auto flex-1 space-y-4"></div>
+        <div class="leather-header px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <span class="text-[11px] on-parchment-muted">A long rest removes one level; a full day of rest with food and drink clears it all.</span>
+          <button type="button" id="exhaustion-done-btn" class="px-5 py-2 rounded-xl bg-crimson-600 hover:bg-crimson-700 text-white text-sm font-black transition shrink-0">Done</button>
+        </div>
+      </div>
+    `;
+    backdrop.querySelector('#exhaustion-close-btn')?.addEventListener('click', close);
+    backdrop.querySelector('#exhaustion-done-btn')?.addEventListener('click', close);
+
+    const currentLevel = () => {
+      const hasLegacy = (char.conditions || []).includes('exhaustion');
+      return Math.max(char.exhaustion || 0, hasLegacy ? 1 : 0);
+    };
+    const setLevel = (v) => {
+      const hasLegacy = (char.conditions || []).includes('exhaustion');
+      char.exhaustion = Math.max(0, Math.min(6, v));
+      if (hasLegacy) char.conditions = char.conditions.filter(c => c !== 'exhaustion');
+      this.save();
+      renderRows();
+      this.render();
+    };
+
+    const renderRows = () => {
+      const lvl = currentLevel();
+      const body = backdrop.querySelector('#exhaustion-body');
+      body.innerHTML = `
+        <div class="flex items-center justify-center gap-4 py-3.5 px-4 rounded-xl bg-stone-900 border border-stone-800">
+          <button type="button" class="exh-modal-adjust-btn px-4 py-2 rounded-xl text-lg font-bold bg-rose-500/15 border border-rose-700/30 text-rose-800 hover:bg-rose-500/25 transition" data-delta="-1" ${lvl <= 0 ? 'disabled' : ''} title="Recover one level">−</button>
+          <span class="text-4xl font-black font-medieval ${lvl > 0 ? 'text-rose-800' : 'text-stone-500'} min-w-[2.5rem] text-center">${lvl}</span>
+          <button type="button" class="exh-modal-adjust-btn px-4 py-2 rounded-xl text-lg font-bold bg-rose-500/15 border border-rose-700/30 text-rose-800 hover:bg-rose-500/25 transition" data-delta="1" ${lvl >= 6 ? 'disabled' : ''} title="Worsen one level (6 = death)">+</button>
+        </div>
+        <div class="space-y-1.5">
+          ${EXHAUSTION_LEVEL_EFFECTS.map((effect, i) => {
+            const l = i + 1;
+            const active = l <= lvl;
+            return `
+            <div class="flex items-center gap-2.5 px-3 py-2 rounded-lg ${active ? 'bg-rose-500/10 border border-rose-700/30' : 'bg-stone-900 border border-stone-800 opacity-60'}">
+              <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0 ${active ? 'bg-rose-600 text-white' : 'bg-stone-700 text-stone-400'}">${l}</span>
+              <span class="text-xs font-bold ${active ? 'text-rose-800' : 'text-stone-500'}">${effect}</span>
+            </div>`;
+          }).join('')}
+        </div>
+      `;
+      body.querySelectorAll('.exh-modal-adjust-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const delta = parseInt(btn.getAttribute('data-delta'), 10) || 0;
+          setLevel(currentLevel() + delta);
+        });
+      });
     };
     renderRows();
   }
@@ -2350,9 +2432,9 @@ export class CharacterSheet {
             <div class="text-[11px] uppercase tracking-wider text-stone-500 font-bold flex items-center gap-1.5">
               <i data-lucide="coins" class="w-3.5 h-3.5"></i> Coin Purse
             </div>
-            <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-600/40 text-amber-800 text-xs font-bold">${coins.gp ?? 10} gp</span>
-            <span class="px-2.5 py-1 rounded-lg bg-stone-500/30 border border-stone-700/50 text-stone-700 text-xs font-bold">${coins.sp || 0} sp</span>
-            <span class="px-2.5 py-1 rounded-lg bg-stone-500/30 border border-stone-700/50 text-stone-700 text-xs font-bold">${coins.cp || 0} cp</span>
+            <button type="button" class="coin-chip-btn px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-600/40 text-amber-800 text-xs font-bold transition cursor-pointer shrink-0" title="Tap to add or spend coins">${coins.gp ?? 10} gp</button>
+            <button type="button" class="coin-chip-btn px-2.5 py-1 rounded-lg bg-stone-500/30 border border-stone-700/50 text-stone-700 text-xs font-bold transition cursor-pointer shrink-0" title="Tap to add or spend coins">${coins.sp || 0} sp</button>
+            <button type="button" class="coin-chip-btn px-2.5 py-1 rounded-lg bg-stone-500/30 border border-stone-700/50 text-stone-700 text-xs font-bold transition cursor-pointer shrink-0" title="Tap to add or spend coins">${coins.cp || 0} cp</button>
             <button id="add-coins-btn" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold transition flex items-center gap-1.5 shadow shrink-0" title="Add loot or spend coins — saves instantly">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Coins
             </button>
@@ -2968,16 +3050,11 @@ export class CharacterSheet {
         this.render();
       });
     });
-    document.querySelectorAll('.exh-adjust-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const delta = parseInt(btn.getAttribute('data-exh-delta'), 10) || 0;
-        const hasLegacy = (this.character.conditions || []).includes('exhaustion');
-        const cur = Math.max(this.character.exhaustion || 0, hasLegacy ? 1 : 0);
-        this.character.exhaustion = Math.max(0, Math.min(6, cur + delta));
-        if (hasLegacy) this.character.conditions = this.character.conditions.filter(c => c !== 'exhaustion');
-        this.save();
-        this.render();
-      });
+    document.querySelectorAll('.exh-chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => this.openExhaustionModal());
+    });
+    document.querySelectorAll('.coin-chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => this.openAddCoinsModal());
     });
 
     // Hero Notes tab: the composer writes to the shared journal auto-
