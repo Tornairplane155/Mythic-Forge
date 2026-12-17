@@ -2500,7 +2500,7 @@ export class CharacterSheet {
           </div>
         </div>
 
-        <div class="p-4 rounded-xl bg-gradient-to-br from-stone-900 to-stone-950 border border-stone-800">
+        <div class="p-4 rounded-xl bg-stone-900 border border-stone-800 hover:border-stone-700 transition">
           <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1.5 flex items-center gap-1.5"><i data-lucide="book-open" class="w-3.5 h-3.5"></i> Backstory</h4>
           <p class="text-xs text-stone-300 leading-relaxed">${char.backstory || '<span class="italic text-stone-500">No backstory recorded yet — every hero has one worth writing down.</span>'}</p>
         </div>

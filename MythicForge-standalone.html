@@ -34803,12 +34803,169 @@ const STARTER_SPELL_RECOMMENDATIONS = {
 __MF["js/data/spells.js"] = { SPELLS, bySpellName, getSpellsForClass, isKnownOnlyClass, isPreparedClass, getSpellBookForClass, getKnownSpellIds, getPreparedSpellIds, isSpellPrepared, setSpellPrepared, spellBadgeClass, renderSpellRoleLegend, STARTER_SPELL_RECOMMENDATIONS };
 })();
 
+/* ===== js/data/conditions.js ===== */
+(function () {
+"use strict";
+// PHB 2014 Conditions (Appendix A) — the full set of fifteen.
+// Each carries a one-line summary for the sheet badge and a full
+// plain-English description shown in the Add Condition picker and
+// the Rules Cheat Sheet. Explanations live HERE, one source of truth.
+
+const CONDITIONS = {
+  blinded: {
+    name: 'Blinded',
+    icon: 'eye-off',
+    summary: "You can't see — your attacks roll at disadvantage, attacks against you get advantage.",
+    description: "You can't see. You automatically fail any check that requires sight. Attack rolls against you have advantage, and your attack rolls have disadvantage."
+  },
+  charmed: {
+    name: 'Charmed',
+    icon: 'heart',
+    summary: "You can't attack whoever charmed you, and they get advantage when talking you around.",
+    description: "You can't attack the charmer or target them with harmful abilities or spells. The charmer has advantage on any ability check to interact with you socially."
+  },
+  deafened: {
+    name: 'Deafened',
+    icon: 'volume-x',
+    summary: "You can't hear — hearing-based checks fail automatically.",
+    description: "You can't hear. You automatically fail any ability check that requires hearing."
+  },
+  frightened: {
+    name: 'Frightened',
+    icon: 'ghost',
+    summary: "Disadvantage on checks and attacks while you can see the thing you fear — and you can't move closer to it.",
+    description: "You have disadvantage on ability checks and attack rolls while the source of your fear is within your line of sight. You can't willingly move closer to it."
+  },
+  grappled: {
+    name: 'Grappled',
+    icon: 'grab',
+    summary: 'Your speed is 0 until you break free — an Athletics or Acrobatics contest against the grappler.',
+    description: "Your speed becomes 0. Escape with an Athletics (STR) or Acrobatics (DEX) contest against the grappler — or when something moves you out of their reach (teleport, knockback)."
+  },
+  incapacitated: {
+    name: 'Incapacitated',
+    icon: 'ban',
+    summary: 'No actions and no reactions while this lasts.',
+    description: "You can't take actions or reactions."
+  },
+  invisible: {
+    name: 'Invisible',
+    icon: 'venetian-mask',
+    summary: "Unseeable — attacks against you have disadvantage, your attacks have advantage.",
+    description: "You can't be seen without magic or special senses. Attacks against you have disadvantage, and your attack rolls have advantage. You can still be heard, smelled, or tracked."
+  },
+  paralyzed: {
+    name: 'Paralyzed',
+    icon: 'zap-off',
+    summary: 'Frozen — auto-fail STR & DEX saves, and hits from within 5 ft are automatic criticals.',
+    description: "You're incapacitated, can't move or speak, and automatically fail STR and DEX saving throws. Attacks against you have advantage, and any attacker within 5 feet that hits you scores an automatic critical hit."
+  },
+  petrified: {
+    name: 'Petrified',
+    icon: 'gem',
+    summary: 'Turned to stone — incapacitated, unaware, resistant to poison, immune to disease.',
+    description: "You're transformed into stone: incapacitated, unable to move or speak, unaware of your surroundings. You auto-fail STR and DEX saves, resist poison, are immune to disease, and don't age, breathe, or eat. Attacks against you have advantage, and hits from within 5 feet are automatic criticals."
+  },
+  poisoned: {
+    name: 'Poisoned',
+    icon: 'flask-conical',
+    summary: 'Disadvantage on your attack rolls and ability checks.',
+    description: "You have disadvantage on attack rolls and ability checks."
+  },
+  prone: {
+    name: 'Prone',
+    icon: 'arrow-down-to-line',
+    summary: 'On the ground — melee hits against you get advantage (ranged get disadvantage); standing costs half your speed.',
+    description: "You're lying down. Your only movement is crawling at half speed unless you stand up, which costs half your movement. Melee attacks against you have advantage when the attacker is within 5 feet; ranged attacks against you have disadvantage. Your own attack rolls have disadvantage."
+  },
+  restrained: {
+    name: 'Restrained',
+    icon: 'lock',
+    summary: 'Held in place — speed 0, your attacks at disadvantage, DEX saves at disadvantage.',
+    description: "Your speed becomes 0. Attack rolls against you have advantage, your attack rolls have disadvantage, and you have disadvantage on DEX saving throws."
+  },
+  stunned: {
+    name: 'Stunned',
+    icon: 'zap',
+    summary: 'Staggered — incapacitated, auto-fail STR & DEX saves, attackers get advantage.',
+    description: "You're incapacitated, can't move, and can speak only falteringly. You automatically fail STR and DEX saving throws, and attack rolls against you have advantage."
+  },
+  unconscious: {
+    name: 'Unconscious',
+    icon: 'moon',
+    summary: 'Out cold — you drop what you hold, auto-fail STR & DEX saves, hits from 5 ft auto-crit.',
+    description: "You're incapacitated, fall prone, drop everything you're holding, and are unaware of your surroundings. You automatically fail STR and DEX saving throws, attacks against you have advantage, and any attacker within 5 feet that hits you scores an automatic critical hit. This is what 0 HP means — track it with your death saves!"
+  },
+  exhaustion: {
+    name: 'Exhaustion',
+    icon: 'battery-low',
+    summary: 'Six worsening levels — each long rest removes one level.',
+    description: "Measured in levels 1-6, each adding to the last: 1 — disadvantage on ability checks; 2 — speed halved; 3 — disadvantage on attack rolls and saving throws; 4 — hit point maximum halved; 5 — speed reduced to 0; 6 — death. A long rest removes one level; resting a full day with adequate food and drink removes all of it."
+  }
+};
+
+// PHB exhaustion: six cumulative levels, each adding to the last.
+// A long rest removes one level; a full day of rest with food and
+// drink clears them all.
+const EXHAUSTION_LEVEL_EFFECTS = [
+  'Disadvantage on ability checks',
+  'Speed halved',
+  'Disadvantage on attack rolls and saving throws',
+  'Hit point maximum halved',
+  'Speed reduced to 0',
+  'Death'
+];
+function exhaustionEffectText(level) {
+  if (!level || level < 1 || level > 6) return '';
+  return EXHAUSTION_LEVEL_EFFECTS.slice(0, level).join(' · ');
+}
+
+// Conditions that pin a hero's speed to 0 (PHB): grappled, restrained,
+// paralyzed, stunned, unconscious, petrified.
+const SPEED_ZERO_CONDITIONS = ['grappled', 'restrained', 'paralyzed', 'stunned', 'unconscious', 'petrified'];
+
+// Mechanical roll tilt (PHB): poisoned, blinded, frightened, prone and
+// restrained tilt attacks; poisoned, blinded and frightened tilt checks
+// and initiative; exhaustion 1 tilts checks, 3 tilts attacks and saves;
+// restrained tilts DEX saves; invisibility grants attack advantage.
+// Advantage and disadvantage cancel each other. Returns
+// { mode: 'advantage'|'disadvantage'|'', why: 'Poisoned' }.
+function rollModeInfo(conditions, exhaustion, kind, stat) {
+  const cond = conditions || [];
+  const exh = exhaustion || 0;
+  const reasons = [];
+  let disadv = false;
+  let adv = false;
+  const flag = (id) => {
+    disadv = true;
+    reasons.push((CONDITIONS[id] && CONDITIONS[id].name) || id);
+  };
+  if (kind === 'attack') {
+    ['poisoned', 'blinded', 'frightened', 'prone', 'restrained'].forEach(id => { if (cond.includes(id)) flag(id); });
+    if (exh >= 3) { disadv = true; reasons.push('Exhaustion'); }
+    if (cond.includes('invisible')) adv = true;
+  } else if (kind === 'check' || kind === 'initiative') {
+    ['poisoned', 'blinded', 'frightened'].forEach(id => { if (cond.includes(id)) flag(id); });
+    if (exh >= 1) { disadv = true; reasons.push('Exhaustion'); }
+  } else if (kind === 'save') {
+    if (exh >= 3) { disadv = true; reasons.push('Exhaustion'); }
+    if (stat === 'dex' && cond.includes('restrained')) flag('restrained');
+  }
+  if (adv && disadv) return { mode: '', why: 'advantage and disadvantage cancel' };
+  const why = [...new Set(reasons)].slice(0, 2).join(', ');
+  return { mode: adv ? 'advantage' : (disadv ? 'disadvantage' : ''), why };
+}
+
+__MF["js/data/conditions.js"] = { CONDITIONS, EXHAUSTION_LEVEL_EFFECTS, exhaustionEffectText, SPEED_ZERO_CONDITIONS, rollModeInfo };
+})();
+
 /* ===== js/services/characterModel.js ===== */
 (function () {
 "use strict";
 const { RACES } = __MF["js/data/races.js"];
 const { CLASSES } = __MF["js/data/classes.js"];
 const { ARMOR, WEAPONS } = __MF["js/data/equipment.js"];
+const { SPEED_ZERO_CONDITIONS } = __MF["js/data/conditions.js"];
 
 // Hard cap for ability scores. The normal progression tops out via Ability
 // Score Improvements around 20–22; players may deliberately overcap past that
@@ -34856,6 +35013,11 @@ function calculateDerivedStats(character) {
   const charClass = CLASSES[character.classId];
   const level = character.level || 1;
   const profBonus = getProficiencyBonus(level);
+  // Exhaustion level (PHB 1-6; a legacy 'exhaustion' condition = 1).
+  const exhaustion = Math.max(
+    character.exhaustion || 0,
+    (character.conditions || []).includes('exhaustion') ? 1 : 0
+  );
 
   // Compute final ability scores including racial bonuses
   const finalAbilities = { ...character.baseAbilities };
@@ -35015,6 +35177,8 @@ function calculateDerivedStats(character) {
     maxHp += level;
   }
   // Ensure minimum HP is 1
+  // Exhaustion level 4 halves the hit point maximum (PHB).
+  if (exhaustion >= 4) maxHp = Math.floor(maxHp / 2);
   maxHp = Math.max(1, maxHp);
 
   // Speed (quick-create menu allows a custom walking speed)
@@ -35040,6 +35204,11 @@ function calculateDerivedStats(character) {
     speed -= 10;
   }
   if (character.customSpeed) speed = character.customSpeed;
+  // Conditions and exhaustion move speed (PHB): several conditions pin
+  // it to 0, exhaustion level 2 halves it, level 5 zeroes it.
+  if ((character.conditions || []).some(c => SPEED_ZERO_CONDITIONS.includes(c))) speed = 0;
+  else if (exhaustion >= 5) speed = 0;
+  else if (exhaustion >= 2) speed = Math.floor(speed / 2);
 
   // Spellcasting stats
   let spellSaveDC = null;
@@ -38233,126 +38402,6 @@ function deleteNote(id) {
 __MF["js/services/notesService.js"] = { getNotes, saveNote, deleteNote };
 })();
 
-/* ===== js/data/conditions.js ===== */
-(function () {
-"use strict";
-// PHB 2014 Conditions (Appendix A) — the full set of fifteen.
-// Each carries a one-line summary for the sheet badge and a full
-// plain-English description shown in the Add Condition picker and
-// the Rules Cheat Sheet. Explanations live HERE, one source of truth.
-
-const CONDITIONS = {
-  blinded: {
-    name: 'Blinded',
-    icon: 'eye-off',
-    summary: "You can't see — your attacks roll at disadvantage, attacks against you get advantage.",
-    description: "You can't see. You automatically fail any check that requires sight. Attack rolls against you have advantage, and your attack rolls have disadvantage."
-  },
-  charmed: {
-    name: 'Charmed',
-    icon: 'heart',
-    summary: "You can't attack whoever charmed you, and they get advantage when talking you around.",
-    description: "You can't attack the charmer or target them with harmful abilities or spells. The charmer has advantage on any ability check to interact with you socially."
-  },
-  deafened: {
-    name: 'Deafened',
-    icon: 'volume-x',
-    summary: "You can't hear — hearing-based checks fail automatically.",
-    description: "You can't hear. You automatically fail any ability check that requires hearing."
-  },
-  frightened: {
-    name: 'Frightened',
-    icon: 'ghost',
-    summary: "Disadvantage on checks and attacks while you can see the thing you fear — and you can't move closer to it.",
-    description: "You have disadvantage on ability checks and attack rolls while the source of your fear is within your line of sight. You can't willingly move closer to it."
-  },
-  grappled: {
-    name: 'Grappled',
-    icon: 'grab',
-    summary: 'Your speed is 0 until you break free — an Athletics or Acrobatics contest against the grappler.',
-    description: "Your speed becomes 0. Escape with an Athletics (STR) or Acrobatics (DEX) contest against the grappler — or when something moves you out of their reach (teleport, knockback)."
-  },
-  incapacitated: {
-    name: 'Incapacitated',
-    icon: 'ban',
-    summary: 'No actions and no reactions while this lasts.',
-    description: "You can't take actions or reactions."
-  },
-  invisible: {
-    name: 'Invisible',
-    icon: 'venetian-mask',
-    summary: "Unseeable — attacks against you have disadvantage, your attacks have advantage.",
-    description: "You can't be seen without magic or special senses. Attacks against you have disadvantage, and your attack rolls have advantage. You can still be heard, smelled, or tracked."
-  },
-  paralyzed: {
-    name: 'Paralyzed',
-    icon: 'zap-off',
-    summary: 'Frozen — auto-fail STR & DEX saves, and hits from within 5 ft are automatic criticals.',
-    description: "You're incapacitated, can't move or speak, and automatically fail STR and DEX saving throws. Attacks against you have advantage, and any attacker within 5 feet that hits you scores an automatic critical hit."
-  },
-  petrified: {
-    name: 'Petrified',
-    icon: 'gem',
-    summary: 'Turned to stone — incapacitated, unaware, resistant to poison, immune to disease.',
-    description: "You're transformed into stone: incapacitated, unable to move or speak, unaware of your surroundings. You auto-fail STR and DEX saves, resist poison, are immune to disease, and don't age, breathe, or eat. Attacks against you have advantage, and hits from within 5 feet are automatic criticals."
-  },
-  poisoned: {
-    name: 'Poisoned',
-    icon: 'flask-conical',
-    summary: 'Disadvantage on your attack rolls and ability checks.',
-    description: "You have disadvantage on attack rolls and ability checks."
-  },
-  prone: {
-    name: 'Prone',
-    icon: 'arrow-down-to-line',
-    summary: 'On the ground — melee hits against you get advantage (ranged get disadvantage); standing costs half your speed.',
-    description: "You're lying down. Your only movement is crawling at half speed unless you stand up, which costs half your movement. Melee attacks against you have advantage when the attacker is within 5 feet; ranged attacks against you have disadvantage. Your own attack rolls have disadvantage."
-  },
-  restrained: {
-    name: 'Restrained',
-    icon: 'lock',
-    summary: 'Held in place — speed 0, your attacks at disadvantage, DEX saves at disadvantage.',
-    description: "Your speed becomes 0. Attack rolls against you have advantage, your attack rolls have disadvantage, and you have disadvantage on DEX saving throws."
-  },
-  stunned: {
-    name: 'Stunned',
-    icon: 'zap',
-    summary: 'Staggered — incapacitated, auto-fail STR & DEX saves, attackers get advantage.',
-    description: "You're incapacitated, can't move, and can speak only falteringly. You automatically fail STR and DEX saving throws, and attack rolls against you have advantage."
-  },
-  unconscious: {
-    name: 'Unconscious',
-    icon: 'moon',
-    summary: 'Out cold — you drop what you hold, auto-fail STR & DEX saves, hits from 5 ft auto-crit.',
-    description: "You're incapacitated, fall prone, drop everything you're holding, and are unaware of your surroundings. You automatically fail STR and DEX saving throws, attacks against you have advantage, and any attacker within 5 feet that hits you scores an automatic critical hit. This is what 0 HP means — track it with your death saves!"
-  },
-  exhaustion: {
-    name: 'Exhaustion',
-    icon: 'battery-low',
-    summary: 'Six worsening levels — each long rest removes one level.',
-    description: "Measured in levels 1-6, each adding to the last: 1 — disadvantage on ability checks; 2 — speed halved; 3 — disadvantage on attack rolls and saving throws; 4 — hit point maximum halved; 5 — speed reduced to 0; 6 — death. A long rest removes one level; resting a full day with adequate food and drink removes all of it."
-  }
-};
-
-// PHB exhaustion: six cumulative levels, each adding to the last.
-// A long rest removes one level; a full day of rest with food and
-// drink clears them all.
-const EXHAUSTION_LEVEL_EFFECTS = [
-  'Disadvantage on ability checks',
-  'Speed halved',
-  'Disadvantage on attack rolls and saving throws',
-  'Hit point maximum halved',
-  'Speed reduced to 0',
-  'Death'
-];
-function exhaustionEffectText(level) {
-  if (!level || level < 1 || level > 6) return '';
-  return EXHAUSTION_LEVEL_EFFECTS.slice(0, level).join(' · ');
-}
-
-__MF["js/data/conditions.js"] = { CONDITIONS, EXHAUSTION_LEVEL_EFFECTS, exhaustionEffectText };
-})();
-
 /* ===== js/components/spellDetailModal.js ===== */
 (function () {
 "use strict";
@@ -39540,7 +39589,7 @@ const { ARMOR, WEAPONS, GEAR, AMMUNITION, normalizeInventory, isTrackedElsewhere
 const { isFavorite } = __MF["js/services/favoritesService.js"];
 const { saveCharacter, exportCharacterToJSON } = __MF["js/services/storageService.js"];
 const { getNotes, saveNote, deleteNote } = __MF["js/services/notesService.js"];
-const { CONDITIONS, EXHAUSTION_LEVEL_EFFECTS, exhaustionEffectText } = __MF["js/data/conditions.js"];
+const { CONDITIONS, EXHAUSTION_LEVEL_EFFECTS, exhaustionEffectText, rollModeInfo } = __MF["js/data/conditions.js"];
 
 // Backpack item icons: a few familiar keywords pick a fitting icon,
 // everything else packs into a generic parcel. Purely cosmetic.
@@ -40036,7 +40085,7 @@ class CharacterSheet {
 
               <div class="flex items-center justify-between">
                 <div class="text-3xl font-black font-medieval ${char.currentHp === 0 ? 'text-red-500 animate-pulse' : 'text-stone-100'}">
-                  ${char.currentHp} <span class="text-stone-500 text-lg font-normal">/ ${derived.maxHp}</span>
+                  ${Math.min(char.currentHp, derived.maxHp)} <span class="text-stone-500 text-lg font-normal">/ ${derived.maxHp}</span>
                   ${char.currentHp === 0 ? '<span class="text-xs text-red-400 font-sans ml-2">(Unconscious!)</span>' : ''}
                 </div>
 
@@ -42031,13 +42080,22 @@ class CharacterSheet {
           </div>
         </div>
 
-        <div class="p-4 rounded-xl bg-gradient-to-br from-stone-900 to-stone-950 border border-stone-800">
+        <div class="p-4 rounded-xl bg-stone-900 border border-stone-800 hover:border-stone-700 transition">
           <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1.5 flex items-center gap-1.5"><i data-lucide="book-open" class="w-3.5 h-3.5"></i> Backstory</h4>
           <p class="text-xs text-stone-300 leading-relaxed">${char.backstory || '<span class="italic text-stone-500">No backstory recorded yet — every hero has one worth writing down.</span>'}</p>
         </div>
 
       </div>
     `;
+  }
+
+  // Conditions tilt rolls mechanically (PHB): returns the roll mode
+  // plus a label note explaining why — ("Poisoned — disadvantage").
+  condRollOpts(kind, stat) {
+    const hasLegacy = (this.character.conditions || []).includes('exhaustion');
+    const exh = Math.max(this.character.exhaustion || 0, hasLegacy ? 1 : 0);
+    const info = rollModeInfo(this.character.conditions || [], exh, kind, stat);
+    return info.mode ? { mode: info.mode, note: ` (${info.why} — ${info.mode})` } : { mode: undefined, note: '' };
   }
 
   bindEvents(derived) {
@@ -42207,11 +42265,13 @@ class CharacterSheet {
 
     // Roll Initiative
     document.getElementById('roll-initiative-card')?.addEventListener('click', () => {
+      const { mode, note } = this.condRollOpts('initiative');
       this.diceRoller.roll({
         die: 20,
         count: 1,
         modifier: derived.initiative,
-        label: `${this.character.name} Initiative`
+        label: `${this.character.name} Initiative${note}`,
+        mode
       });
     });
 
@@ -42268,7 +42328,8 @@ class CharacterSheet {
       btn.addEventListener('click', (e) => {
         const mod = parseInt(e.currentTarget.getAttribute('data-mod'), 10);
         const name = e.currentTarget.getAttribute('data-name');
-        this.diceRoller.roll({ die: 20, count: 1, modifier: mod, label: name });
+        const { mode, note } = this.condRollOpts('check');
+        this.diceRoller.roll({ die: 20, count: 1, modifier: mod, label: name + note, mode });
       });
     });
 
@@ -42277,7 +42338,9 @@ class CharacterSheet {
       btn.addEventListener('click', (e) => {
         const mod = parseInt(e.currentTarget.getAttribute('data-mod'), 10);
         const name = e.currentTarget.getAttribute('data-name');
-        this.diceRoller.roll({ die: 20, count: 1, modifier: mod, label: name });
+        const stat = e.currentTarget.getAttribute('data-stat');
+        const { mode, note } = this.condRollOpts('save', stat);
+        this.diceRoller.roll({ die: 20, count: 1, modifier: mod, label: name + note, mode });
       });
     });
 
@@ -42286,7 +42349,8 @@ class CharacterSheet {
       btn.addEventListener('click', (e) => {
         const bonus = parseInt(e.currentTarget.getAttribute('data-bonus'), 10);
         const name = e.currentTarget.getAttribute('data-name');
-        this.diceRoller.roll({ die: 20, count: 1, modifier: bonus, label: name });
+        const { mode, note } = this.condRollOpts('attack');
+        this.diceRoller.roll({ die: 20, count: 1, modifier: bonus, label: name + note, mode });
       });
     });
 
@@ -42317,7 +42381,8 @@ class CharacterSheet {
       btn.addEventListener('click', (e) => {
         const bonus = parseInt(e.currentTarget.getAttribute('data-bonus'), 10);
         const name = e.currentTarget.getAttribute('data-name');
-        this.diceRoller.roll({ die: 20, count: 1, modifier: bonus, label: name });
+        const { mode, note } = this.condRollOpts('check');
+        this.diceRoller.roll({ die: 20, count: 1, modifier: bonus, label: name + note, mode });
       });
     });
 
@@ -42525,7 +42590,8 @@ class CharacterSheet {
         const kind = btn.getAttribute('data-ki-roll');
         const { d, martialDie, atkMod, unarmedAtk } = kiDerived();
         if (kind === 'unarmed-attack') {
-          this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Unarmed Strike Attack' });
+          const { mode, note } = this.condRollOpts('attack');
+          this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Unarmed Strike Attack' + note, mode });
         } else if (kind === 'unarmed-damage') {
           this.diceRoller.roll({ die: martialDie, count: 1, modifier: atkMod, label: 'Unarmed Strike Damage', damageType: 'bludgeoning' });
         } else if (kind === 'deflect') {
@@ -42555,8 +42621,9 @@ class CharacterSheet {
         // unarmed strikes immediately — they ARE the bonus action.
         if (action === 'flurry') {
           const { unarmedAtk } = kiDerived();
-          this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Flurry of Blows — Strike 1 (unarmed)' });
-          this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Flurry of Blows — Strike 2 (unarmed)' });
+          const { mode, note } = this.condRollOpts('attack');
+          this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Flurry of Blows — Strike 1 (unarmed)' + note, mode });
+          this.diceRoller.roll({ die: 20, count: 1, modifier: unarmedAtk, label: 'Flurry of Blows — Strike 2 (unarmed)' + note, mode });
         }
         this.render();
       });
@@ -45374,7 +45441,7 @@ class App {
                       </div>
                       <div class="min-w-0 flex-1">
                         <div class="font-bold text-xs text-stone-100 truncate">${c.name}${c.isDead ? ' <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-red-950/70 border border-red-700 text-red-200 whitespace-nowrap">☠ DEAD</span>' : ''}</div>
-                        <div class="text-[10px] text-stone-400 truncate">Level ${c.level} ${charClass.name} • ${c.isDead ? 0 : c.currentHp}/${derived.maxHp} HP • AC ${derived.armorClass}</div>
+                        <div class="text-[10px] text-stone-400 truncate">Level ${c.level} ${charClass.name} • ${c.isDead ? 0 : Math.min(c.currentHp, derived.maxHp)}/${derived.maxHp} HP • AC ${derived.armorClass}</div>
                         ${conditionPills(c) ? `<div class="flex flex-wrap items-center gap-1 mt-1">${conditionPills(c)}</div>` : ''}
                       </div>
                       <select class="move-folder-select book-input text-[10px] px-1 py-1 max-w-[100px]" data-id="${c.id}" title="Move to folder">
@@ -45407,7 +45474,7 @@ class App {
                   </div>
                   <div class="min-w-0 flex-1">
                     <div class="font-bold text-xs text-stone-100 truncate">${c.name}</div>
-                    <div class="text-[10px] text-stone-400 truncate">Level ${c.level} ${charClass.name} • ${c.currentHp}/${derived.maxHp} HP • AC ${derived.armorClass}</div>
+                    <div class="text-[10px] text-stone-400 truncate">Level ${c.level} ${charClass.name} • ${Math.min(c.currentHp, derived.maxHp)}/${derived.maxHp} HP • AC ${derived.armorClass}</div>
                     ${conditionPills(c) ? `<div class="flex flex-wrap items-center gap-1 mt-1">${conditionPills(c)}</div>` : ''}
                   </div>
                   ${folders.length ? `
@@ -45754,7 +45821,7 @@ class App {
                       <div class="grid grid-cols-3 gap-2 py-3 border-y ${c.isDead ? 'border-red-800/60' : 'border-stone-800/80'} text-center my-3 text-xs">
                         <div>
                           <span class="text-[10px] uppercase ${c.isDead ? 'text-red-400' : 'text-stone-500'} font-bold block">HP</span>
-                          <span class="font-medieval font-bold ${c.isDead ? 'text-red-500' : 'text-red-400'}">${c.isDead ? 0 : c.currentHp} / ${derived.maxHp}</span>
+                          <span class="font-medieval font-bold ${c.isDead ? 'text-red-500' : 'text-red-400'}">${c.isDead ? 0 : Math.min(c.currentHp, derived.maxHp)} / ${derived.maxHp}</span>
                         </div>
                         <div>
                           <span class="text-[10px] uppercase text-stone-500 font-bold block">AC</span>
