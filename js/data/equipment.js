@@ -234,8 +234,12 @@ export function normalizeInventory(inv) {
       ? { name: entry, qty: AMMUNITION[entry] || 1, important: false }
       : entry;
     const ex = items.find(m => m.name === it.name);
-    if (ex) ex.qty = (ex.qty || 1) + (it.qty || 1);
-    else items.push({ name: it.name, qty: it.qty || 1, important: !!it.important });
+    if (ex) {
+      ex.qty = (ex.qty || 1) + (it.qty || 1);
+      if (it.desc && !ex.desc) ex.desc = it.desc;
+    } else {
+      items.push({ name: it.name, qty: it.qty || 1, important: !!it.important, desc: it.desc || null });
+    }
   }
   return items;
 }
