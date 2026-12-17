@@ -41562,11 +41562,9 @@ class CharacterSheet {
               <i data-lucide="crosshair" class="w-3.5 h-3.5 text-amber-800 shrink-0"></i>
               <span class="text-xs text-stone-100">${it.name}</span>
               <span class="flex items-center gap-1">
-                <button type="button" class="ammo-adjust-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 border border-amber-700/30 text-amber-800 hover:bg-amber-500/25 transition" data-item="${esc(it.name)}" data-delta="-5">−5</button>
                 <button type="button" class="ammo-adjust-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 border border-amber-700/30 text-amber-800 hover:bg-amber-500/25 transition" data-item="${esc(it.name)}" data-delta="-1">−</button>
                 <span class="text-xs font-black font-medieval text-amber-700 min-w-[1.5rem] text-center">${it.qty}</span>
                 <button type="button" class="ammo-adjust-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 border border-amber-700/30 text-amber-800 hover:bg-amber-500/25 transition" data-item="${esc(it.name)}" data-delta="1">+</button>
-                <button type="button" class="ammo-adjust-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 border border-amber-700/30 text-amber-800 hover:bg-amber-500/25 transition" data-item="${esc(it.name)}" data-delta="5">+5</button>
               </span>
               ${starBtn(it)}
               <button type="button" class="item-remove-all-btn p-0.5 rounded text-stone-500 hover:text-rose-800 transition shrink-0" data-item="${esc(it.name)}" title="Discard the whole stack">
